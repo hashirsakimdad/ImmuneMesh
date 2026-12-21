@@ -7,3 +7,10 @@ artifacts/
 *.zip
 .codex/
 .DS_Store
+
+# Local mesh registry (never commit runtime database or journal files)
+.immunemesh/
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm

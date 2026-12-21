@@ -1,5 +1,7 @@
 # Phase 4 · v0.6.0 — Local synthetic mesh foundation
 
+> Historical baseline. For the v0.7.0 persistent-mode and console changes, see [Phase 4 operator console](PHASE_4_CONSOLE.md). The signed peer protocol remains version 1.
+
 **Milestone 1** implements a real loopback HTTP mesh registry with signed agent identity, explicit local consent and aggregate indicator exchange. It is an experimental, single-process trusted local lab, not a deployed distributed service. The browser extension remains offline and never sends reports to this service.
 
 ## Run the isolated simulation

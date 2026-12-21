@@ -63,3 +63,14 @@ Unit tests exercise the observer using structural DOM doubles, not a real browse
 - Added a separate CI job for backend and cross-language simulation; remote CI not verified because the GitHub installation does not include ImmuneMesh.
 - Existing browser acceptance (7 cases) and live Ollama inference remain unverified; no new browser permissions or model capability added.
 - Mesh is a local, single-process, in-memory prototype; persistent database, WebSockets, authenticated encrypted transport, real identity/consent attestation, external deployment and abuse/load testing are deliberately deferred.
+
+## Phase 4 operator console and persistent registry (v0.7.0)
+
+- `npm test`: **100 passed, 0 failed** (95 previous + 5 console JS event/state tests using DOM/fetch doubles; not native browser rendering).
+- `npm run test:mesh`: **40 passed, 0 failed** (25 previous + 15 console/SQLite tests). Covered strict synthetic confirmation, cross-origin and unauthorized rejection, expiring contributions, atomic demo admission/rollback, schema rejection, one database writer, restart persistence, old-mesh and stale-sequence replay rejection, revocation tombstones and exclusion of indicator batches/private keys from the database.
+- `npm run mesh:simulate`: **PASS** — original actual loopback Node/Python signed-peer simulation.
+- `npm run mesh:check-console`: **PASS** — actual HTTP assets, authorization and demo/revocation, and stopping/restarting the server with the same temporary database. Identities and revocation persisted, publication count reset to zero.
+- `npm run evaluate`: 16/16 controlled labels matched; `npm run benchmark`: 20/20 exact synthetic indicator matches, valid plans and matched fingerprints. Regression agreement, not real-world detection accuracy.
+- Native Chromium: added three operator console acceptance tests to CI. Attempted locally; Playwright's Chromium executable is missing and the system Chromium wrapper points to a missing binary. Setup failed before the three new browser cases could run. The seven earlier browser acceptance cases and live Ollama inference remain unverified. UI JavaScript state tests and HTTP smoke checks are not visual acceptance.
+- GitHub push is intentionally left to the project owner. Local commit and verified archive/bundle are provided; remote CI not executed.
+- This milestone implements periodic authenticated polling, not WebSockets or production transport. Trust scoring, key lifecycle, attack/abuse evaluation, public demonstration deployment and distributed operation remain pending.

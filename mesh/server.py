@@ -1,18 +1,25 @@
-"""In-memory, loopback-only synthetic mesh HTTP service; not a production server."""
+"""Loopback-only synthetic mesh HTTP service and operator console."""
+import base64
 import hmac
 import os
 import secrets
 import socket
+import sqlite3
 import threading
 import time
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse, RedirectResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .protocol import ProtocolError, check, decode, matches, unique_json, validate, verify
+from .protocol import ProtocolError, agent_id, check, decode, matches, signed_bytes, unique_json, validate, verify
+from .registry import Registry
 
 MAX_BODY = 4096
 MAX_AGENTS = 64
@@ -32,11 +39,38 @@ class Agent:
 
 
 class Mesh:
-    def __init__(self, clock):
+    def __init__(self, clock, database=None):
         self.clock = clock
         self.mesh_id = secrets.token_hex(16)
-        self.agents = {}
         self.lock = threading.RLock()
+        self.registry = Registry(database, MAX_AGENTS) if database is not None else None
+        self.agents = {name: Agent(*row) for name, row in self.registry.rows.items()} if self.registry else {}
+
+    def close(self):
+        with self.lock:
+            if self.registry:
+                self.registry.close()
+
+    def _save(self, name, a, new=False):
+        if self.registry:
+            try:
+                self.registry.save(name, a, new)
+            except (sqlite3.Error, RuntimeError):
+                raise ProtocolError("registry_write_failed", 503) from None
+        self.agents[name] = a
+
+    def _aggregate(self, now):
+        counts, active = Counter(), 0
+        for peer in self.agents.values():
+            if not peer.revoked and peer.publish and now < min(peer.until, peer.publication_until):
+                counts.update(peer.indicators)
+                active += 1
+        return {
+            "basis": "synthetic-lab",
+            "interpretation": "Counts of registered identities, not verified incidents or independent peers.",
+            "activePublishingAgents": active,
+            "indicators": [{"indicatorId": i, "agents": counts[i]} for i in sorted(counts)],
+        }
 
     def command(self, kind, raw):
         with self.lock:
@@ -49,11 +83,13 @@ class Mesh:
                 verify(c, key)
                 check(a is None, "identity_already_registered", 409)
                 check(len(self.agents) < MAX_AGENTS, "registry_full", 429)
-                self.agents[name] = Agent(key, seq)
+                self._save(name, Agent(key, seq), new=True)
                 return {"status": "registered", "agentId": name}
             check(a is not None and not a.revoked, "unknown_or_revoked_agent", 403)
             verify(c, a.key)
             check(seq > a.seq, "replay_or_out_of_order", 409)
+            # Work on a copy: a failed durable commit must not mutate live state.
+            a = replace(a, seq=seq)
             if kind == "consent":
                 a.consent_seq = seq
                 a.publish, a.read, a.until = p["publish"], p["read"], p["until"]
@@ -69,18 +105,8 @@ class Mesh:
                     result = {"status": "accepted", "indicatorCount": len(a.indicators)}
                 else:
                     check(a.read, "read_consent_required", 403)
-                    counts, active = Counter(), 0
-                    for peer in self.agents.values():
-                        if not peer.revoked and peer.publish and now < min(peer.until, peer.publication_until):
-                            counts.update(peer.indicators)
-                            active += 1
-                    result = {
-                        "basis": "synthetic-lab",
-                        "interpretation": "Counts of registered identities, not verified incidents or independent peers.",
-                        "activePublishingAgents": active,
-                        "indicators": [{"indicatorId": i, "agents": counts[i]} for i in sorted(counts)],
-                    }
-            a.seq = seq
+                    result = self._aggregate(now)
+            self._save(name, a)
             return result
 
     def revoke(self, name):
@@ -88,17 +114,87 @@ class Mesh:
             check(matches(name, r"a-[a-f0-9]{64}"), "invalid_agent")
             a = self.agents.get(name)
             check(a is not None, "unknown_agent", 404)
-            a.revoked = True
-            a.publish, a.read, a.until = False, False, 0
-            a.indicators, a.publication_until = (), 0
+            self._save(name, replace(a, revoked=True, publish=False, read=False, until=0,
+                                     indicators=(), publication_until=0))
             return {"status": "revoked"}
 
+    def snapshot(self):
+        """Administrator-only view; no raw keys or per-agent indicator content."""
+        with self.lock:
+            now = int(self.clock())
+            rows = []
+            for name, a in sorted(self.agents.items()):
+                live = not a.revoked and now < a.until
+                active = live and a.publish and now < a.publication_until
+                rows.append({
+                    "agentId": name, "revoked": a.revoked,
+                    "publishConsent": live and a.publish, "readConsent": live and a.read,
+                    "consentUntil": a.until if live and (a.publish or a.read) else None,
+                    "publishing": active, "publicationUntil": a.publication_until if active else None,
+                    "lastSequence": a.seq,
+                })
+            return self._aggregate(now) | {
+                "meshId": self.mesh_id, "storage": "sqlite" if self.registry else "memory",
+                "serverTime": now, "maxAgents": MAX_AGENTS,
+                "registeredAgents": len(rows),
+                "revokedAgents": sum(r["revoked"] for r in rows),
+                "consentedAgents": sum(r["publishConsent"] or r["readConsent"] for r in rows),
+                "agents": rows,
+            }
 
-def make_app(admin_token, clock=time.time):
-    if not isinstance(admin_token, str) or len(admin_token) < 32 or not admin_token.isascii():
-        raise ValueError("A fresh, randomly generated ASCII admin token of at least 32 characters is required")
-    mesh = Mesh(clock)
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    def seed_demo(self):
+        """Explicit administrator-triggered synthetic peers; private keys discarded."""
+        with self.lock:
+            check(len(self.agents) <= MAX_AGENTS - 3, "registry_full", 429)
+            # Stage through the exact peer validation path before committing all
+            # three identities together; no partial demo survives a write error.
+            staged = Mesh(self.clock)
+            staged.mesh_id = self.mesh_id
+            staged.agents = dict(self.agents)
+            for ids in (["IM-003", "IM-H003"], ["IM-003", "IM-C001"], []):
+                key = Ed25519PrivateKey.generate()
+                pub = key.public_key().public_bytes_raw()
+                name = agent_id(pub)
+
+                def signed(kind, seq, payload):
+                    now = int(self.clock())
+                    c = dict(version=1, meshId=self.mesh_id, type=kind, agentId=name,
+                             seq=seq, issuedAt=now, expiresAt=now+60, payload=payload)
+                    c["signature"] = base64.urlsafe_b64encode(key.sign(signed_bytes(c))).decode().rstrip("=")
+                    return c
+
+                staged.command("register", signed("register", 1, {
+                    "publicKey": base64.urlsafe_b64encode(pub).decode().rstrip("=")}))
+                staged.command("consent", signed("consent", 2, {
+                    "publish": bool(ids), "read": not ids, "until": int(self.clock())+300}))
+                if ids:
+                    staged.command("publish", signed("publish", 3, {
+                        "consentSeq": 2, "basis": "synthetic-lab", "indicatorIds": ids}))
+                else:
+                    staged.command("read", signed("read", 3, {"consentSeq": 2}))
+            new_agents = {name: a for name, a in staged.agents.items() if name not in self.agents}
+            if self.registry:
+                try:
+                    self.registry.insert_batch(new_agents)
+                except (sqlite3.Error, RuntimeError):
+                    raise ProtocolError("registry_write_failed", 503) from None
+            self.agents.update(new_agents)
+            return self.snapshot()
+
+
+def make_app(admin_token, clock=time.time, database=None):
+    if not matches(admin_token, r"[!-~]{32,256}"):
+        raise ValueError("A fresh, randomly generated visible ASCII admin token (32–256 characters) is required")
+    mesh = Mesh(clock, database)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        try:
+            yield
+        finally:
+            mesh.close()
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
     app.state.mesh = mesh
 
@@ -108,11 +204,25 @@ def make_app(admin_token, clock=time.time):
 
     @app.middleware("http")
     async def local_only(request, call_next):
-        if "origin" in request.headers:
+        # Signed peer endpoints remain browser-inaccessible. Only the operator
+        # console accepts an exact same-origin browser request, and still needs
+        # the explicit admin header. Never enable CORS.
+        origin = request.headers.get("origin")
+        console = request.url.path.startswith("/console/")
+        expected = "http://" + request.headers.get("host", "")
+        if origin is not None and (not console or origin != expected):
+            return JSONResponse({"error": "browser_origin_not_allowed"}, status_code=403)
+        if console and request.headers.get("sec-fetch-site") not in (None, "same-origin", "none"):
             return JSONResponse({"error": "browser_origin_not_allowed"}, status_code=403)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+            "img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        )
         return response
 
     def admin(request):
@@ -156,20 +266,63 @@ def make_app(admin_token, clock=time.time):
         admin(request)
         return mesh.revoke(agent_id)
 
+    @app.get("/")
+    def home():
+        return RedirectResponse("/console/")
+
+    assets = Path(__file__).resolve().parent / "dashboard"
+
+    @app.get("/console/")
+    def dashboard():
+        return FileResponse(assets / "index.html", media_type="text/html")
+
+    @app.get("/console/dashboard.css")
+    def dashboard_css():
+        return FileResponse(assets / "dashboard.css", media_type="text/css")
+
+    @app.get("/console/dashboard.js")
+    def dashboard_js():
+        return FileResponse(assets / "dashboard.js", media_type="text/javascript")
+
+    @app.get("/console/api/snapshot")
+    def console_snapshot(request: Request):
+        admin(request)
+        return mesh.snapshot()
+
+    @app.post("/console/api/demo")
+    async def console_demo(request: Request):
+        admin(request)
+        data = await body(request)
+        check(type(data) is dict and set(data) == {"userAuthorized"} and data["userAuthorized"] is True,
+              "explicit_synthetic_authorization_required", 400)
+        return mesh.seed_demo()
+
+    @app.delete("/console/api/agents/{agent_id}")
+    def console_revoke(agent_id: str, request: Request):
+        admin(request)
+        mesh.revoke(agent_id)
+        return mesh.snapshot()
+
     return app
 
 
 def main():
     import uvicorn
-    app = make_app(os.environ.get("IMMUNEMESH_ADMIN_TOKEN"))
+    # The test simulator omits a database so each run remains disposable.
+    database = os.environ.get("IMMUNEMESH_DB") or None
+    app = make_app(os.environ.get("IMMUNEMESH_ADMIN_TOKEN"), database=database)
     port = int(os.environ.get("IMMUNEMESH_PORT", "8767"))
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", port))
         sock.listen()
         print(f"MESH_PORT={sock.getsockname()[1]}", flush=True)
+        print(f"Console: http://127.0.0.1:{sock.getsockname()[1]}/console/", flush=True)
         config = uvicorn.Config(app, host="127.0.0.1", port=sock.getsockname()[1],
                                access_log=False, log_level="warning", proxy_headers=False)
-        uvicorn.Server(config).run(sockets=[sock])
+        try:
+            uvicorn.Server(config).run(sockets=[sock])
+        finally:
+            app.state.mesh.close()
 
 
 if __name__ == "__main__":

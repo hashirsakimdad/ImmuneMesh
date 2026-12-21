@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ImmuneMesh · Operator console</title>
+  <link rel="stylesheet" href="/console/dashboard.css">
+  <script src="/console/dashboard.js" type="module"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true">IM</span><span>Immune<span class="accent">Mesh</span><small>Operator console</small></span></a>
+    <nav aria-label="Console sections">
+      <a href="#overview" class="nav-link"><span aria-hidden="true">◈</span> Overview</a>
+      <a href="#registry" class="nav-link"><span aria-hidden="true">◉</span> Agent registry</a>
+      <a href="#indicators" class="nav-link"><span aria-hidden="true">▤</span> Indicators</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="system"><span class="status-dot" id="sidebar-dot"></span><div><strong id="sidebar-status">Locked</strong><small>Loopback service</small></div></div>
+      <span>v0.7.0 · Local lab</span>
+    </div>
+  </aside>
+  <main id="overview">
+    <header class="topbar">
+      <div><p class="breadcrumb">Workspace / Mesh</p><h1>Network overview</h1></div>
+      <div class="top-actions"><span class="environment"><span class="env-dot"></span> Synthetic lab</span><button id="lock-btn" type="button" class="secondary" hidden>Lock console</button></div>
+    </header>
+    <section id="unlock" class="unlock-card" aria-labelledby="unlock-title">
+      <div class="unlock-copy">
+        <span class="eyebrow">LOCAL OPERATOR ACCESS</span>
+        <h2 id="unlock-title">Connect to your mesh</h2>
+        <p>Enter the operator token printed in the terminal when you started the console. It stays in this tab's memory and is not saved.</p>
+        <form id="unlock-form" autocomplete="off">
+          <label for="token">Operator token</label>
+          <div class="token-row"><input id="token" type="password" required minlength="32" maxlength="256" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your token"><button id="unlock-btn" type="submit">Unlock console</button></div>
+        </form>
+      </div>
+      <div class="unlock-visual" aria-label="Illustration of local mesh peers">
+        <div class="peer-graph">
+          <span class="graph-point p1"></span><span class="graph-point p2"></span><span class="graph-point p3"></span><span class="graph-point p4"></span>
+          <span class="graph-link l1"></span><span class="graph-link l2"></span><span class="graph-link l3"></span><span class="graph-link l4"></span>
+          <div class="graph-center">IM</div>
+        </div>
+        <span>Signed identities · Scoped consent</span>
+      </div>
+    </section>
+    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+    <div id="workspace" hidden>
+      <div class="toolbar">
+        <div><strong id="mesh-id">Mesh session</strong><p id="updated">No snapshot yet</p></div>
+        <button id="refresh" type="button" class="secondary">Refresh</button>
+      </div>
+      <section class="metrics" aria-label="Registry metrics">
+        <article class="metric"><span>Registered identities</span><strong id="metric-registered">—</strong><small id="metric-capacity">Registry capacity</small></article>
+        <article class="metric"><span>Active publishers</span><strong id="metric-publishing" class="accent">—</strong><small>Unexpired synthetic batches</small></article>
+        <article class="metric"><span>Consented identities</span><strong id="metric-consented">—</strong><small>Read or publish grant</small></article>
+        <article class="metric"><span>Revoked identities</span><strong id="metric-revoked">—</strong><small>Registry tombstones</small></article>
+      </section>
+      <section class="demo-card" aria-labelledby="demo-title">
+        <div><h2 id="demo-title">Synthetic network simulation</h2><p>Create two signed publishers and one observer. Publications expire after 120 seconds; consent expires after five minutes.</p>
+        <label class="consent-check"><input type="checkbox" id="authorize-demo"> I authorize the creation of three synthetic identities.</label></div>
+        <button id="seed" type="button" disabled>Create demo agents</button>
+      </section>
+      <section id="registry" class="panel">
+        <div class="panel-heading"><div><h2>Agent registry</h2><p>Public-key-derived identities and current consent state.</p></div><span id="storage-label" class="subtle-pill">Storage —</span></div>
+        <div class="table-scroll"><table><thead><tr><th scope="col">Identity</th><th scope="col">Status</th><th scope="col">Consent</th><th scope="col">Consent expiry</th><th scope="col">Publication</th><th scope="col">Sequence</th><th scope="col">Action</th></tr></thead><tbody id="agent-rows"></tbody></table></div>
+        <p class="empty" id="agents-empty">No identities registered. Create demo agents to explore the network.</p>
+      </section>
+      <section id="indicators" class="panel">
+        <div class="panel-heading"><div><h2>Indicator distribution</h2><p>Active synthetic categories by registered reporting identity.</p></div><span class="subtle-pill">Live snapshot</span></div>
+        <div id="indicator-list" class="indicator-list"></div>
+        <p id="indicators-empty" class="empty">No active synthetic publications.</p>
+        <p class="panel-footnote">Counts are not verified incidents, independent peers, or real-world risk. No page data is collected.</p>
+      </section>
+    </div>
+    <footer>ImmuneMesh · Experimental local mesh · No external data exchange</footer>
+  </main>
+  <dialog id="revoke-dialog" aria-labelledby="revoke-title">
+    <div>
+      <h2 id="revoke-title">Revoke identity?</h2>
+      <p id="revoke-description"></p>
+      <p>The identity loses consent and its active contribution immediately. This registry slot cannot be reused.</p>
+      <div class="dialog-actions"><button id="cancel-revoke" type="button" class="secondary">Cancel</button><button id="confirm-revoke" type="button" class="danger">Revoke identity</button></div>
+    </div>
+  </dialog>
+</body>
+</html>

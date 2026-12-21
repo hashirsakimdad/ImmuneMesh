@@ -8,7 +8,7 @@ import { createAgent, requestMesh } from '../mesh/client.mjs';
 
 const adminToken = randomBytes(32).toString('hex');
 const child = spawn(process.env.PYTHON || 'python', ['-m', 'mesh.server'], {
-  env: { ...process.env, IMMUNEMESH_ADMIN_TOKEN: adminToken, IMMUNEMESH_PORT: '0' },
+  env: { ...process.env, IMMUNEMESH_ADMIN_TOKEN: adminToken, IMMUNEMESH_PORT: '0', IMMUNEMESH_DB: '' },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 const exit = once(child, 'exit');

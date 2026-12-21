@@ -1,10 +1,28 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**Phase 4 · 0.6.0 (local mesh foundation)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**Phase 4 · 0.7.0 (local operator console and persistent registry)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The browser agent is intentionally deterministic and bounded. It is not an autonomous vulnerability scanner and cannot confirm that a website is secure or vulnerable.
 
 ## Quick start
+
+### Mesh operator dashboard (v0.7.0)
+
+Requirements: Python 3.12, Node.js 20+ and a modern browser. From the repository root:
+
+```sh
+python -m pip install -r requirements-mesh.txt
+npm run mesh:dashboard
+```
+
+1. Open **http://127.0.0.1:8767/console/** (or the loopback URL printed in the terminal).
+2. Copy the freshly generated local operator token from your terminal into the unlock form.
+3. Authorize the synthetic simulation and click **Create demo agents**. The registry shows three identities and two active publishers, with live aggregate counts.
+4. Select a publisher and confirm revocation to see its contribution disappear. Use **Lock console** to clear the token and view.
+
+This is a local-only synthetic lab. The console refreshes every five seconds, and its SQLite database defaults to `~/.immunemesh/registry.sqlite3` (outside the repository). Identity metadata, consent expiry, sequence counters and revocation persist; private keys and indicator batches do not. Stop the server with Ctrl+C when finished. Do **not** deploy this private operator service publicly or share its token.
+
+See [console operation and persistent registry](docs/PHASE_4_CONSOLE.md).
 
 ### Browser laboratory (no extension install)
 
@@ -45,12 +63,13 @@ The extension requires only `activeTab` and `scripting`. No blanket host access,
 
 ### Local multi-agent mesh (Phase 4)
 
-The first mesh milestone is a separate in-memory FastAPI loopback service with ephemeral Ed25519 agent identities, admin-controlled registration/revocation, signed consent and synthetic indicator exchange. No real audit data or browser telemetry is sent. The simulation starts and stops the service automatically.
+The separate FastAPI loopback service supports ephemeral Ed25519 identities, admin-controlled registration/revocation, signed consent and synthetic indicator exchange. The CLI simulation still uses disposable in-memory state. No real audit data or browser telemetry is sent. The simulation starts and stops the service automatically.
 
 ```sh
 python -m pip install -r requirements-mesh.txt
 npm run mesh:simulate
 npm run test:mesh
+npm run mesh:check-console
 ```
 
 Read [Phase 4 protocol and trust boundaries](docs/PHASE_4.md). This is a trusted local lab, not a production or public service.
@@ -72,9 +91,10 @@ The evaluation command reports agreement on 16 synthetic fixtures, not real-worl
 Real-browser integration suite (one-time optional install):
 
 ```sh
-python -m pip install -r requirements-browser.txt
+python -m pip install -r requirements-browser.txt -r requirements-mesh.txt
 python -m playwright install chromium
 npm run test:browser
+npm run test:console:browser
 ```
 
 The suite starts a loopback server, tests demo fixture outcomes in an actual browser, checks native DOM handling and verifies the synthetic fixture makes no external requests.
@@ -118,7 +138,8 @@ docs/
   EVIDENCE.md      evidence schema and local lab
   PHASE_3.md       constrained reasoning and local model opt-in
   PHASE_3_REVIEW.md human review, integrity and benchmark scope
-  PHASE_4.md       local mesh protocol, consent and limitations
+  PHASE_4.md       v0.6.0 local mesh protocol
+  PHASE_4_CONSOLE.md v0.7.0 operator console and durable metadata
   ARCHITECTURE.md  phase boundaries and component design
   THREAT_MODEL.md  scope, limitations and trust assumptions
   VALIDATION.md    executed test results and remaining checks
@@ -127,6 +148,7 @@ scripts/
   reason-local.mjs   offline/local-model CLI
   benchmark.mjs      repeatable combined evidence benchmark
   simulate-mesh.mjs  disposable three-agent HTTP demonstration
+  check-console.py   HTTP console and persistent restart smoke check
 benchmark/
   cases.js           20 hand-labelled controlled scenarios
   evaluate.js        detection agreement, plan validity and timing
@@ -134,6 +156,9 @@ reasoning/
   ollama.mjs         loopback-only advisory model adapter
 mesh/
   server.py        loopback registry and consent-gated aggregate API
+  registry.py      transaction-backed SQLite identity metadata
+  dashboard_cli.py persistent console launcher
+  dashboard/       same-origin local operator interface
   protocol.py      strict Ed25519 command verification
   client.mjs       ephemeral local agent and restricted transport
 lab/

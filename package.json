@@ -1,6 +1,6 @@
 {
   "name": "immunemesh",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "Local-first, user-triggered passive browser security agent",
@@ -12,9 +12,12 @@
     "lab": "node lab/server.mjs",
     "reason": "node scripts/reason-local.mjs",
     "benchmark": "node scripts/benchmark.mjs",
-    "test:mesh": "python -m unittest discover -s tests -p 'test_mesh.py' -v",
+    "test:mesh": "python -m unittest discover -s tests -p 'test_mesh*.py' -v",
     "mesh:simulate": "node scripts/simulate-mesh.mjs",
-    "mesh:serve": "python -m mesh.server"
+    "mesh:serve": "python -m mesh.server",
+    "mesh:dashboard": "python -m mesh.dashboard_cli",
+    "test:console:browser": "python -m unittest discover -s tests -p 'test_console_browser.py' -v",
+    "mesh:check-console": "python scripts/check-console.py"
   },
   "engines": {
     "node": ">=20"

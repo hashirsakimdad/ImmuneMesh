@@ -1,3 +1,4 @@
+import { runReasoningPipeline } from '../extension/reasoning.js';
 import { runAgent } from '../extension/agent.js';
 import { observeDocument } from '../extension/observe.js';
 import { renderReport } from '../extension/report-view.js';
@@ -56,7 +57,9 @@ button.addEventListener('click', async () => {
     steps.forEach(li => li.className = 'done');
     const extra=includeEvidence.checked
       ? assessSupplementalEvidence(EVIDENCE_FIXTURES[select.value],{userAuthorized:true,scheme:result.report.snapshot.scheme,provenance:'synthetic-lab'}) : null;
-    renderReport(output, buildAudit(result.report,extra));
+    const audit=buildAudit(result.report,extra);
+    const reasoning=await runReasoningPipeline(audit);
+    renderReport(output,Object.freeze({...audit,reasoning}));
     status.textContent = 'Inspection complete.';
   } catch (error) {
     status.textContent = error?.name === 'RulePackError' ? 'Rule pack verification failed. No inspection performed.' : 'Inspection failed. Please try again.';

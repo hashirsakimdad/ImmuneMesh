@@ -84,11 +84,14 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator(".finding")).to_have_count(18)
         expect(self.page.locator(".coverage")).to_contain_text("TLS: supplied")
         expect(self.page.locator(".triage")).to_contain_text("100/100")
+        expect(self.page.locator(".reasoning-plan")).to_contain_text("18 indicator references checked")
+        expect(self.page.locator(".remediation-list li")).to_have_count(18)
         with self.page.expect_download() as d:
             self.page.get_by_role("button", name="Export JSON").click()
         import json
         report = json.loads(d.value.path().read_text())
         self.assertEqual(report["schemaVersion"], 2)
+        self.assertEqual(report["reasoning"]["validatedFindings"], 18)
         self.assertEqual(report["coverage"]["supplementalProvenance"], "synthetic-lab")
         self.assertNotIn("unsafe-eval", report.keys())
         self.assertNotIn("max-age=0", json.dumps(report))

@@ -1,3 +1,4 @@
+import { runReasoningPipeline } from './reasoning.js';
 import { inspectActiveTab } from './browser-adapter.js';
 import { renderReport } from './report-view.js';
 import { assessSupplementalEvidence } from './evidence.js';
@@ -34,17 +35,20 @@ button.addEventListener('click', async () => {
   evidenceFile.disabled = true;
   report.replaceChildren();
   try {
-    const supplied = evidenceConsent.checked
-      ? await readEvidenceFile(evidenceFile.files[0], true) : null;
     const result = await inspectActiveTab(chrome, {
       userInitiated: consent.checked,
       rulePack: Object.hasOwn(BUNDLED_PACKS, pack.value) ? BUNDLED_PACKS[pack.value] : null,
       onStage: stage => { status.textContent = stages[stage]; }
     });
     if (result.status === 'blocked') { status.textContent = result.reason; return; }
+    // Bind the DOM inspection to the user's click before awaiting file I/O.
+    const supplied = evidenceConsent.checked
+      ? await readEvidenceFile(evidenceFile.files[0], true) : null;
     const supplemental = evidenceConsent.checked
       ? assessSupplementalEvidence(supplied, {userAuthorized:true,scheme:result.report.snapshot.scheme}) : null;
-    renderReport(report, buildAudit(result.report,supplemental));
+    const audit=buildAudit(result.report,supplemental);
+    const reasoning=await runReasoningPipeline(audit);
+    renderReport(report,Object.freeze({...audit,reasoning}));
     status.textContent = 'Inspection complete.';
   } catch (error) {
     if (evidenceConsent.checked && error instanceof TypeError) { status.textContent = 'Invalid redacted evidence. No combined report was generated.'; return; }

@@ -1,6 +1,6 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**Phase 2 · 0.3.0 (prototype)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**Phase 3 · 0.4.0 (reasoning foundation)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The agent is intentionally a deterministic, bounded agent. It is not an autonomous vulnerability scanner, does not use an LLM, and cannot confirm that a website is secure or vulnerable.
 
@@ -37,6 +37,8 @@ Phase 2 adds three signature-verified local rule profiles: Standard (10 rules), 
 
 Supplemental evidence: optionally provide a redacted JSON file of authorized header, cookie-attribute, and TLS metadata; no network or cookie access. See [evidence docs](docs/EVIDENCE.md). The demo offers synthetic evidence and the report supports JSON/HTML export. Run `npm run lab` for inert local HTTP lab fixtures.
 
+Phase 3 adds an evidence-validation, prioritization and advisory remediation pipeline. Browser analysis is deterministic and offline. An optional CLI adapter can ask your trusted local Ollama model to reorder findings within severity groups; output is strictly constrained and validated. See [Phase 3](docs/PHASE_3.md).
+
 The extension requires only `activeTab` and `scripting`. No blanket host access, background scanning, storage, remote services, or accounts.
 
 ## Tests
@@ -47,6 +49,8 @@ Node.js 20+ (no npm dependencies):
 npm test
 npm run evaluate
 ```
+
+After exporting an audit, run `npm run reason -- immunemesh-report.json` for offline reasoning. Any model use requires the separate `--local-model` flag and an installed local model.
 
 The evaluation command reports agreement on 16 synthetic fixtures, not real-world accuracy. Tests cover signed pack verification and tampering, profile scope, the scope policy, complete agent lifecycle, schema validation, malformed observations, structural observation, controls and URL resolution, rule output, privacy, bounds, and manifest permissions.
 
@@ -71,6 +75,9 @@ extension/
   rule-pack.js     strict pack validation and verification
   browser-adapter.js active-tab permission boundary
   observe.js       isolated DOM observation adapter
+  evidence.js      redacted supplemental metadata assessment
+  audit-report.js  combined coverage, score and exports
+  reasoning.js     validation, prioritization and remediation orchestration
   agent.js         scope policy, strict data contract, rules, state machine
   report-view.js   text-only report rendering
   popup.html/js    user-authorized active-page inspection
@@ -91,11 +98,18 @@ tests/
   test_browser.py  actual browser integration
 docs/
   PHASE_2.md       trust boundary and milestones
+  EVIDENCE.md      evidence schema and local lab
+  PHASE_3.md       constrained reasoning and local model opt-in
   ARCHITECTURE.md  phase boundaries and component design
   THREAT_MODEL.md  scope, limitations and trust assumptions
   VALIDATION.md    executed test results and remaining checks
 scripts/
   evaluate-corpus.mjs synthetic indicator evaluation
+  reason-local.mjs   offline/local-model CLI
+reasoning/
+  ollama.mjs         loopback-only advisory model adapter
+lab/
+  server.mjs         inert loopback header test fixtures
 .github/workflows/
   ci.yml           automated unit and Chromium integration tests
 ```

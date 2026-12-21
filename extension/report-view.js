@@ -52,5 +52,23 @@ export function renderReport(container, report) {
       element('p', 'recommendation', finding.recommendation));
     container.append(card);
   }
+  if (report.reasoning) {
+    const plan=report.reasoning;
+    const details=element('details','reasoning-plan');
+    details.open=true;
+    details.append(element('summary',null,'Prioritized remediation plan'));
+    details.append(element('p','muted',`${plan.validatedFindings} indicator references checked · ${plan.mode}`));
+    const list=element('ol','remediation-list');
+    for (const action of plan.actions) {
+      const item=element('li');
+      item.append(element('strong',null,`${action.findingId} · ${action.title}`),
+        element('p',null,action.recommendation),element('p','muted',action.verification));
+      list.append(item);
+    }
+    if(plan.actions.length) details.append(list);
+    else details.append(element('p','muted','No configured indicators to prioritize.'));
+    for(const warning of plan.warnings) details.append(element('p','muted',warning));
+    container.append(details);
+  }
   container.append(element('p', 'muted disclaimer', report.disclaimer));
 }

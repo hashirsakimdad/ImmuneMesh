@@ -27,3 +27,10 @@
 ## Before production
 
 Run actual Chromium integration and extension acceptance checks, assess false positives against representative authorized apps, review permission choices and performance, and decide project licensing.
+
+
+## Phase 2/3 additional boundaries
+
+Supplemental evidence is explicitly supplied, per inspection, as narrowly typed local metadata. Never include raw Cookie/Set-Cookie/Authorization fields. No broad network, cookie or host permissions have been added. Raw supplemental data is not stored, included in exports or passed to reasoning. Combined audit reports are not cryptographically signed artifacts.
+
+The reasoning stage recomputes DOM indicators, checks catalog IDs and source consistency, and discards untrusted finding prose. It cannot authenticate third-party imported evidence. The optional CLI model gets static catalog fields only, is called once with explicit authorization, and can only propose severity-preserving ordering of all existing IDs. An invalid response cannot create new findings or run tools. A trusted local server/model is an operator responsibility; model transport, release signing and field evaluation require acceptance before production.

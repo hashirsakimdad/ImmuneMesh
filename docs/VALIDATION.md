@@ -34,3 +34,13 @@ Unit tests exercise the observer using structural DOM doubles, not a real browse
 - Original 16-case DOM corpus: 16/16 agreement (synthetic, not field accuracy).
 - Added 17 supplemental compiled indicators; tests for schema, consent, ambiguous CSP, privacy, TLS/cookie semantics, report escaping, and actual loopback HTTP responses.
 - Browser integration suite expanded with optional evidence and report-download acceptance. Actual Chromium and manual extension acceptance remain required.
+
+
+## Phase 3 foundation (v0.4.0)
+
+- 75 passed, zero local unit/regression/HTTP-lab tests failed (64 Phase 2 plus 11 reasoning tests).
+- 16/16 configured-indicator DOM corpus cases matched.
+- Reasoning tests cover source consistency, recomputation, malformed findings, untrusted prose removal, model consent, exact-permutation validation, severity ordering, deterministic fallback, mocked local-model API and offline CLI.
+- Current browser suite: six test cases; Playwright Chromium executable missing, so test setup failed before running any case. Existing browser-download restriction remains unresolved.
+- Live Ollama inference is not verified. Adapter tests use mock transport; default CLI is exercised end to end offline. No model downloaded.
+- GitHub repository is still empty and not included in the installation. Remote CI has not executed.

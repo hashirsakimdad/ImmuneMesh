@@ -53,3 +53,13 @@ Unit tests exercise the observer using structural DOM doubles, not a real browse
 - Browser acceptance expanded to seven cases (including review, filters, full export). Current Chromium executable remains missing, so Playwright failed during setup; zero real-browser cases ran.
 - Local Ollama executable is unavailable. No model or external network access was requested by the tests. Real model benchmark remains pending.
 - GitHub installation still does not include ImmuneMesh, so remote CI/publishing remain unverified. CI now includes the new benchmark command.
+
+## Phase 4 mesh foundation (v0.6.0)
+
+- `npm test`: **95 passed, 0 failed, 0 skipped** (88 previous tests plus 7 Node mesh client tests).
+- `npm run test:mesh`: **25 passed, 0 failed** (Python FastAPI integration and protocol tests; separate signer). Starlette emitted a TestClient deprecation warning for its httpx adapter; the suite passed.
+- `npm run mesh:simulate`: **PASS** over actual loopback HTTP, with Node signing and Python verification. Three ephemeral identities, overlap count 2 for IM-003, replay rejected with HTTP 409, count reduced to 1 upon consent withdrawal and 0 after admin revocation. No real user data or external network access.
+- `npm run evaluate`: 16/16 controlled DOM labels matched. `npm run benchmark`: 20/20 exact synthetic indicator matches, 20/20 valid plans and 20/20 matched fingerprints. This is regression agreement only, not real-world detection accuracy.
+- Added a separate CI job for backend and cross-language simulation; remote CI not verified because the GitHub installation does not include ImmuneMesh.
+- Existing browser acceptance (7 cases) and live Ollama inference remain unverified; no new browser permissions or model capability added.
+- Mesh is a local, single-process, in-memory prototype; persistent database, WebSockets, authenticated encrypted transport, real identity/consent attestation, external deployment and abuse/load testing are deliberately deferred.

@@ -1,4 +1,4 @@
-# Architecture · Phases 1–3
+# Architecture · Phases 1–4
 
 ## Design decision
 
@@ -52,6 +52,6 @@ Combined audit v2: sanitized DOM counts, optional supplemental indicators, sourc
 - Phase 1 acceptance: dependency-free core and unit tests; real-browser fixture and extension smoke tests on a Chromium installation.
 - Phase 2 prototype: signed profiles, redacted separately consented evidence, indicator triage, exports and test lab implemented. Independent evaluation, live browser acceptance and production key lifecycle remain pending.
 - Phase 3 expanded prototype: validated advisory reasoning and remediation, optional loopback-only model ordering adapter, audit fingerprint, review and benchmark. Policy and validation remain outside the model.
-- Phase 4: consent-based mesh architecture, provenance, opt-in sharing, revocation and deployment hardening.
+- Phase 4 milestone 1: separate local mesh prototype (admin registration, ephemeral signing identities, consent-capped synthetic publication and aggregate read, replay rejection and revocation). [Protocol and design](PHASE_4.md). Durable state, trusted distributed deployment, operator UI and transport hardening remain pending.
 
-No arbitrary web crawling, exploitation, remote command execution, credentials, or data sharing are planned in the initial prototype.
+No arbitrary web crawling, exploitation, remote command execution, credential collection, or real browser data sharing are planned in this prototype. Phase 4 exchanges only explicitly authorized synthetic indicator IDs on loopback.

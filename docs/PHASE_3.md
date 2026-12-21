@@ -1,6 +1,6 @@
 # Phase 3 · Evidence-grounded reasoning foundation
 
-Release: v0.4.0. Initial milestone implemented. Local model request/response behavior is tested with a mock transport; no live model or browser acceptance has been verified in this environment.
+Release: v0.5.0. Prototype reasoning, review and evaluation milestones implemented. Local model transport has been tested against a real loopback HTTP stub; no live model inference or browser acceptance has been verified in this environment.
 
 ## Agent workflow
 
@@ -41,9 +41,13 @@ The flag is affirmative model consent. Replace the example name with a model alr
 
 Ollama API reference: https://docs.ollama.com/quickstart
 
+## Review and benchmark
+
+The v0.5.0 dashboard attaches a structured audit fingerprint and offers session-only review decisions for each known finding. Exports retain findings, score and evidence, including dismissed recommendations. The CLI checks the fingerprint when present, validates review references and recomputes reasoning. A 20-scenario synthetic benchmark measures configured-indicator agreement, plan validity, fingerprint consistency and observed timing. See [PHASE_3_REVIEW.md](PHASE_3_REVIEW.md).
+
 ## Remaining
 
 1. Complete Chromium/browser and actual extension smoke tests.
-2. Run live local Ollama acceptance with a locally installed model, latency and memory benchmarking, and a larger independent rubric-based reasoning corpus.
+2. Run live local Ollama acceptance with a locally installed model, latency and memory benchmarking, and an independent external authorized field corpus. The bundled benchmark is synthetic.
 3. Improve evidence provenance and production signing lifecycle. No assertion of vulnerability confirmation or production security certification.
-4. Add a human review workflow and only then design an opt-in, privacy-preserving mesh. No autonomous actions or remote data sharing in this milestone.
+4. Validate the human review UI in a real browser and only then design an opt-in, privacy-preserving mesh. No autonomous actions or remote data sharing in this milestone.

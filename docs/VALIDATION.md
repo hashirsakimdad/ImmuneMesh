@@ -44,3 +44,12 @@ Unit tests exercise the observer using structural DOM doubles, not a real browse
 - Current browser suite: six test cases; Playwright Chromium executable missing, so test setup failed before running any case. Existing browser-download restriction remains unresolved.
 - Live Ollama inference is not verified. Adapter tests use mock transport; default CLI is exercised end to end offline. No model downloaded.
 - GitHub repository is still empty and not included in the installation. Remote CI has not executed.
+
+## Phase 3 expanded review and evaluation (v0.5.0)
+
+- 88 local Node tests passed, 0 failed, 0 skipped (75 previous + 13 new). Real loopback Ollama-compatible stub transport exercised successfully; no actual model inference was performed.
+- 20/20 new synthetic benchmark scenarios matched hand-authored configured-indicator labels; 20/20 plans were valid and 20/20 fingerprints matched. TP 38, FP 0, FN 0, TN 301 across configured in-scope rule opportunities. Precision, recall and F1 1.0 and synthetic FPR 0.0. These are controlled regression measurements, not independently established real-world accuracy. Benchmark output (including observed p50/p95 timing on this workspace) is preserved in [benchmarks/v0.5.0.json](benchmarks/v0.5.0.json).
+- Audit fingerprint consistency and review round-trip validated; legacy reports labelled unsealed, mismatched structured audit cores rejected, no raw prose passed to model.
+- Browser acceptance expanded to seven cases (including review, filters, full export). Current Chromium executable remains missing, so Playwright failed during setup; zero real-browser cases ran.
+- Local Ollama executable is unavailable. No model or external network access was requested by the tests. Real model benchmark remains pending.
+- GitHub installation still does not include ImmuneMesh, so remote CI/publishing remain unverified. CI now includes the new benchmark command.

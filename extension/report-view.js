@@ -1,74 +1,117 @@
 import { exportJSON, exportHTML } from './audit-report.js';
-const labels = { high: 'High', medium: 'Medium', low: 'Low', info: 'Info' };
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
+import { startReview, setReviewDecision, withReview, REVIEW_STATUSES, REVIEW_LABELS } from './review.js';
+
+const labels={high:'High',medium:'Medium',low:'Low',info:'Info'};
+function element(tag,className,text) {
+  const node=document.createElement(tag);
+  if(className)node.className=className;
+  if(text!==undefined)node.textContent=text;
   return node;
 }
-
-export function renderReport(container, report) {
+function selectControl(id,label,options) {
+  const wrap=element('div','filter-control');
+  const caption=element('label',null,label);caption.htmlFor=id;
+  const select=element('select','report-select');select.id=id;
+  for(const [value,title] of options){const option=element('option',null,title);option.value=value;select.append(option);}
+  wrap.append(caption,select);return {wrap,select};
+}
+function evidenceLabel(f) {
+  return f.source==='dom'?'Aggregate-consistent DOM signal':f.provenance==='synthetic-lab'?'Synthetic metadata · not verified':'User-supplied metadata · not verified';
+}
+export function renderReport(container,report) {
   container.replaceChildren();
-  const metrics = element('div', 'metrics');
-  for (const key of Object.keys(labels)) {
-    const tile = element('div', 'metric ' + key);
-    tile.append(element('strong', null, String(report.summary[key])), element('span', null, labels[key]));
-    metrics.append(tile);
+  let review=report.integrity?startReview(report):null;
+  const metrics=element('div','metrics');
+  for(const key of Object.keys(labels)){
+    const tile=element('div','metric '+key);
+    tile.append(element('strong',null,String(report.summary[key])),element('span',null,labels[key]));metrics.append(tile);
   }
-  container.append(metrics, element('p', 'muted', `${report.snapshot.counts.forms} forms inspected · ${report.snapshot.counts.externalScripts} cross-origin scripts · ${report.snapshot.counts.iframes} frames`));
-  if (report.rulePack) {
-    const pack = report.rulePack;
-    container.append(element('p', 'pack-provenance', `Verified rule pack: ${pack.packId} v${pack.version} · ${pack.enabledRules}/${pack.totalRules} rules enabled`));
+  container.append(metrics,element('p','muted',`${report.snapshot.counts.forms} forms inspected · ${report.snapshot.counts.externalScripts} cross-origin scripts · ${report.snapshot.counts.iframes} frames`));
+  if(report.rulePack){
+    const pack=report.rulePack;
+    container.append(element('p','pack-provenance',`Verified rule pack: ${pack.packId} v${pack.version} · ${pack.enabledRules}/${pack.totalRules} rules enabled`));
   }
-  if (report.coverage) {
-    const coverage=report.coverage;
-    const triage=element('div','triage');
+  if(report.coverage){
+    const coverage=report.coverage,triage=element('div','triage');
     triage.append(element('strong',null,`${report.triage.score}/100`),element('p','muted',report.triage.label));
     const list=element('div','coverage');
-    for (const name of ['dom','headers','cookies','tls']) list.append(element('span','coverage-item',`${name.toUpperCase()}: ${coverage[name]}`));
+    for(const name of ['dom','headers','cookies','tls'])list.append(element('span','coverage-item',`${name.toUpperCase()}: ${coverage[name]}`));
     container.append(triage,list);
-    if (coverage.supplementalProvenance) container.append(element('p','muted',`Supplemental source: ${coverage.supplementalProvenance}; not independently verified.`));
+    if(coverage.supplementalProvenance)container.append(element('p','muted',`Supplemental source: ${coverage.supplementalProvenance}; not independently verified.`));
+    if(report.integrity)container.append(element('p','audit-integrity',`Structured audit fingerprint: ${report.integrity.digest.slice(0,12)}… · consistency check only`));
     const toolbar=element('div','export-actions');
-    for (const [ext,serialize,mime] of [['json',exportJSON,'application/json'],['html',exportHTML,'text/html']]) {
-      const btn=element('button','secondary',`Export ${ext.toUpperCase()}`);
-      btn.type='button';
+    for(const [ext,serialize,mime] of [['json',exportJSON,'application/json'],['html',exportHTML,'text/html']]){
+      const btn=element('button','secondary',`Export ${ext.toUpperCase()}`);btn.type='button';
       btn.addEventListener('click',()=>{
-        const url=URL.createObjectURL(new Blob([serialize(report)],{type:mime}));
-        const link=document.createElement('a');
-        link.href=url; link.download=`immunemesh-report.${ext}`;
-        document.body.append(link);link.click();link.remove();
-        setTimeout(()=>URL.revokeObjectURL(url),1000);
-      });
-      toolbar.append(btn);
+        const current=review?withReview(report,review):report;
+        const url=URL.createObjectURL(new Blob([serialize(current)],{type:mime}));
+        const link=document.createElement('a');link.href=url;link.download=`immunemesh-report.${ext}`;
+        document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      });toolbar.append(btn);
+    }container.append(toolbar);
+  }
+
+  const cards=new Map(), actionRows=new Map();
+  const findings=element('div','finding-results');
+  const severity=selectControl('filter-severity','Severity',[['all','All severities'],...Object.entries(labels)]);
+  const reviewFilter=selectControl('filter-review','Review status',[['all','All statuses'],...REVIEW_STATUSES.map(s=>[s,REVIEW_LABELS[s]])]);
+  const filters=element('div','report-filters');
+  const status=element('p','muted review-counts');
+  const visible=element('p','muted result-count');
+  const reviewNote=element('p','muted','Review decisions are local advisory choices, not verified vulnerabilities or automatic fixes. They do not alter evidence or the score.');
+  const filterEmpty=element('p','muted','No findings match these filters.');filterEmpty.hidden=true;
+  function refresh(){
+    const decisions=new Map(review?.decisions.map(d=>[d.findingId,d.status])??[]);
+    if(review)status.textContent=`${review.counts.pending} pending · ${review.counts.keep} kept · ${review.counts.defer} deferred · ${review.counts.dismiss} dismissed`;
+    let count=0;
+    for(const f of report.findings){
+      const state=decisions.get(f.id)??'pending';
+      const match=(severity.select.value==='all'||severity.select.value===f.severity)&&
+        (reviewFilter.select.value==='all'||reviewFilter.select.value===state);
+      cards.get(f.id).hidden=!match;
+      if(match)count++;
+      const action=actionRows.get(f.id);
+      if(action)action.status.textContent=REVIEW_LABELS[state];
     }
-    container.append(toolbar);
+    visible.textContent=`Showing ${count} of ${report.findings.length} findings`;
+    filterEmpty.hidden=count!==0||report.findings.length===0;
   }
-  if (!report.findings.length) container.append(element('p', 'empty', 'No configured indicators found. This does not establish that a page is secure.'));
-  for (const finding of report.findings) {
-    const card = element('article', 'finding');
-    const heading = element('div', 'finding-heading');
-    heading.append(element('span', 'severity ' + finding.severity, labels[finding.severity]), element('code', 'muted', finding.source ? `${finding.id} · ${finding.source}` : finding.id));
-    card.append(heading, element('h3', null, finding.title), element('p', 'evidence', finding.evidence),
-      element('p', 'recommendation', finding.recommendation));
-    container.append(card);
+  if(report.findings.length){
+    if(review)container.append(status,reviewNote);
+    filters.append(severity.wrap);if(review)filters.append(reviewFilter.wrap);
+    container.append(filters,visible);
+  }else container.append(element('p','empty','No configured indicators found. This does not establish that a page is secure.'));
+  severity.select.addEventListener('change',refresh);reviewFilter.select.addEventListener('change',refresh);
+  for(const finding of report.findings){
+    const card=element('article','finding');
+    const heading=element('div','finding-heading');
+    heading.append(element('span','severity '+finding.severity,labels[finding.severity]),element('code','muted',finding.source?`${finding.id} · ${finding.source}`:finding.id));
+    card.append(heading,element('h3',null,finding.title),element('p','evidence',finding.evidence),
+      element('p','recommendation',finding.recommendation),element('p','muted evidence-assurance',evidenceLabel(finding)));
+    if(review){
+      const control=selectControl(`review-${finding.id}`,'Review decision',REVIEW_STATUSES.map(s=>[s,REVIEW_LABELS[s]]));
+      control.select.value='pending';
+      control.select.addEventListener('change',()=>{
+        review=setReviewDecision(report,review,finding.id,control.select.value);refresh();
+      });card.append(control.wrap);
+    }
+    cards.set(finding.id,card);findings.append(card);
   }
-  if (report.reasoning) {
-    const plan=report.reasoning;
-    const details=element('details','reasoning-plan');
-    details.open=true;
-    details.append(element('summary',null,'Prioritized remediation plan'));
-    details.append(element('p','muted',`${plan.validatedFindings} indicator references checked · ${plan.mode}`));
+  findings.append(filterEmpty);container.append(findings);
+  if(report.reasoning){
+    const plan=report.reasoning,details=element('details','reasoning-plan');details.open=true;
+    details.append(element('summary',null,'Prioritized remediation plan'),element('p','muted',`${plan.validatedFindings} indicator references checked · ${plan.mode}`));
     const list=element('ol','remediation-list');
-    for (const action of plan.actions) {
-      const item=element('li');
-      item.append(element('strong',null,`${action.findingId} · ${action.title}`),
-        element('p',null,action.recommendation),element('p','muted',action.verification));
-      list.append(item);
+    for(const action of plan.actions){
+      const item=element('li'),decision=element('p','muted review-decision');
+      item.append(element('strong',null,`${action.findingId} · ${action.title}`),element('p',null,action.recommendation),element('p','muted',action.verification));
+      if(review)item.append(decision);
+      actionRows.set(action.findingId,{status:decision});list.append(item);
     }
-    if(plan.actions.length) details.append(list);
-    else details.append(element('p','muted','No configured indicators to prioritize.'));
-    for(const warning of plan.warnings) details.append(element('p','muted',warning));
+    if(plan.actions.length)details.append(list);else details.append(element('p','muted','No configured indicators to prioritize.'));
+    for(const warning of plan.warnings)details.append(element('p','muted',warning));
     container.append(details);
   }
-  container.append(element('p', 'muted disclaimer', report.disclaimer));
+  container.append(element('p','muted disclaimer',report.disclaimer));
+  refresh();
 }

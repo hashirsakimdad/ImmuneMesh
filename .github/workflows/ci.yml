@@ -18,6 +18,7 @@ jobs:
           node-version: '22'
       - run: npm test
       - run: npm run evaluate
+      - run: npm run benchmark
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15

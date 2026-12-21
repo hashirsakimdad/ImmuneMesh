@@ -1,0 +1,395 @@
+{
+  "schemaVersion": 1,
+  "scope": "Hand-labelled synthetic configured-indicator agreement; not real-world vulnerability accuracy. TN opportunities are only configured in-scope rules.",
+  "cases": 20,
+  "exactMatches": 20,
+  "validPlans": 20,
+  "matchedFingerprints": 20,
+  "tp": 38,
+  "fp": 0,
+  "fn": 0,
+  "tn": 301,
+  "precision": 1,
+  "recall": 1,
+  "f1": 1,
+  "falsePositiveRate": 0,
+  "modes": {
+    "deterministic": 20,
+    "local-model-assisted": 0,
+    "deterministic-fallback": 0
+  },
+  "timingMs": {
+    "p50": 3.65,
+    "p95": 28.02
+  },
+  "outcomes": [
+    {
+      "id": "B01",
+      "description": "HTTPS with restricted supplied policies and secure sampled attributes",
+      "expected": [],
+      "actual": [],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 43.58
+    },
+    {
+      "id": "B02",
+      "description": "HTTP context with a GET submission and absent sampled headers",
+      "expected": [
+        "IM-001",
+        "IM-002",
+        "IM-003",
+        "IM-H001",
+        "IM-H003",
+        "IM-H004"
+      ],
+      "actual": [
+        "IM-001",
+        "IM-002",
+        "IM-003",
+        "IM-H001",
+        "IM-H003",
+        "IM-H004"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 28.02
+    },
+    {
+      "id": "B03",
+      "description": "Authentication profile does not infer excluded resource indicators",
+      "expected": [
+        "IM-003"
+      ],
+      "actual": [
+        "IM-003"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 3.95
+    },
+    {
+      "id": "B04",
+      "description": "Resource profile does not infer excluded authentication indicators",
+      "expected": [
+        "IM-005",
+        "IM-007"
+      ],
+      "actual": [
+        "IM-005",
+        "IM-007"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 2.97
+    },
+    {
+      "id": "B05",
+      "description": "Authorized external identity-provider destination remains a review signal",
+      "expected": [
+        "IM-004"
+      ],
+      "actual": [
+        "IM-004"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 7.12
+    },
+    {
+      "id": "B06",
+      "description": "Report-only CSP with separate framing header",
+      "expected": [
+        "IM-H001",
+        "IM-H010"
+      ],
+      "actual": [
+        "IM-H001",
+        "IM-H010"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 3.03
+    },
+    {
+      "id": "B07",
+      "description": "Multiple enforced policies require manual interpretation",
+      "expected": [
+        "IM-H006"
+      ],
+      "actual": [
+        "IM-H006"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 3.51
+    },
+    {
+      "id": "B08",
+      "description": "Nonce heuristic does not suppress eval or unrestricted framing indicator",
+      "expected": [
+        "IM-H004",
+        "IM-H008"
+      ],
+      "actual": [
+        "IM-H004",
+        "IM-H008"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 2.76
+    },
+    {
+      "id": "B09",
+      "description": "Supplied empty HTTPS header sample is not a claim about real server absence",
+      "expected": [
+        "IM-H001",
+        "IM-H002",
+        "IM-H003",
+        "IM-H004"
+      ],
+      "actual": [
+        "IM-H001",
+        "IM-H002",
+        "IM-H003",
+        "IM-H004"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 7.2
+    },
+    {
+      "id": "B10",
+      "description": "TLS metadata has unknown fields",
+      "expected": [
+        "IM-T003"
+      ],
+      "actual": [
+        "IM-T003"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 4.56
+    },
+    {
+      "id": "B11",
+      "description": "Legacy protocol and supplied invalid certificate state",
+      "expected": [
+        "IM-T001",
+        "IM-T002"
+      ],
+      "actual": [
+        "IM-T001",
+        "IM-T002"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 3.1
+    },
+    {
+      "id": "B12",
+      "description": "Two sampled cookie records with distinct attribute review signals",
+      "expected": [
+        "IM-C001",
+        "IM-C002",
+        "IM-C003",
+        "IM-C004"
+      ],
+      "actual": [
+        "IM-C001",
+        "IM-C002",
+        "IM-C003",
+        "IM-C004"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 2.75
+    },
+    {
+      "id": "B13",
+      "description": "Empty cookie sample and no other supplemental sources",
+      "expected": [],
+      "actual": [],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 5.15
+    },
+    {
+      "id": "B14",
+      "description": "Focused scope preserves mandatory partial coverage diagnostics",
+      "expected": [
+        "IM-009",
+        "IM-010"
+      ],
+      "actual": [
+        "IM-009",
+        "IM-010"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 8.79
+    },
+    {
+      "id": "B15",
+      "description": "Unusual submission and cross-origin script reference",
+      "expected": [
+        "IM-007",
+        "IM-008"
+      ],
+      "actual": [
+        "IM-007",
+        "IM-008"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 2.65
+    },
+    {
+      "id": "B16",
+      "description": "Last recognized referrer policy is restrictive",
+      "expected": [],
+      "actual": [],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 3.24
+    },
+    {
+      "id": "B17",
+      "description": "Last recognized referrer policy is permissive",
+      "expected": [
+        "IM-H005"
+      ],
+      "actual": [
+        "IM-H005"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 3.65
+    },
+    {
+      "id": "B18",
+      "description": "Broad script policy and media reference with valid modern TLS",
+      "expected": [
+        "IM-006",
+        "IM-H007",
+        "IM-H009"
+      ],
+      "actual": [
+        "IM-006",
+        "IM-H007",
+        "IM-H009"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 3.34
+    },
+    {
+      "id": "B19",
+      "description": "Positive HSTS, guarded frame policy, supplied non-sensitive cookie",
+      "expected": [],
+      "actual": [],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 5.18
+    },
+    {
+      "id": "B20",
+      "description": "Unknown CSP syntax combined with mixed source and explicit unknown certificate",
+      "expected": [
+        "IM-005",
+        "IM-006",
+        "IM-H006",
+        "IM-T003"
+      ],
+      "actual": [
+        "IM-005",
+        "IM-006",
+        "IM-H006",
+        "IM-T003"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "caseMatched": true,
+      "planValid": true,
+      "integrity": "matched",
+      "mode": "deterministic",
+      "elapsedMs": 8.46
+    }
+  ]
+}

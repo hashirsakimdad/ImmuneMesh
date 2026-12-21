@@ -1,3 +1,4 @@
+import { sealAudit } from '../extension/audit-integrity.js';
 import { runReasoningPipeline } from '../extension/reasoning.js';
 import { runAgent } from '../extension/agent.js';
 import { observeDocument } from '../extension/observe.js';
@@ -57,7 +58,7 @@ button.addEventListener('click', async () => {
     steps.forEach(li => li.className = 'done');
     const extra=includeEvidence.checked
       ? assessSupplementalEvidence(EVIDENCE_FIXTURES[select.value],{userAuthorized:true,scheme:result.report.snapshot.scheme,provenance:'synthetic-lab'}) : null;
-    const audit=buildAudit(result.report,extra);
+    const audit=await sealAudit(buildAudit(result.report,extra));
     const reasoning=await runReasoningPipeline(audit);
     renderReport(output,Object.freeze({...audit,reasoning}));
     status.textContent = 'Inspection complete.';

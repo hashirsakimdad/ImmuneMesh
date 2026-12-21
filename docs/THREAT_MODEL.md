@@ -34,3 +34,10 @@ Run actual Chromium integration and extension acceptance checks, assess false po
 Supplemental evidence is explicitly supplied, per inspection, as narrowly typed local metadata. Never include raw Cookie/Set-Cookie/Authorization fields. No broad network, cookie or host permissions have been added. Raw supplemental data is not stored, included in exports or passed to reasoning. Combined audit reports are not cryptographically signed artifacts.
 
 The reasoning stage recomputes DOM indicators, checks catalog IDs and source consistency, and discards untrusted finding prose. It cannot authenticate third-party imported evidence. The optional CLI model gets static catalog fields only, is called once with explicit authorization, and can only propose severity-preserving ordering of all existing IDs. An invalid response cannot create new findings or run tools. A trusted local server/model is an operator responsibility; model transport, release signing and field evaluation require acceptance before production.
+
+
+## v0.5.0 review and integrity
+
+A SHA-256 fingerprint covers a canonical projection of structured redacted audit fields only. It is unkeyed, recomputable, and not a signature, unique session ID, page identity or proof of provenance. Identical aggregate cores intentionally yield identical fingerprints. Display prose, reasoning and review decisions are outside the fingerprint scope. The CLI rejects a mismatched fingerprint and revalidates references; it accepts explicitly labelled legacy unsealed reports. Do not use the digest to authenticate another peer or upload it without consent.
+
+Human decisions are bounded enums linked to known IDs and the local audit fingerprint. They do not amend evidence, remove findings from full export, confirm a vulnerability, perform remediation or change triage. Decisions are session-only and persisted only when the user explicitly exports a report. Imports are still untrusted.

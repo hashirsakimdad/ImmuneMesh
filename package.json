@@ -1,6 +1,6 @@
 {
   "name": "immunemesh",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "Local-first, user-triggered passive browser security agent",
@@ -10,7 +10,8 @@
     "test:browser": "python -m unittest discover -s tests -p 'test_browser.py' -v",
     "evaluate": "node scripts/evaluate-corpus.mjs",
     "lab": "node lab/server.mjs",
-    "reason": "node scripts/reason-local.mjs"
+    "reason": "node scripts/reason-local.mjs",
+    "benchmark": "node scripts/benchmark.mjs"
   },
   "engines": {
     "node": ">=20"

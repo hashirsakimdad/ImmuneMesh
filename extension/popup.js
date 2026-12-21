@@ -1,3 +1,4 @@
+import { sealAudit } from './audit-integrity.js';
 import { runReasoningPipeline } from './reasoning.js';
 import { inspectActiveTab } from './browser-adapter.js';
 import { renderReport } from './report-view.js';
@@ -46,7 +47,7 @@ button.addEventListener('click', async () => {
       ? await readEvidenceFile(evidenceFile.files[0], true) : null;
     const supplemental = evidenceConsent.checked
       ? assessSupplementalEvidence(supplied, {userAuthorized:true,scheme:result.report.snapshot.scheme}) : null;
-    const audit=buildAudit(result.report,supplemental);
+    const audit=await sealAudit(buildAudit(result.report,supplemental));
     const reasoning=await runReasoningPipeline(audit);
     renderReport(report,Object.freeze({...audit,reasoning}));
     status.textContent = 'Inspection complete.';

@@ -96,6 +96,27 @@ class BrowserTests(unittest.TestCase):
         self.assertNotIn("unsafe-eval", report.keys())
         self.assertNotIn("max-age=0", json.dumps(report))
 
+    def test_human_review_filters_and_export(self):
+        self.inspect("risky")
+        original_score = self.page.locator(".triage strong").inner_text()
+        self.page.locator("#review-IM-002").select_option("keep")
+        self.page.locator("#review-IM-003").select_option("dismiss")
+        expect(self.page.locator(".review-counts")).to_contain_text("4 pending · 1 kept · 0 deferred · 1 dismissed")
+        self.page.locator("#filter-review").select_option("dismiss")
+        expect(self.page.locator(".finding:visible")).to_have_count(1)
+        expect(self.page.locator(".result-count")).to_have_text("Showing 1 of 6 findings")
+        expect(self.page.locator(".triage strong")).to_have_text(original_score)
+        with self.page.expect_download() as d:
+            self.page.get_by_role("button", name="Export JSON").click()
+        import json
+        report = json.loads(d.value.path().read_text())
+        self.assertEqual(len(report["findings"]), 6)
+        self.assertEqual(report["review"]["counts"]["dismiss"], 1)
+        self.assertEqual(report["review"]["auditDigest"], report["integrity"]["digest"])
+        self.assertEqual(len(report["integrity"]["digest"]), 64)
+        self.inspect("healthy")
+        expect(self.page.locator(".finding")).to_have_count(0)
+
     def test_native_dom_scope_and_privacy(self):
         snapshot = self.page.evaluate("""async () => {
           const {observeDocument} = await import('/extension/observe.js');

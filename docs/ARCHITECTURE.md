@@ -17,6 +17,9 @@ flowchart LR
   E[Explicit redacted supplemental evidence] --> F
   F --> A[Validate and prioritize known findings]
   A --> M[Advisory remediation plan]
+  F --> I[Structured audit fingerprint]
+  I --> H[Human review and export]
+  M --> H
 ```
 
 | Layer | Interface | Responsibility |
@@ -32,6 +35,8 @@ flowchart LR
 | Supplemental analysis | assessSupplementalEvidence(raw, context) | Separately authorized, typed locally supplied metadata checks |
 | Combined audit | buildAudit(domReport, extra) | Version 2 output, scope coverage, severity and triage, export |
 | Reasoning | runReasoningPipeline(audit) | Recompute DOM findings, validate references, order and propose static remediation |
+| Audit fingerprint | sealAudit / verifyAuditIntegrity | Unkeyed SHA-256 consistency check on canonical redacted structured fields, not origin authentication |
+| Human review | startReview / setReviewDecision | Audit-bound enumerated advisory decisions; retain original indicators and score |
 | Presentation | renderReport(container, report) | Render evidence and remediation as text |
 
 ## Versioned data contract
@@ -40,13 +45,13 @@ Observation v1: scheme (http: or https:), booleans for unusual base and truncati
 
 Report v1: validated observation, severity counts, ordered findings (stable ID, severity, title, evidence, recommendation), and a scope disclaimer; the Phase 2 agent includes verified pack ID, version, key ID and coverage.
 
-Combined audit v2: sanitized DOM counts, optional supplemental indicators, source coverage, evidence provenance, severity counts, triage and optional versioned advisory reasoning plan. No raw headers or cookie fields are retained.
+Combined audit v2: sanitized DOM counts, optional supplemental indicators, source coverage, evidence provenance, severity counts, triage and optional versioned advisory reasoning plan, structured core fingerprint, and user-initiated review decisions. No raw headers or cookie fields are retained.
 
 ## Roadmap and acceptance
 
 - Phase 1 acceptance: dependency-free core and unit tests; real-browser fixture and extension smoke tests on a Chromium installation.
 - Phase 2 prototype: signed profiles, redacted separately consented evidence, indicator triage, exports and test lab implemented. Independent evaluation, live browser acceptance and production key lifecycle remain pending.
-- Phase 3 initial milestone: validated advisory reasoning and remediation, optional loopback-only model ordering adapter. Policy and validation remain outside the model.
+- Phase 3 expanded prototype: validated advisory reasoning and remediation, optional loopback-only model ordering adapter, audit fingerprint, review and benchmark. Policy and validation remain outside the model.
 - Phase 4: consent-based mesh architecture, provenance, opt-in sharing, revocation and deployment hardening.
 
 No arbitrary web crawling, exploitation, remote command execution, credentials, or data sharing are planned in the initial prototype.

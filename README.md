@@ -1,6 +1,6 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**Phase 3 · 0.4.0 (reasoning foundation)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**Phase 3 · 0.5.0 (reasoning and review prototype)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The agent is intentionally a deterministic, bounded agent. It is not an autonomous vulnerability scanner, does not use an LLM, and cannot confirm that a website is secure or vulnerable.
 
@@ -39,6 +39,8 @@ Supplemental evidence: optionally provide a redacted JSON file of authorized hea
 
 Phase 3 adds an evidence-validation, prioritization and advisory remediation pipeline. Browser analysis is deterministic and offline. An optional CLI adapter can ask your trusted local Ollama model to reorder findings within severity groups; output is strictly constrained and validated. See [Phase 3](docs/PHASE_3.md).
 
+The dashboard supports human review decisions and view-only severity/status filters; reports retain all underlying findings and the original triage. Exports include a SHA-256 fingerprint of the structured audit core (not a signature). See [review and validation](docs/PHASE_3_REVIEW.md).
+
 The extension requires only `activeTab` and `scripting`. No blanket host access, background scanning, storage, remote services, or accounts.
 
 ## Tests
@@ -48,6 +50,7 @@ Node.js 20+ (no npm dependencies):
 ```sh
 npm test
 npm run evaluate
+npm run benchmark
 ```
 
 After exporting an audit, run `npm run reason -- immunemesh-report.json` for offline reasoning. Any model use requires the separate `--local-model` flag and an installed local model.
@@ -78,6 +81,8 @@ extension/
   evidence.js      redacted supplemental metadata assessment
   audit-report.js  combined coverage, score and exports
   reasoning.js     validation, prioritization and remediation orchestration
+  audit-integrity.js structured audit fingerprint
+  review.js        audit-bound human review records
   agent.js         scope policy, strict data contract, rules, state machine
   report-view.js   text-only report rendering
   popup.html/js    user-authorized active-page inspection
@@ -100,12 +105,17 @@ docs/
   PHASE_2.md       trust boundary and milestones
   EVIDENCE.md      evidence schema and local lab
   PHASE_3.md       constrained reasoning and local model opt-in
+  PHASE_3_REVIEW.md human review, integrity and benchmark scope
   ARCHITECTURE.md  phase boundaries and component design
   THREAT_MODEL.md  scope, limitations and trust assumptions
   VALIDATION.md    executed test results and remaining checks
 scripts/
   evaluate-corpus.mjs synthetic indicator evaluation
   reason-local.mjs   offline/local-model CLI
+  benchmark.mjs      repeatable combined evidence benchmark
+benchmark/
+  cases.js           20 hand-labelled controlled scenarios
+  evaluate.js        detection agreement, plan validity and timing
 reasoning/
   ollama.mjs         loopback-only advisory model adapter
 lab/

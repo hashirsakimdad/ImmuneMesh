@@ -1,0 +1,81 @@
+"""Real-browser integration tests; require Playwright Chromium installed locally."""
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from functools import partial
+from threading import Thread
+import unittest
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+class BrowserTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(ROOT)))
+        cls.thread = Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.addClassCleanup(cls.server.server_close)
+        cls.addClassCleanup(cls.server.shutdown)
+        cls.origin = f"http://127.0.0.1:{cls.server.server_port}"
+        cls.playwright = sync_playwright().start()
+        cls.addClassCleanup(cls.playwright.stop)
+        cls.browser = cls.playwright.chromium.launch(headless=True)
+        cls.addClassCleanup(cls.browser.close)
+
+    def setUp(self):
+        self.context = self.browser.new_context()
+        self.addCleanup(self.context.close)
+        self.external_requests = []
+        def route(request_route):
+            if request_route.request.url.startswith(self.origin + "/"):
+                request_route.continue_()
+            else:
+                self.external_requests.append(request_route.request.url)
+                request_route.abort()
+        self.context.route("**/*", route)
+        self.page = self.context.new_page()
+        self.page.goto(self.origin + "/demo/")
+
+    def tearDown(self):
+        self.assertEqual(self.external_requests, [], "Synthetic fixtures must never trigger external requests")
+
+    def inspect(self, fixture):
+        self.page.locator("#fixture").select_option(fixture)
+        self.page.locator("#run").click()
+        expect(self.page.locator("#status")).to_have_text("Inspection complete.")
+        expect(self.page.locator("#steps li.done")).to_have_count(4)
+
+    def test_risky_fixture(self):
+        self.inspect("risky")
+        expect(self.page.locator(".finding")).to_have_count(6)
+        expect(self.page.locator(".metric.high strong")).to_have_text("2")
+        expect(self.page.get_by_text("Password form can use GET")).to_be_visible()
+
+    def test_healthy_fixture_and_report_reset(self):
+        self.inspect("risky")
+        self.inspect("healthy")
+        expect(self.page.locator(".finding")).to_have_count(0)
+        expect(self.page.locator(".empty")).to_be_visible()
+
+    def test_http_fixture(self):
+        self.inspect("http")
+        expect(self.page.locator(".finding")).to_have_count(2)
+
+    def test_native_dom_scope_and_privacy(self):
+        snapshot = self.page.evaluate("""async () => {
+          const {observeDocument} = await import('/extension/observe.js');
+          const template = document.createElement('template');
+          template.innerHTML = '<form id="login" method="post" action="/login"><input name="elements" type="text" value="PRIVATE"><input type="password" value="FAKE_SECRET"><button formmethod="get">Go</button></form><script src="http://example.test/x.js"></script>';
+          return observeDocument(template.content, 'https://example.test/login?token=FAKE_SECRET');
+        }""")
+        self.assertEqual(snapshot["counts"]["passwordGetForms"], 1)
+        self.assertEqual(snapshot["counts"]["mixedActiveResources"], 1)
+        self.assertNotIn("FAKE_SECRET", str(snapshot))
+        self.assertNotIn("example.test", str(snapshot))
+
+if __name__ == "__main__":
+    unittest.main()

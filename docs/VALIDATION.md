@@ -18,3 +18,12 @@
 5. Confirm no outbound network requests originate from extension inspection and verify no private page content is returned.
 
 Unit tests exercise the observer using structural DOM doubles, not a real browser. The prototype should not be called production-ready until the acceptance checks above pass.
+
+
+## Phase 2 initial milestone (2026-12-21)
+
+- `npm test`: **48 passed, 0 failed** (23 Phase 1 regressions, 9 signed-pack tests, 16 corpus cases).
+- `npm run evaluate`: 16/16 synthetic cases matched expected configured indicators; 14 matched positive indicators, 0 unexpected, 0 missed. These are synthetic rule-agreement metrics, **not** real-world vulnerability detection metrics.
+- JavaScript syntax checks and Python test compilation completed successfully.
+- Chromium browser installation was retried with the headless-only package; the download was denied (HTTP 403). Actual browser execution is still blocked. Added a fifth real-browser integration case to verify profile selection and signed report provenance.
+- GitHub Actions configuration added to run unit and real browser tests on push. The repository exists; direct Git transport needs authentication and the connected GitHub app rejected writes with a 403. CI has not run remotely yet.

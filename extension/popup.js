@@ -1,33 +1,46 @@
 import { inspectActiveTab } from './browser-adapter.js';
 import { renderReport } from './report-view.js';
+import { BUNDLED_PACKS } from './bundled-packs.js';
 
 const button = document.querySelector('#inspect');
+const pack = document.querySelector('#rule-pack');
 const consent = document.querySelector('#consent');
 const status = document.querySelector('#status');
 const report = document.querySelector('#report');
 const stages = { authorize: 'Checking scope…', observe: 'Reading page structure…', assess: 'Assessing indicators…', report: 'Preparing report…' };
 let busy = false;
+pack.addEventListener('change', () => {
+  if (busy) return;
+  report.replaceChildren();
+  consent.checked = false;
+  button.disabled = true;
+  status.textContent = 'Profile changed. Confirm authorization to inspect again.';
+});
 consent.addEventListener('change', () => { button.disabled = busy || !consent.checked; });
 button.addEventListener('click', async () => {
   if (busy || !consent.checked) return;
   busy = true;
   button.disabled = true;
   consent.disabled = true;
+  pack.disabled = true;
   report.replaceChildren();
   try {
     const result = await inspectActiveTab(chrome, {
       userInitiated: consent.checked,
+      rulePack: Object.hasOwn(BUNDLED_PACKS, pack.value) ? BUNDLED_PACKS[pack.value] : null,
       onStage: stage => { status.textContent = stages[stage]; }
     });
     if (result.status === 'blocked') { status.textContent = result.reason; return; }
     renderReport(report, result.report);
     status.textContent = 'Inspection complete.';
-  } catch {
+  } catch (error) {
+    if (error?.name === 'RulePackError') { status.textContent = 'Rule pack verification failed. No inspection performed.'; return; }
     status.textContent = 'Inspection unavailable. Open a regular authorized HTTP(S) page and try again.';
   } finally {
     busy = false;
     consent.checked = false;
     consent.disabled = false;
+    pack.disabled = false;
     button.disabled = true;
   }
 });

@@ -15,6 +15,10 @@ export function renderReport(container, report) {
     metrics.append(tile);
   }
   container.append(metrics, element('p', 'muted', `${report.snapshot.counts.forms} forms inspected · ${report.snapshot.counts.externalScripts} cross-origin scripts · ${report.snapshot.counts.iframes} frames`));
+  if (report.rulePack) {
+    const pack = report.rulePack;
+    container.append(element('p', 'pack-provenance', `Verified rule pack: ${pack.packId} v${pack.version} · ${pack.enabledRules}/${pack.totalRules} rules enabled`));
+  }
   if (!report.findings.length) container.append(element('p', 'empty', 'No configured indicators found. This does not establish that a page is secure.'));
   for (const finding of report.findings) {
     const card = element('article', 'finding');

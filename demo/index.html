@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="../extension/styles.css"><link rel="stylesheet" href="demo.css">
 </head>
 <body>
-<header class="brand"><div class="brand-mark" aria-hidden="true">IM</div><div><h1>ImmuneMesh</h1><p>Open Agentic Web Security</p></div><span class="phase">Phase 1 · Laboratory</span></header>
+<header class="brand"><div class="brand-mark" aria-hidden="true">IM</div><div><h1>ImmuneMesh</h1><p>Open Agentic Web Security</p></div><span class="phase">Phase 2 · Laboratory</span></header>
 <main class="shell">
   <section class="hero"><div><p class="eyebrow">LOCAL-FIRST SECURITY</p><h2>Understand a page's<br>security posture.</h2><p>Inspect synthetic page structures with a bounded, read-only agent. No live targets, credentials, or network requests.</p></div></section>
   <div class="workspace">
@@ -16,6 +16,8 @@
       <label for="fixture">Synthetic page</label>
       <select id="fixture"><option value="healthy">HTTPS · basic sign-in</option><option value="risky" selected>HTTPS · risky sign-in</option><option value="http">HTTP · insecure page</option></select>
       <p id="fixture-description" class="muted"></p>
+      <label class="profile-label" for="rule-pack">Signed inspection profile</label>
+      <select id="rule-pack" class="profile-select"><option value="standard">Standard · 10 rules</option><option value="authentication">Authentication · 7 rules</option><option value="resources">Resources · 6 rules</option></select>
       <button id="run">Run passive inspection</button>
       <h3>Agent workflow</h3>
       <ol class="steps" id="steps"><li data-stage="authorize">Authorize scope</li><li data-stage="observe">Observe page structure</li><li data-stage="assess">Assess indicators</li><li data-stage="report">Generate report</li></ol>
@@ -24,7 +26,7 @@
     <section class="panel results"><h2>Inspection report</h2><div id="report" aria-label="Inspection report"><p class="placeholder">Run an inspection to see the report and suggested remediation.</p></div></section>
   </div>
 </main>
-<footer>ImmuneMesh · Phase 1 prototype · Passive indicators, not a vulnerability scanner</footer>
+<footer>ImmuneMesh · Phase 2 prototype · Passive indicators, not a vulnerability scanner</footer>
 <script type="module" src="demo.js"></script>
 </body>
 </html>

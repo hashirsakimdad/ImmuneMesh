@@ -65,6 +65,19 @@ class BrowserTests(unittest.TestCase):
         self.inspect("http")
         expect(self.page.locator(".finding")).to_have_count(2)
 
+    def test_signed_focused_profiles(self):
+        self.page.locator("#rule-pack").select_option("authentication")
+        self.inspect("risky")
+        expect(self.page.locator(".finding")).to_have_count(3)
+        expect(self.page.locator(".pack-provenance")).to_contain_text("authentication v1")
+        expect(self.page.locator(".pack-provenance")).to_contain_text("7/10")
+        self.page.locator("#rule-pack").select_option("resources")
+        expect(self.page.locator(".finding")).to_have_count(0)
+        self.inspect("risky")
+        expect(self.page.locator(".finding")).to_have_count(3)
+        expect(self.page.locator(".metric.high strong")).to_have_text("0")
+        expect(self.page.locator(".pack-provenance")).to_contain_text("resources v1")
+
     def test_native_dom_scope_and_privacy(self):
         snapshot = self.page.evaluate("""async () => {
           const {observeDocument} = await import('/extension/observe.js');

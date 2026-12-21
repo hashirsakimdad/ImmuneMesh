@@ -1,3 +1,6 @@
+import { BUNDLED_PACKS } from './bundled-packs.js';
+import { verifyRulePack } from './rule-pack.js';
+
 const COUNT_KEYS = Object.freeze([
   'forms', 'passwordForms', 'passwordGetForms', 'passwordInsecureAction',
   'passwordCrossOriginAction', 'passwordUnknownAction', 'mixedActiveResources',
@@ -43,29 +46,39 @@ export function validateSnapshot(raw) {
     baseUnusual: raw.baseUnusual, counts: Object.freeze(counts) });
 }
 
-export function assess(raw) {
+// Only the signed agent path passes a filtered list. The legacy direct
+// assess() API remains useful for deterministic rule testing.
+function assessWithRules(raw, rules, rulePack = null) {
   const snapshot = validateSnapshot(raw);
-  const findings = RULES.filter(rule => rule.when(snapshot))
+  const findings = rules.filter(rule => rule.when(snapshot))
     .map(rule => Object.freeze({ id: rule.id, severity: rule.severity, title: rule.title,
       evidence: rule.evidence(snapshot), recommendation: rule.recommendation }))
     .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.id.localeCompare(b.id));
   const summary = { high: 0, medium: 0, low: 0, info: 0 };
   for (const finding of findings) summary[finding.severity]++;
   return Object.freeze({ schemaVersion: 1, mode: 'passive', snapshot,
+    ...(rulePack ? { rulePack: Object.freeze({ packId: rulePack.packId, version: rulePack.version,
+      keyId: rulePack.keyId, verified: true, enabledRules: rulePack.ruleIds.length,
+      totalRules: RULES.length }) } : {}),
     summary: Object.freeze(summary), findings: Object.freeze(findings),
     disclaimer: 'DOM-based indicators only; not proof of exploitability or a security certification.' });
 }
 
-/** Bounded deterministic agent: authorize → observe → validate/assess → report. */
-export async function runAgent({ pageUrl, userInitiated, observe, onStage = () => {} } = {}) {
+export function assess(raw) { return assessWithRules(raw, RULES); }
+
+/** Bounded deterministic agent: authorize → verify signed scope → observe → assess → report. */
+export async function runAgent({ pageUrl, userInitiated, observe, rulePack = BUNDLED_PACKS.standard, onStage = () => {} } = {}) {
   onStage('authorize');
   const permission = authorize({ userInitiated, pageUrl });
   if (!permission.allowed) return { status: 'blocked', reason: permission.reason };
   if (typeof observe !== 'function') throw new TypeError('An observation adapter is required.');
+  // Verification fails closed before any browser injection.
+  const verifiedPack = await verifyRulePack(rulePack, RULES.map(rule => rule.id));
+  const enabledRules = RULES.filter(rule => verifiedPack.ruleIds.includes(rule.id));
   onStage('observe');
   const snapshot = await observe();
   onStage('assess');
-  const report = assess(snapshot);
+  const report = assessWithRules(snapshot, enabledRules, verifiedPack);
   if (report.snapshot.scheme !== new URL(pageUrl).protocol) throw new Error('Page scheme changed during observation.');
   onStage('report');
   return { status: 'complete', report };

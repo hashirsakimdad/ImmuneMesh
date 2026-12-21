@@ -1,8 +1,8 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**Phase 1 · 0.1.0** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**Phase 2 · 0.2.0 (initial milestone)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
-Phase 1 is intentionally a deterministic, bounded agent. It is not an autonomous vulnerability scanner, does not use an LLM, and cannot confirm that a website is secure or vulnerable.
+The agent is intentionally a deterministic, bounded agent. It is not an autonomous vulnerability scanner, does not use an LLM, and cannot confirm that a website is secure or vulnerable.
 
 ## Quick start
 
@@ -14,7 +14,7 @@ Requirements: Python 3.10+ and a modern browser. From this project root:
 python -m http.server 8765 --bind 127.0.0.1
 ```
 
-Open **http://127.0.0.1:8765/demo/**. Select a bundled synthetic page and click **Run passive inspection**. The demo parses inert templates locally and shares the same observation and assessment code as the extension.
+Open **http://127.0.0.1:8765/demo/**. Select a bundled synthetic page and signed inspection profile, then click **Run passive inspection**. The demo parses inert templates locally and shares the same observation and assessment code as the extension.
 
 Expected results:
 
@@ -33,6 +33,8 @@ Expected results:
 5. Open ImmuneMesh from the extensions toolbar. Check the authorization box and click **Inspect current page**.
 6. Review counts, evidence and recommendations. Recheck authorization for every new inspection.
 
+Phase 2 adds three signature-verified local rule profiles: Standard (10 rules), Authentication (7), and Resources (6). The standard profile preserves Phase 1 results. See [Phase 2 design](docs/PHASE_2.md).
+
 The extension requires only `activeTab` and `scripting`. No blanket host access, background scanning, storage, remote services, or accounts.
 
 ## Tests
@@ -41,9 +43,10 @@ Node.js 20+ (no npm dependencies):
 
 ```sh
 npm test
+npm run evaluate
 ```
 
-Tests cover the scope policy, complete agent lifecycle, schema validation, malformed observations, structural observation, controls and URL resolution, rule output, privacy, bounds, and manifest permissions.
+The evaluation command reports agreement on 16 synthetic fixtures, not real-world accuracy. Tests cover signed pack verification and tampering, profile scope, the scope policy, complete agent lifecycle, schema validation, malformed observations, structural observation, controls and URL resolution, rule output, privacy, bounds, and manifest permissions.
 
 Real-browser integration suite (one-time optional install):
 
@@ -62,6 +65,8 @@ Extension smoke checklist: load unpacked, open the local fixture, ensure inspect
 ```text
 extension/
   manifest.json    MV3 minimal-scope permissions
+  bundled-packs.js pinned public key and signed profiles
+  rule-pack.js     strict pack validation and verification
   browser-adapter.js active-tab permission boundary
   observe.js       isolated DOM observation adapter
   agent.js         scope policy, strict data contract, rules, state machine
@@ -75,15 +80,22 @@ demo/
   fixture.html     extension smoke fixture
   demo.css         laboratory styling
 tests/
+  rule-pack.test.js signature verification and fail-closed behavior
+  corpus.test.js   hand-labelled indicator regression
   browser-adapter.test.js active-tab adapter regression
   agent.test.js    policy, rules, lifecycle
   observe.test.js  structural observation and privacy
   manifest.test.js permission regression
   test_browser.py  actual browser integration
 docs/
+  PHASE_2.md       trust boundary and milestones
   ARCHITECTURE.md  phase boundaries and component design
   THREAT_MODEL.md  scope, limitations and trust assumptions
   VALIDATION.md    executed test results and remaining checks
+scripts/
+  evaluate-corpus.mjs synthetic indicator evaluation
+.github/workflows/
+  ci.yml           automated unit and Chromium integration tests
 ```
 
 See [architecture](docs/ARCHITECTURE.md) and [threat model](docs/THREAT_MODEL.md) before adding capabilities.

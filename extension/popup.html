@@ -9,6 +9,8 @@
 <header class="brand"><div class="brand-mark" aria-hidden="true">IM</div><div><h1>ImmuneMesh</h1><p>Passive page agent</p></div></header>
 <main>
   <p class="intro">Inspect the current page only. Use on pages you own or are authorized to review.</p>
+  <label for="rule-pack" class="profile-label">Inspection profile</label>
+  <select class="profile-select" id="rule-pack"><option value="standard">Standard · 10 rules</option><option value="authentication">Authentication · 7 rules</option><option value="resources">Resources · 6 rules</option></select>
   <label class="consent"><input id="consent" type="checkbox"> I am authorized to review this page.</label>
   <button id="inspect" type="button" disabled>Inspect current page</button>
   <p id="status" role="status" aria-live="polite" class="muted">Ready when you are.</p>

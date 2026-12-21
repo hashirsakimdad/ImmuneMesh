@@ -2,13 +2,13 @@ import { runAgent } from './agent.js';
 import { observeDocument } from './observe.js';
 
 /** Chrome APIs are passed explicitly so the permission boundary is testable. */
-export async function inspectActiveTab(chromeApi, { userInitiated, onStage = () => {} } = {}) {
+export async function inspectActiveTab(chromeApi, { userInitiated, rulePack, onStage = () => {} } = {}) {
   if (userInitiated !== true) return { status: 'blocked', reason: 'A direct user request is required.' };
   const [tab] = await chromeApi.tabs.query({ active: true, currentWindow: true });
   if (!Number.isInteger(tab?.id) || !tab.url) throw new Error('No inspectable active tab.');
   const initialUrl = tab.url;
   return runAgent({
-    pageUrl: initialUrl, userInitiated, onStage,
+    pageUrl: initialUrl, userInitiated, rulePack, onStage,
     observe: async () => {
       const [execution] = await chromeApi.scripting.executeScript({
         target: { tabId: tab.id },

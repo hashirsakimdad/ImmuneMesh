@@ -9,6 +9,7 @@
 - Never read form values, password contents, cookies, storage, visible page text, or network responses. URL attributes and current URL are used transiently for local classification; raw URL strings are not returned or logged.
 - Unrecognized snapshot fields are discarded. No page-supplied instruction reaches policy or a model.
 - Render only static rules and integer aggregate evidence with textContent; no page-controlled HTML is rendered in the report.
+- Verify bundled signed rule packs against a pinned public key before reading the document. Rule profiles contain known IDs only; no executable code or caller-provided keys. Mandatory diagnostics cannot be disabled. The signatures authenticate profiles, not compiled rule code or release artifacts.
 - No telemetry, storage, or external model provider. Extension page CSP prohibits outbound connections. The synthetic demo uses detached templates plus a restrictive CSP.
 
 ## Limitations
@@ -19,6 +20,7 @@
 - Observation is a snapshot, not continuous monitoring. Some browser/extension pages cannot be inspected, and pages can change during inspection. URL comparison reduces but does not eliminate race conditions.
 - Top-level selector result groups and form control processing are capped at 1500 items. Browser DOM selector evaluation itself may still be expensive on very large pages. Missing findings are possible after truncation.
 - The form control collection may omit image-submit controls; custom JavaScript, dynamically generated submission paths and form-associated custom elements are not interpreted.
+- The initial prototype signing key is disposable; no production trust-root rotation, revocation or rollback protection. See PHASE_2.md.
 - Severity is a static triage heuristic, not a CVSS rating. A report with zero findings is not a guarantee of security.
 - User attestation is not proof of legal ownership. Never inspect a page outside the authorization scope.
 

@@ -138,3 +138,55 @@ test('late refresh response cannot reopen a locked console', async () => {
   assert.equal(h.$('workspace').hidden,true);
   assert.equal(h.$('agent-rows').children.length,0);
 });
+
+const trustReport = JSON.parse(readFileSync(new URL('../docs/benchmarks/v0.8.0-trust.json', import.meta.url),'utf8'));
+
+test('trust experiment is explicit, independent of registry view, and shows negative controls', async () => {
+  const h=harness(); h.setResponse(seeded);
+  h.$('run-trust').fire('click');
+  assert.equal(h.calls.length,0);
+  await h.unlock(token);
+  assert.equal(h.$('metric-registered').textContent,3);
+  h.setResponse(trustReport);
+  await h.$('run-trust').fire('click');
+  assert.equal(h.calls[1].url,'/console/api/trust');
+  assert.equal(h.calls[1].options.method,'GET');
+  assert.equal(h.$('trust-results').hidden,false);
+  assert.equal(h.$('trust-weighted-score').textContent,'12 / 12 correct');
+  assert.equal(h.$('trust-raw-score').textContent,'1 / 12 correct');
+  assert.equal(h.$('trust-rows').children.length,11);
+  assert.equal(h.$('metric-registered').textContent,3);
+  h.$('trust-scenario').value='behavior-shift';
+  h.$('trust-scenario').fire('change');
+  assert.equal(h.$('trust-weighted-score').textContent,'0 / 12 correct');
+  assert.match(h.$('trust-weighted-detail').textContent,/12 incorrect/);
+  h.$('trust-scenario').value='sparse-history';
+  h.$('trust-scenario').fire('change');
+  assert.match(h.$('trust-weighted-detail').textContent,/12 abstained/);
+  assert.match(h.$('trust-weighted-detail').textContent,/Not measured/);
+  h.$('lock-btn').fire('click');
+  assert.equal(h.$('trust-results').hidden,true);
+  assert.equal(h.$('trust-rows').children.length,0);
+  assert.equal(h.$('trust-weighted-score').textContent,'');
+});
+
+test('late trust result cannot reopen locked console', async () => {
+  const h=harness(); await h.unlock(token);
+  let finish;
+  h.pending(()=>new Promise(resolve=>{finish=resolve}));
+  const req=h.$('run-trust').fire('click');
+  h.$('lock-btn').fire('click');
+  finish({status:200,ok:true,json:async()=>trustReport});
+  await req;
+  assert.equal(h.$('workspace').hidden,true);
+  assert.equal(h.$('trust-results').hidden,true);
+  assert.equal(h.$('trust-rows').children.length,0);
+});
+
+test('trust endpoint failure does not overwrite registry snapshot', async () => {
+  const h=harness(); h.setResponse(seeded); await h.unlock(token);
+  h.fail(true); await h.$('run-trust').fire('click');
+  assert.equal(h.$('metric-registered').textContent,3);
+  assert.equal(h.$('run-trust').disabled,true);
+  assert.match(h.$('updated').textContent,/stale/);
+});

@@ -110,3 +110,17 @@ dialog::backdrop { background:#000a }
   .indicator-row { grid-template-columns:78px minmax(60px,1fr) 60px;gap:9px }.indicator-list{padding:0 15px}
 }
 @media(prefers-reduced-motion:reduce) {html{scroll-behavior:auto}}
+
+.trust-heading { align-items:flex-start }
+.trust-content { padding:0 20px 18px }
+.trust-selector { display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+.trust-selector select { min-width:180px; max-width:100%; font:inherit; font-size:13px; color:var(--text); padding:9px 12px; background:#0c1118; border:1px solid #405365; border-radius:7px }
+.trust-selector select:focus-visible { outline:2px solid var(--teal); outline-offset:3px }
+.trust-policy { padding:11px 12px; border:1px solid var(--border); border-radius:8px; background:#101924; margin:12px 0 }
+.trust-compare { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.trust-card { border:1px solid var(--border); border-radius:9px; padding:15px; background:#101924; display:grid; gap:9px }
+.trust-card h3 { margin:0; font-size:13px; color:#b9c6d2; font-weight:600 }
+.trust-card strong { font-size:26px; letter-spacing:-.6px; font-variant-numeric:tabular-nums }
+.trust-card p { margin:0;font-size:12px }
+.trust-callout { border-left:3px solid #e3b56e; padding:8px 11px; color:#e2cfae; background:#332d24; margin-top:14px }
+@media(max-width:680px){.trust-heading{flex-direction:column;align-items:stretch}.trust-content{padding:0 15px 15px}.trust-compare{grid-template-columns:1fr}.trust-selector{align-items:stretch;flex-direction:column}}

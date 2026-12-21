@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 let token = null;
 let snapshot = null;
+let trustReport = null;
 let generation = 0;
 let busy = false;
 let online = false;
@@ -17,6 +18,7 @@ function notice(message, error=false) {
 function controls() {
   $('unlock-btn').disabled = busy;
   $('refresh').disabled = busy;
+  $('run-trust').disabled = busy || !online;
   $('seed').disabled = busy || !online || !$('authorize-demo').checked || !snapshot || snapshot.registeredAgents > snapshot.maxAgents - 3;
   for (const btn of $('agent-rows').querySelectorAll('button')) btn.disabled = busy || !online;
 }
@@ -89,15 +91,74 @@ function render(s) {
   controls();
 }
 
+const reasonLabels = {
+  'insufficient-history':'Too few observations',
+  'insufficient-class-coverage':'Too few labels in either class',
+  'conflicting-history':'Conflicting calibration claims',
+  'below-score-threshold':'Score below threshold',
+};
+function percent(n) { return n == null ? 'Not measured' : (n * 100).toFixed(1) + '%'; }
+function renderTrustScenario() {
+  if (!trustReport) return;
+  const s = trustReport.scenarios.find(s => s.scenarioId === $('trust-scenario').value);
+  if (!s) return;
+  $('trust-description').textContent = s.description;
+  const p = trustReport.policy;
+  $('trust-policy').textContent = 'Calibration: ' + s.calibrationCases + ' cases · ' + s.eligibleIdentities + ' / ' + s.identities + ' eligible identities · Minimum ' + p.minimumObservations + ' observations, ' + p.minimumPerClass + ' per class, score ≥ ' + p.scoreThresholdPercent + ' · At least ' + p.minimumVotingIdentities + ' eligible voters';
+  for (const [id, m] of [['raw',s.baseline],['weighted',s.weighted]]) {
+    $('trust-' + id + '-score').textContent = m.correct + ' / ' + m.total + ' correct';
+    const bar = $('trust-' + id + '-bar');
+    bar.max = m.total; bar.value = m.correct;
+    $('trust-' + id + '-detail').textContent = m.incorrect + ' incorrect · ' + m.abstained + ' abstained · ' + percent(m.coverage) + ' coverage · Decided accuracy: ' + percent(m.accuracyOnDecided);
+  }
+  $('trust-takeaway').textContent = s.takeaway;
+  $('trust-diagnostics').textContent = 'Calibration duplicates ignored: ' + s.calibrationDiagnostics.duplicateClaims + ' · Conflicting slots excluded: ' + s.calibrationDiagnostics.conflictingCases + ' · Held-out duplicates ignored: ' + s.heldoutDiagnostics.duplicateClaims + ' · Held-out conflicting slots excluded: ' + s.heldoutDiagnostics.conflictingCases;
+  $('trust-rows').replaceChildren();
+  for (const a of s.scores) {
+    const tr = document.createElement('tr');
+    cell(tr, a.agentId, 'identity');
+    cell(tr, a.scorePercent.toFixed(1));
+    cell(tr, String(a.observations));
+    cell(tr, String(a.correct));
+    cell(tr, a.falsePositive + ' / ' + a.falseNegative);
+    const state = document.createElement('span');
+    state.className = 'state' + (a.eligible ? ' active' : '');
+    state.textContent = a.eligible ? 'Eligible' : a.exclusionReasons.map(r => reasonLabels[r] || r).join('; ');
+    cell(tr,'').append(state);
+    $('trust-rows').append(tr);
+  }
+  $('trust-limitations').textContent = trustReport.limitations;
+}
+function renderTrust(report) {
+  trustReport = report;
+  $('trust-scenario').replaceChildren();
+  for (const s of report.scenarios) {
+    const option = document.createElement('option');
+    option.value = s.scenarioId;
+    option.textContent = s.title;
+    $('trust-scenario').append(option);
+  }
+  $('trust-scenario').value = report.scenarios[0].scenarioId;
+  renderTrustScenario();
+  $('trust-empty').hidden = true;
+  $('trust-results').hidden = false;
+}
+
 function lock(message='Console locked.', error=false) {
   generation++;
   requestController?.abort();
   requestController = null;
-  token = null; snapshot = null; busy = false; online = false; revokeId = null;
+  token = null; snapshot = null; trustReport = null; busy = false; online = false; revokeId = null;
   $('token').value = '';
   $('workspace').hidden = true;
   $('agent-rows').replaceChildren();
   $('indicator-list').replaceChildren();
+  $('trust-rows').replaceChildren();
+  $('trust-scenario').replaceChildren();
+  $('trust-results').hidden = true;
+  $('trust-empty').hidden = false;
+  for (const id of ['trust-description','trust-policy','trust-raw-score','trust-raw-detail','trust-weighted-score','trust-weighted-detail','trust-takeaway','trust-diagnostics','trust-limitations']) $(id).textContent = '';
+  $('trust-raw-bar').value = 0; $('trust-weighted-bar').value = 0;
   for (const id of ['metric-registered','metric-publishing','metric-consented','metric-revoked','mesh-id','updated','metric-capacity','storage-label']) $(id).textContent = '—';
   $('authorize-demo').checked = false;
   if ($('revoke-dialog').open) $('revoke-dialog').close('cancel');
@@ -139,6 +200,11 @@ async function operate(path, method='GET', data, success='') {
     }
     const s = await response.json();
     if (generation !== current) return false;
+    if (path === '/console/api/trust') {
+      renderTrust(s);
+      if (success) notice(success);
+      return true;
+    }
     online = true;
     render(s);
     $('unlock').hidden = true;
@@ -180,6 +246,11 @@ $('unlock-form').addEventListener('submit', async event => {
 });
 $('lock-btn').addEventListener('click', () => lock());
 $('refresh').addEventListener('click', () => operate('/console/api/snapshot'));
+$('run-trust').addEventListener('click', () => {
+  if (!token || !online || busy) return;
+  return operate('/console/api/trust', 'GET', undefined, 'Synthetic trust evaluation complete.');
+});
+$('trust-scenario').addEventListener('change', renderTrustScenario);
 $('authorize-demo').addEventListener('change', controls);
 $('seed').addEventListener('click', async () => {
   if (!$('authorize-demo').checked || busy || !online) return;

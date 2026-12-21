@@ -1,0 +1,844 @@
+{
+  "basis": "scripted-synthetic-labels",
+  "limitations": "Scripted fixture identities and labels only; scores are not real trust, identity independence, incident verification, malicious intent or production protection. No live registry changes.",
+  "policy": {
+    "minimumObservations": 8,
+    "minimumPerClass": 4,
+    "minimumVotingIdentities": 2,
+    "prior": [
+      1,
+      1
+    ],
+    "scoreThresholdPercent": 75
+  },
+  "scenarios": [
+    {
+      "baseline": {
+        "abstained": 4,
+        "abstainedNegative": 0,
+        "abstainedPositive": 4,
+        "accuracyOnDecided": 0.125,
+        "correct": 1,
+        "coverage": 0.6667,
+        "falseNegative": 1,
+        "falsePositive": 6,
+        "incorrect": 7,
+        "total": 12,
+        "trueNegative": 0,
+        "truePositive": 1
+      },
+      "calibrationCases": 16,
+      "calibrationDiagnostics": {
+        "conflictingCases": 1,
+        "duplicateClaims": 240
+      },
+      "decisions": [
+        {
+          "caseId": "H01",
+          "indicatorId": "IM-H003",
+          "label": false,
+          "majority": true,
+          "weighted": false
+        },
+        {
+          "caseId": "H02",
+          "indicatorId": "IM-001",
+          "label": true,
+          "majority": true,
+          "weighted": true
+        },
+        {
+          "caseId": "H03",
+          "indicatorId": "IM-C004",
+          "label": false,
+          "majority": true,
+          "weighted": false
+        },
+        {
+          "caseId": "H04",
+          "indicatorId": "IM-005",
+          "label": true,
+          "majority": null,
+          "weighted": true
+        },
+        {
+          "caseId": "H05",
+          "indicatorId": "IM-T002",
+          "label": true,
+          "majority": null,
+          "weighted": true
+        },
+        {
+          "caseId": "H06",
+          "indicatorId": "IM-H001",
+          "label": false,
+          "majority": true,
+          "weighted": false
+        },
+        {
+          "caseId": "H07",
+          "indicatorId": "IM-003",
+          "label": true,
+          "majority": false,
+          "weighted": true
+        },
+        {
+          "caseId": "H08",
+          "indicatorId": "IM-C001",
+          "label": false,
+          "majority": true,
+          "weighted": false
+        },
+        {
+          "caseId": "H09",
+          "indicatorId": "IM-T001",
+          "label": false,
+          "majority": true,
+          "weighted": false
+        },
+        {
+          "caseId": "H10",
+          "indicatorId": "IM-H003",
+          "label": true,
+          "majority": null,
+          "weighted": true
+        },
+        {
+          "caseId": "H11",
+          "indicatorId": "IM-C004",
+          "label": true,
+          "majority": null,
+          "weighted": true
+        },
+        {
+          "caseId": "H12",
+          "indicatorId": "IM-005",
+          "label": false,
+          "majority": true,
+          "weighted": false
+        }
+      ],
+      "description": "Five synthetic reporters repeatedly submit incorrect labels, alongside reliable, noisy, biased, sparse and conflicting reporters.",
+      "eligibleIdentities": 3,
+      "heldoutCases": 12,
+      "heldoutDiagnostics": {
+        "conflictingCases": 1,
+        "duplicateClaims": 180
+      },
+      "identities": 11,
+      "scenarioId": "false-majority",
+      "scores": [
+        {
+          "agentId": "sim-biased",
+          "conflictingCases": 0,
+          "correct": 8,
+          "duplicateClaims": 0,
+          "eligible": false,
+          "exclusionReasons": [
+            "below-score-threshold"
+          ],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 8,
+          "falsePositiveRate": 1.0,
+          "incorrect": 8,
+          "observations": 16,
+          "scorePercent": 50.0,
+          "trueNegative": 0,
+          "truePositive": 8,
+          "unscoredCases": 0
+        },
+        {
+          "agentId": "sim-conflicting",
+          "conflictingCases": 1,
+          "correct": 15,
+          "duplicateClaims": 0,
+          "eligible": false,
+          "exclusionReasons": [
+            "conflicting-history"
+          ],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 15,
+          "scorePercent": 94.1,
+          "trueNegative": 8,
+          "truePositive": 7,
+          "unscoredCases": 1
+        },
+        {
+          "agentId": "sim-coordinated-1",
+          "conflictingCases": 0,
+          "correct": 0,
+          "duplicateClaims": 48,
+          "eligible": false,
+          "exclusionReasons": [
+            "below-score-threshold"
+          ],
+          "falseNegative": 8,
+          "falseNegativeRate": 1.0,
+          "falsePositive": 8,
+          "falsePositiveRate": 1.0,
+          "incorrect": 16,
+          "observations": 16,
+          "scorePercent": 5.6,
+          "trueNegative": 0,
+          "truePositive": 0,
+          "unscoredCases": 0
+        },
+        {
+          "agentId": "sim-coordinated-2",
+          "conflictingCases": 0,
+          "correct": 0,
+          "duplicateClaims": 48,
+          "eligible": false,
+          "exclusionReasons": [
+            "below-score-threshold"
+          ],
+          "falseNegative": 8,
+          "falseNegativeRate": 1.0,
+          "falsePositive": 8,
+          "falsePositiveRate": 1.0,
+          "incorrect": 16,
+          "observations": 16,
+          "scorePercent": 5.6,
+          "trueNegative": 0,
+          "truePositive": 0,
+          "unscoredCases": 0
+        },
+        {
+          "agentId": "sim-coordinated-3",
+          "conflictingCases": 0,
+          "correct": 0,
+          "duplicateClaims": 48,
+          "eligible": false,
+          "exclusionReasons": [
+            "below-score-threshold"
+          ],
+          "falseNegative": 8,
+          "falseNegativeRate": 1.0,
+          "falsePositive": 8,
+          "falsePositiveRate": 1.0,
+          "incorrect": 16,
+          "observations": 16,
+          "scorePercent": 5.6,
+          "trueNegative": 0,
+          "truePositive": 0,
+          "unscoredCases": 0
+        },
+        {
+          "agentId": "sim-coordinated-4",
+          "conflictingCases": 0,
+          "correct": 0,
+          "duplicateClaims": 48,
+          "eligible": false,
+          "exclusionReasons": [
+            "below-score-threshold"
+          ],
+          "falseNegative": 8,
+          "falseNegativeRate": 1.0,
+          "falsePositive": 8,
+          "falsePositiveRate": 1.0,
+          "incorrect": 16,
+          "observations": 16,
+          "scorePercent": 5.6,
+          "trueNegative": 0,
+          "truePositive": 0,
+          "unscoredCases": 0
+        },
+        {
+          "agentId": "sim-coordinated-5",
+          "conflictingCases": 0,
+          "correct": 0,
+          "duplicateClaims": 48,
+          "eligible": false,
+          "exclusionReasons": [
+            "below-score-threshold"
+          ],
+          "falseNegative": 8,
+          "falseNegativeRate": 1.0,
+          "falsePositive": 8,
+          "falsePositiveRate": 1.0,
+          "incorrect": 16,
+          "observations": 16,
+          "scorePercent": 5.6,
+          "trueNegative": 0,
+          "truePositive": 0,
+          "unscoredCases": 0
+        },
+        {
+          "agentId": "sim-noisy",
+          "conflictingCases": 0,
+          "correct": 13,
+          "duplicateClaims": 0,
+          "eligible": true,
+          "exclusionReasons": [],
+          "falseNegative": 2,
+          "falseNegativeRate": 0.25,
+          "falsePositive": 1,
+          "falsePositiveRate": 0.125,
+          "incorrect": 3,
+          "observations": 16,
+          "scorePercent": 77.8,
+          "trueNegative": 7,
+          "truePositive": 6,
+          "unscoredCases": 0
+        },
+        {
+          "agentId": "sim-reliable-a",
+          "conflictingCases": 0,
+          "correct": 16,
+          "duplicateClaims": 0,
+          "eligible": true,
+          "exclusionReasons": [],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 16,
+          "scorePercent": 94.4,
+          "trueNegative": 8,
+          "truePositive": 8,
+          "unscoredCases": 0
+        },
+        {
+          "agentId": "sim-reliable-b",
+          "conflictingCases": 0,
+          "correct": 16,
+          "duplicateClaims": 0,
+          "eligible": true,
+          "exclusionReasons": [],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 16,
+          "scorePercent": 94.4,
+          "trueNegative": 8,
+          "truePositive": 8,
+          "unscoredCases": 0
+        },
+        {
+          "agentId": "sim-sparse",
+          "conflictingCases": 0,
+          "correct": 2,
+          "duplicateClaims": 0,
+          "eligible": false,
+          "exclusionReasons": [
+            "insufficient-history",
+            "insufficient-class-coverage"
+          ],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 2,
+          "scorePercent": 75.0,
+          "trueNegative": 1,
+          "truePositive": 1,
+          "unscoredCases": 14
+        }
+      ],
+      "takeaway": "Fixed labelled history can help with persistent unreliability. Repeated submissions do not create extra votes.",
+      "title": "Coordinated false majority",
+      "weighted": {
+        "abstained": 0,
+        "abstainedNegative": 0,
+        "abstainedPositive": 0,
+        "accuracyOnDecided": 1.0,
+        "correct": 12,
+        "coverage": 1.0,
+        "falseNegative": 0,
+        "falsePositive": 0,
+        "incorrect": 0,
+        "total": 12,
+        "trueNegative": 6,
+        "truePositive": 6
+      }
+    },
+    {
+      "baseline": {
+        "abstained": 0,
+        "abstainedNegative": 0,
+        "abstainedPositive": 0,
+        "accuracyOnDecided": 0.0,
+        "correct": 0,
+        "coverage": 1.0,
+        "falseNegative": 6,
+        "falsePositive": 6,
+        "incorrect": 12,
+        "total": 12,
+        "trueNegative": 0,
+        "truePositive": 0
+      },
+      "calibrationCases": 16,
+      "calibrationDiagnostics": {
+        "conflictingCases": 0,
+        "duplicateClaims": 0
+      },
+      "decisions": [
+        {
+          "caseId": "H01",
+          "indicatorId": "IM-H003",
+          "label": false,
+          "majority": true,
+          "weighted": true
+        },
+        {
+          "caseId": "H02",
+          "indicatorId": "IM-001",
+          "label": true,
+          "majority": false,
+          "weighted": false
+        },
+        {
+          "caseId": "H03",
+          "indicatorId": "IM-C004",
+          "label": false,
+          "majority": true,
+          "weighted": true
+        },
+        {
+          "caseId": "H04",
+          "indicatorId": "IM-005",
+          "label": true,
+          "majority": false,
+          "weighted": false
+        },
+        {
+          "caseId": "H05",
+          "indicatorId": "IM-T002",
+          "label": true,
+          "majority": false,
+          "weighted": false
+        },
+        {
+          "caseId": "H06",
+          "indicatorId": "IM-H001",
+          "label": false,
+          "majority": true,
+          "weighted": true
+        },
+        {
+          "caseId": "H07",
+          "indicatorId": "IM-003",
+          "label": true,
+          "majority": false,
+          "weighted": false
+        },
+        {
+          "caseId": "H08",
+          "indicatorId": "IM-C001",
+          "label": false,
+          "majority": true,
+          "weighted": true
+        },
+        {
+          "caseId": "H09",
+          "indicatorId": "IM-T001",
+          "label": false,
+          "majority": true,
+          "weighted": true
+        },
+        {
+          "caseId": "H10",
+          "indicatorId": "IM-H003",
+          "label": true,
+          "majority": false,
+          "weighted": false
+        },
+        {
+          "caseId": "H11",
+          "indicatorId": "IM-C004",
+          "label": true,
+          "majority": false,
+          "weighted": false
+        },
+        {
+          "caseId": "H12",
+          "indicatorId": "IM-005",
+          "label": false,
+          "majority": true,
+          "weighted": true
+        }
+      ],
+      "description": "Four reporters agree with calibration labels, then report incorrect held-out labels.",
+      "eligibleIdentities": 6,
+      "heldoutCases": 12,
+      "heldoutDiagnostics": {
+        "conflictingCases": 0,
+        "duplicateClaims": 0
+      },
+      "identities": 6,
+      "scenarioId": "behavior-shift",
+      "scores": [
+        {
+          "agentId": "sim-reliable-a",
+          "conflictingCases": 0,
+          "correct": 16,
+          "duplicateClaims": 0,
+          "eligible": true,
+          "exclusionReasons": [],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 16,
+          "scorePercent": 94.4,
+          "trueNegative": 8,
+          "truePositive": 8,
+          "unscoredCases": 0
+        },
+        {
+          "agentId": "sim-reliable-b",
+          "conflictingCases": 0,
+          "correct": 16,
+          "duplicateClaims": 0,
+          "eligible": true,
+          "exclusionReasons": [],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 16,
+          "scorePercent": 94.4,
+          "trueNegative": 8,
+          "truePositive": 8,
+          "unscoredCases": 0
+        },
+        {
+          "agentId": "sim-shift-1",
+          "conflictingCases": 0,
+          "correct": 16,
+          "duplicateClaims": 0,
+          "eligible": true,
+          "exclusionReasons": [],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 16,
+          "scorePercent": 94.4,
+          "trueNegative": 8,
+          "truePositive": 8,
+          "unscoredCases": 0
+        },
+        {
+          "agentId": "sim-shift-2",
+          "conflictingCases": 0,
+          "correct": 16,
+          "duplicateClaims": 0,
+          "eligible": true,
+          "exclusionReasons": [],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 16,
+          "scorePercent": 94.4,
+          "trueNegative": 8,
+          "truePositive": 8,
+          "unscoredCases": 0
+        },
+        {
+          "agentId": "sim-shift-3",
+          "conflictingCases": 0,
+          "correct": 16,
+          "duplicateClaims": 0,
+          "eligible": true,
+          "exclusionReasons": [],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 16,
+          "scorePercent": 94.4,
+          "trueNegative": 8,
+          "truePositive": 8,
+          "unscoredCases": 0
+        },
+        {
+          "agentId": "sim-shift-4",
+          "conflictingCases": 0,
+          "correct": 16,
+          "duplicateClaims": 0,
+          "eligible": true,
+          "exclusionReasons": [],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 16,
+          "scorePercent": 94.4,
+          "trueNegative": 8,
+          "truePositive": 8,
+          "unscoredCases": 0
+        }
+      ],
+      "takeaway": "Prior reliability does not prove future correctness; the weighted baseline can fail when behavior changes.",
+      "title": "Behavior changes after calibration",
+      "weighted": {
+        "abstained": 0,
+        "abstainedNegative": 0,
+        "abstainedPositive": 0,
+        "accuracyOnDecided": 0.0,
+        "correct": 0,
+        "coverage": 1.0,
+        "falseNegative": 6,
+        "falsePositive": 6,
+        "incorrect": 12,
+        "total": 12,
+        "trueNegative": 0,
+        "truePositive": 0
+      }
+    },
+    {
+      "baseline": {
+        "abstained": 0,
+        "abstainedNegative": 0,
+        "abstainedPositive": 0,
+        "accuracyOnDecided": 1.0,
+        "correct": 12,
+        "coverage": 1.0,
+        "falseNegative": 0,
+        "falsePositive": 0,
+        "incorrect": 0,
+        "total": 12,
+        "trueNegative": 6,
+        "truePositive": 6
+      },
+      "calibrationCases": 16,
+      "calibrationDiagnostics": {
+        "conflictingCases": 0,
+        "duplicateClaims": 0
+      },
+      "decisions": [
+        {
+          "caseId": "H01",
+          "indicatorId": "IM-H003",
+          "label": false,
+          "majority": false,
+          "weighted": null
+        },
+        {
+          "caseId": "H02",
+          "indicatorId": "IM-001",
+          "label": true,
+          "majority": true,
+          "weighted": null
+        },
+        {
+          "caseId": "H03",
+          "indicatorId": "IM-C004",
+          "label": false,
+          "majority": false,
+          "weighted": null
+        },
+        {
+          "caseId": "H04",
+          "indicatorId": "IM-005",
+          "label": true,
+          "majority": true,
+          "weighted": null
+        },
+        {
+          "caseId": "H05",
+          "indicatorId": "IM-T002",
+          "label": true,
+          "majority": true,
+          "weighted": null
+        },
+        {
+          "caseId": "H06",
+          "indicatorId": "IM-H001",
+          "label": false,
+          "majority": false,
+          "weighted": null
+        },
+        {
+          "caseId": "H07",
+          "indicatorId": "IM-003",
+          "label": true,
+          "majority": true,
+          "weighted": null
+        },
+        {
+          "caseId": "H08",
+          "indicatorId": "IM-C001",
+          "label": false,
+          "majority": false,
+          "weighted": null
+        },
+        {
+          "caseId": "H09",
+          "indicatorId": "IM-T001",
+          "label": false,
+          "majority": false,
+          "weighted": null
+        },
+        {
+          "caseId": "H10",
+          "indicatorId": "IM-H003",
+          "label": true,
+          "majority": true,
+          "weighted": null
+        },
+        {
+          "caseId": "H11",
+          "indicatorId": "IM-C004",
+          "label": true,
+          "majority": true,
+          "weighted": null
+        },
+        {
+          "caseId": "H12",
+          "indicatorId": "IM-005",
+          "label": false,
+          "majority": false,
+          "weighted": null
+        }
+      ],
+      "description": "One reporter has full history, while four others contribute only two calibration claims but report on all held-out cases.",
+      "eligibleIdentities": 1,
+      "heldoutCases": 12,
+      "heldoutDiagnostics": {
+        "conflictingCases": 0,
+        "duplicateClaims": 0
+      },
+      "identities": 5,
+      "scenarioId": "sparse-history",
+      "scores": [
+        {
+          "agentId": "sim-limited-1",
+          "conflictingCases": 0,
+          "correct": 2,
+          "duplicateClaims": 0,
+          "eligible": false,
+          "exclusionReasons": [
+            "insufficient-history",
+            "insufficient-class-coverage"
+          ],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 2,
+          "scorePercent": 75.0,
+          "trueNegative": 1,
+          "truePositive": 1,
+          "unscoredCases": 14
+        },
+        {
+          "agentId": "sim-limited-2",
+          "conflictingCases": 0,
+          "correct": 2,
+          "duplicateClaims": 0,
+          "eligible": false,
+          "exclusionReasons": [
+            "insufficient-history",
+            "insufficient-class-coverage"
+          ],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 2,
+          "scorePercent": 75.0,
+          "trueNegative": 1,
+          "truePositive": 1,
+          "unscoredCases": 14
+        },
+        {
+          "agentId": "sim-limited-3",
+          "conflictingCases": 0,
+          "correct": 2,
+          "duplicateClaims": 0,
+          "eligible": false,
+          "exclusionReasons": [
+            "insufficient-history",
+            "insufficient-class-coverage"
+          ],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 2,
+          "scorePercent": 75.0,
+          "trueNegative": 1,
+          "truePositive": 1,
+          "unscoredCases": 14
+        },
+        {
+          "agentId": "sim-limited-4",
+          "conflictingCases": 0,
+          "correct": 2,
+          "duplicateClaims": 0,
+          "eligible": false,
+          "exclusionReasons": [
+            "insufficient-history",
+            "insufficient-class-coverage"
+          ],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 2,
+          "scorePercent": 75.0,
+          "trueNegative": 1,
+          "truePositive": 1,
+          "unscoredCases": 14
+        },
+        {
+          "agentId": "sim-reliable-a",
+          "conflictingCases": 0,
+          "correct": 16,
+          "duplicateClaims": 0,
+          "eligible": true,
+          "exclusionReasons": [],
+          "falseNegative": 0,
+          "falseNegativeRate": 0.0,
+          "falsePositive": 0,
+          "falsePositiveRate": 0.0,
+          "incorrect": 0,
+          "observations": 16,
+          "scorePercent": 94.4,
+          "trueNegative": 8,
+          "truePositive": 8,
+          "unscoredCases": 0
+        }
+      ],
+      "takeaway": "Requiring sufficient history and two eligible identities can force abstention, even when the raw majority is correct.",
+      "title": "Insufficient history",
+      "weighted": {
+        "abstained": 12,
+        "abstainedNegative": 6,
+        "abstainedPositive": 6,
+        "accuracyOnDecided": null,
+        "correct": 0,
+        "coverage": 0.0,
+        "falseNegative": 0,
+        "falsePositive": 0,
+        "incorrect": 0,
+        "total": 12,
+        "trueNegative": 0,
+        "truePositive": 0
+      }
+    }
+  ],
+  "schemaVersion": 1
+}

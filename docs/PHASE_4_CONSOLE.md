@@ -1,5 +1,7 @@
 # Phase 4 · v0.7.0 — Operator console and persistent registry
 
+> Historical console milestone. For the v0.8.0 isolated trust experiment view, see [trust evaluation](PHASE_4_TRUST.md).
+
 ## Run locally
 
 From the root of the extracted repository, with Python 3.12, Node.js 20+ and a recent browser:

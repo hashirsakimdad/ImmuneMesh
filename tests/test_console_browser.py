@@ -104,6 +104,21 @@ class ConsoleBrowserTests(unittest.TestCase):
         expect(self.page.locator("#metric-publishing")).to_have_text("1")
         expect(self.page.locator("#metric-revoked")).to_have_text("1")
 
+    def test_trust_evaluation_negative_controls(self):
+        self.unlock()
+        self.page.locator("#run-trust").click()
+        expect(self.page.locator("#trust-results")).to_be_visible()
+        expect(self.page.locator("#trust-weighted-score")).to_have_text("12 / 12 correct")
+        expect(self.page.locator("#trust-raw-score")).to_have_text("1 / 12 correct")
+        self.page.locator("#trust-scenario").select_option("behavior-shift")
+        expect(self.page.locator("#trust-weighted-detail")).to_contain_text("12 incorrect")
+        self.page.locator("#trust-scenario").select_option("sparse-history")
+        expect(self.page.locator("#trust-weighted-detail")).to_contain_text("12 abstained")
+        expect(self.page.locator("#metric-registered")).to_have_text("0")
+        self.page.locator("#lock-btn").click()
+        expect(self.page.locator("#workspace")).to_be_hidden()
+        expect(self.page.locator("#trust-results")).to_be_hidden()
+
     def test_mobile_layout_and_reload_locked(self):
         self.page.set_viewport_size({"width":390,"height":844})
         self.unlock()

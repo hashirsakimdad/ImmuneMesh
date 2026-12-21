@@ -15,10 +15,11 @@
       <a href="#overview" class="nav-link"><span aria-hidden="true">◈</span> Overview</a>
       <a href="#registry" class="nav-link"><span aria-hidden="true">◉</span> Agent registry</a>
       <a href="#indicators" class="nav-link"><span aria-hidden="true">▤</span> Indicators</a>
+      <a href="#trust-lab" class="nav-link"><span aria-hidden="true">◎</span> Trust evaluation</a>
     </nav>
     <div class="sidebar-bottom">
       <div class="system"><span class="status-dot" id="sidebar-dot"></span><div><strong id="sidebar-status">Locked</strong><small>Loopback service</small></div></div>
-      <span>v0.7.0 · Local lab</span>
+      <span>v0.8.0 · Local lab</span>
     </div>
   </aside>
   <main id="overview">
@@ -72,6 +73,28 @@
         <div id="indicator-list" class="indicator-list"></div>
         <p id="indicators-empty" class="empty">No active synthetic publications.</p>
         <p class="panel-footnote">Counts are not verified incidents, independent peers, or real-world risk. No page data is collected.</p>
+      </section>
+      <section id="trust-lab" class="panel" aria-labelledby="trust-title">
+        <div class="panel-heading trust-heading">
+          <div><h2 id="trust-title">Agent trust evaluation</h2><p>Compare unweighted voting against history-weighted voting in isolated labelled experiments.</p></div>
+          <button id="run-trust" type="button" disabled>Run trust evaluation</button>
+        </div>
+        <p id="trust-empty" class="empty">Run the experiment to view simulated reputation scores and held-out results.</p>
+        <div id="trust-results" hidden>
+          <div class="trust-content">
+            <div class="trust-selector"><label for="trust-scenario">Experiment</label><select id="trust-scenario"></select></div>
+            <p id="trust-description"></p>
+            <p id="trust-policy" class="trust-policy"></p>
+            <div class="trust-compare" aria-label="Held-out prediction comparison">
+              <article class="trust-card"><h3>Unweighted majority</h3><strong id="trust-raw-score">—</strong><progress id="trust-raw-bar" aria-label="Unweighted correct cases"></progress><p id="trust-raw-detail"></p></article>
+              <article class="trust-card"><h3>History-weighted voting</h3><strong id="trust-weighted-score">—</strong><progress id="trust-weighted-bar" aria-label="Weighted correct cases"></progress><p id="trust-weighted-detail"></p></article>
+            </div>
+            <p id="trust-takeaway" class="trust-callout"></p>
+            <p id="trust-diagnostics"></p>
+          </div>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Fixture identity</th><th scope="col">Score / 100</th><th scope="col">Observations</th><th scope="col">Correct</th><th scope="col">FP / FN</th><th scope="col">Voting eligibility</th></tr></thead><tbody id="trust-rows"></tbody></table></div>
+          <p class="panel-footnote" id="trust-limitations"></p>
+        </div>
       </section>
     </div>
     <footer>ImmuneMesh · Experimental local mesh · No external data exchange</footer>

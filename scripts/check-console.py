@@ -66,6 +66,17 @@ def check():
                 demo.raise_for_status()
                 s = demo.json()
                 assert (s["registeredAgents"], s["activePublishingAgents"]) == (3, 2)
+                assert client.get("/console/api/trust").status_code == 403
+                trust = client.get("/console/api/trust", headers=auth)
+                trust.raise_for_status()
+                outcomes = {case["scenarioId"]:case for case in trust.json()["scenarios"]}
+                assert outcomes["false-majority"]["weighted"]["correct"] == 12
+                assert outcomes["behavior-shift"]["weighted"]["incorrect"] == 12
+                assert outcomes["sparse-history"]["weighted"]["abstained"] == 12
+                after_trust = client.get("/console/api/snapshot",headers=auth).json()
+                assert after_trust["agents"] == s["agents"]
+                print("PASS: actual HTTP trust evaluation, admin authentication and registry isolation.")
+
                 name = next(a["agentId"] for a in s["agents"] if a["publishing"])
                 r = client.delete("/console/api/agents/" + name, headers=auth)
                 r.raise_for_status()

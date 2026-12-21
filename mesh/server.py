@@ -20,6 +20,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .protocol import ProtocolError, agent_id, check, decode, matches, signed_bytes, unique_json, validate, verify
 from .registry import Registry
+from .trust_lab import run_lab
 
 MAX_BODY = 4096
 MAX_AGENTS = 64
@@ -288,6 +289,13 @@ def make_app(admin_token, clock=time.time, database=None):
     def console_snapshot(request: Request):
         admin(request)
         return mesh.snapshot()
+
+    @app.get("/console/api/trust")
+    def console_trust(request: Request):
+        admin(request)
+        # Pure bounded experiment; never reads or writes live mesh state.
+        check(not request.query_params, "unsupported_trust_input", 400)
+        return run_lab()
 
     @app.post("/console/api/demo")
     async def console_demo(request: Request):

@@ -55,3 +55,8 @@ Combined audit v2: sanitized DOM counts, optional supplemental indicators, sourc
 - Phase 4 milestone 1: separate local mesh prototype (admin registration, ephemeral signing identities, consent-capped synthetic publication and aggregate read, replay rejection and revocation). [Protocol and design](PHASE_4.md). The v0.7.0 milestone adds an admin-authenticated same-origin operator UI and a single-writer SQLite registry of public keys, consent metadata, monotonic sequences and revocations; publications stay in memory. [Console design](PHASE_4_CONSOLE.md). Multi-host distributed deployment and transport hardening remain pending.
 
 No arbitrary web crawling, exploitation, remote command execution, credential collection, or real browser data sharing are planned in this prototype. Phase 4 exchanges only explicitly authorized synthetic indicator IDs on loopback.
+
+
+## v0.8.0 trust evaluation
+
+The separate `mesh/trust.py` module evaluates strictly bounded labelled fixture observations. `mesh/trust_lab.py` generates deterministic scripted experiments with disjoint calibration and held-out IDs. The admin-only console endpoint returns the pure experiment report and never touches live signed identities, SQLite state, consent, revocations or indicator summaries. Eligibility and exact-weight votes use calibration labels only; held-out decisions are scored against held-out labels after voting. The operator dashboard explicitly displays failure and abstention cases alongside favorable results. See [trust evaluation](PHASE_4_TRUST.md).

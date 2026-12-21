@@ -27,3 +27,10 @@ Unit tests exercise the observer using structural DOM doubles, not a real browse
 - JavaScript syntax checks and Python test compilation completed successfully.
 - Chromium browser installation was retried with the headless-only package; the download was denied (HTTP 403). Actual browser execution is still blocked. Added a fifth real-browser integration case to verify profile selection and signed report provenance.
 - GitHub Actions configuration added to run unit and real browser tests on push. The repository exists; direct Git transport needs authentication and the connected GitHub app rejected writes with a 403. CI has not run remotely yet.
+
+## Phase 2 expanded prototype (v0.3.0)
+
+- Node unit/regression/local HTTP lab tests: 64 passed, zero failures.
+- Original 16-case DOM corpus: 16/16 agreement (synthetic, not field accuracy).
+- Added 17 supplemental compiled indicators; tests for schema, consent, ambiguous CSP, privacy, TLS/cookie semantics, report escaping, and actual loopback HTTP responses.
+- Browser integration suite expanded with optional evidence and report-download acceptance. Actual Chromium and manual extension acceptance remain required.

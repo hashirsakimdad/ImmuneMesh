@@ -2,10 +2,14 @@ import { runAgent } from '../extension/agent.js';
 import { observeDocument } from '../extension/observe.js';
 import { renderReport } from '../extension/report-view.js';
 import { BUNDLED_PACKS } from '../extension/bundled-packs.js';
+import { assessSupplementalEvidence } from '../extension/evidence.js';
+import { buildAudit } from '../extension/audit-report.js';
+import { EVIDENCE_FIXTURES } from './evidence-fixtures.js';
 import { FIXTURES } from './fixtures.js';
 
 const select = document.querySelector('#fixture');
 const pack = document.querySelector('#rule-pack');
+const includeEvidence = document.querySelector('#include-evidence');
 const button = document.querySelector('#run');
 const status = document.querySelector('#status');
 const output = document.querySelector('#report');
@@ -24,10 +28,12 @@ const reset = () => {
 };
 select.addEventListener('change', reset);
 pack.addEventListener('change', reset);
+includeEvidence.addEventListener('change', reset);
 button.addEventListener('click', async () => {
   button.disabled = true;
   select.disabled = true;
   pack.disabled = true;
+  includeEvidence.disabled = true;
   output.replaceChildren();
   steps.forEach(li => li.className = '');
   try {
@@ -48,7 +54,9 @@ button.addEventListener('click', async () => {
     });
     if (result.status !== 'complete') { status.textContent = result.reason; return; }
     steps.forEach(li => li.className = 'done');
-    renderReport(output, result.report);
+    const extra=includeEvidence.checked
+      ? assessSupplementalEvidence(EVIDENCE_FIXTURES[select.value],{userAuthorized:true,scheme:result.report.snapshot.scheme,provenance:'synthetic-lab'}) : null;
+    renderReport(output, buildAudit(result.report,extra));
     status.textContent = 'Inspection complete.';
   } catch (error) {
     status.textContent = error?.name === 'RulePackError' ? 'Rule pack verification failed. No inspection performed.' : 'Inspection failed. Please try again.';
@@ -56,5 +64,6 @@ button.addEventListener('click', async () => {
     button.disabled = false;
     select.disabled = false;
     pack.disabled = false;
+    includeEvidence.disabled = false;
   }
 });

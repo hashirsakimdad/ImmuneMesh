@@ -78,6 +78,21 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator(".metric.high strong")).to_have_text("0")
         expect(self.page.locator(".pack-provenance")).to_contain_text("resources v1")
 
+    def test_optional_evidence_and_export(self):
+        self.page.locator("#include-evidence").check()
+        self.inspect("risky")
+        expect(self.page.locator(".finding")).to_have_count(18)
+        expect(self.page.locator(".coverage")).to_contain_text("TLS: supplied")
+        expect(self.page.locator(".triage")).to_contain_text("100/100")
+        with self.page.expect_download() as d:
+            self.page.get_by_role("button", name="Export JSON").click()
+        import json
+        report = json.loads(d.value.path().read_text())
+        self.assertEqual(report["schemaVersion"], 2)
+        self.assertEqual(report["coverage"]["supplementalProvenance"], "synthetic-lab")
+        self.assertNotIn("unsafe-eval", report.keys())
+        self.assertNotIn("max-age=0", json.dumps(report))
+
     def test_native_dom_scope_and_privacy(self):
         snapshot = self.page.evaluate("""async () => {
           const {observeDocument} = await import('/extension/observe.js');

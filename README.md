@@ -1,6 +1,6 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**Phase 2 · 0.2.0 (initial milestone)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**Phase 2 · 0.3.0 (prototype)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The agent is intentionally a deterministic, bounded agent. It is not an autonomous vulnerability scanner, does not use an LLM, and cannot confirm that a website is secure or vulnerable.
 
@@ -34,6 +34,8 @@ Expected results:
 6. Review counts, evidence and recommendations. Recheck authorization for every new inspection.
 
 Phase 2 adds three signature-verified local rule profiles: Standard (10 rules), Authentication (7), and Resources (6). The standard profile preserves Phase 1 results. See [Phase 2 design](docs/PHASE_2.md).
+
+Supplemental evidence: optionally provide a redacted JSON file of authorized header, cookie-attribute, and TLS metadata; no network or cookie access. See [evidence docs](docs/EVIDENCE.md). The demo offers synthetic evidence and the report supports JSON/HTML export. Run `npm run lab` for inert local HTTP lab fixtures.
 
 The extension requires only `activeTab` and `scripting`. No blanket host access, background scanning, storage, remote services, or accounts.
 

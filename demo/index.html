@@ -18,6 +18,7 @@
       <p id="fixture-description" class="muted"></p>
       <label class="profile-label" for="rule-pack">Signed inspection profile</label>
       <select id="rule-pack" class="profile-select"><option value="standard">Standard · 10 rules</option><option value="authentication">Authentication · 7 rules</option><option value="resources">Resources · 6 rules</option></select>
+      <label class="consent"><input id="include-evidence" type="checkbox"> Include synthetic header, cookie-attribute and TLS metadata</label>
       <button id="run">Run passive inspection</button>
       <h3>Agent workflow</h3>
       <ol class="steps" id="steps"><li data-stage="authorize">Authorize scope</li><li data-stage="observe">Observe page structure</li><li data-stage="assess">Assess indicators</li><li data-stage="report">Generate report</li></ol>

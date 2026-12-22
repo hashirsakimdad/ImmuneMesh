@@ -13,7 +13,7 @@ from mesh.server import make_app, MAX_AGENTS
 TOKEN = "test-only-admin-token-0123456789abcdef"
 ADMIN = {"X-Admin-Token": TOKEN}
 FIELDS = {"register": ["publicKey"], "consent": ["publish", "read", "until"],
-          "publish": ["consentSeq", "basis", "indicatorIds"], "read": ["consentSeq"]}
+          "publish": ["consentSeq", "basis", "indicatorIds"], "subscribe": ["consentSeq"], "read": ["consentSeq"]}
 
 
 def b64(data):

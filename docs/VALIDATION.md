@@ -93,3 +93,7 @@ Unit tests exercise the observer using structural DOM doubles, not a real browse
 - `npm run trust:benchmark`, `npm run evaluate` (16/16), and `npm run benchmark` (20/20 matched, valid plans and fingerprints) passed. `npm run mesh:simulate` passed the real loopback signed-peer simulation. `npm run mesh:check-console` passed real HTTP authentication, trust/memory registry isolation, console actions and restart persistence.
 - Added a fifth native console acceptance test. Attempted the console browser suite; Chromium executable missing, so setup failed and no native cases ran. The seven historical browser cases and live Ollama inference remain unverified. DOM/fetch test doubles are not visual browser validation.
 - New policy and memory are bounded, disposable synthetic experiments only. No live trust scoring, durable category memory, automatically enforced revocation, real-world validation or deployment added. GitHub publishing is left to the project owner unless explicitly requested.
+
+## v0.10.0 local streams
+
+106 Node tests and 82 Python mesh tests passed. Live loopback checks verified a signed Node observer receiving a publication, the operator receiving demo admission, and HTTP persistence across restart. Stream tests cover replay, command separation, scope, expiry, epoch replacement, revocation, origins and read-only behavior. Browser rendering and native dashboard reconnect remain unverified because the Playwright browser binary is unavailable.

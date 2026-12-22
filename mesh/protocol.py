@@ -20,6 +20,7 @@ PAYLOAD = {
     "consent": ("publish", "read", "until"),
     "publish": ("consentSeq", "basis", "indicatorIds"),
     "read": ("consentSeq",),
+    "subscribe": ("consentSeq",),
 }
 
 

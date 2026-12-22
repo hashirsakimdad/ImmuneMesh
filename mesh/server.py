@@ -20,6 +20,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .protocol import ProtocolError, agent_id, check, decode, matches, signed_bytes, unique_json, validate, verify
 from .registry import Registry
+from .streams import install_streams
 from .trust_lab import run_lab
 from .memory_lab import run_memory_lab
 
@@ -199,6 +200,7 @@ def make_app(admin_token, clock=time.time, database=None):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
     app.state.mesh = mesh
+    install_streams(app, mesh, admin_token)
 
     @app.exception_handler(ProtocolError)
     async def protocol_error(request, exc):
@@ -333,7 +335,7 @@ def main():
         print(f"MESH_PORT={sock.getsockname()[1]}", flush=True)
         print(f"Console: http://127.0.0.1:{sock.getsockname()[1]}/console/", flush=True)
         config = uvicorn.Config(app, host="127.0.0.1", port=sock.getsockname()[1],
-                               access_log=False, log_level="warning", proxy_headers=False)
+                               ws_max_size=4096, ws_max_queue=4, ws_per_message_deflate=False, access_log=False, log_level="warning", proxy_headers=False)
         try:
             uvicorn.Server(config).run(sockets=[sock])
         finally:

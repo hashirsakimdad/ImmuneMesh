@@ -1,14 +1,14 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**Phase 4 · 0.9.0 (adaptive synthetic immune memory)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**Phase 4 · 0.10.0 (authenticated local streams)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The browser agent is intentionally deterministic and bounded. It is not an autonomous vulnerability scanner and cannot confirm that a website is secure or vulnerable.
 
 ## Quick start
 
-### Mesh operator dashboard (v0.9.0)
+### Mesh operator dashboard (v0.10.0)
 
-Requirements: Python 3.12, Node.js 20+ and a modern browser. From the repository root:
+Requirements: Python 3.12, Node.js 22.4+ and a modern browser. From the repository root:
 
 ```sh
 python -m pip install -r requirements-mesh.txt
@@ -22,7 +22,7 @@ npm run mesh:dashboard
 5. Open **Trust evaluation** and click **Run trust evaluation** for the three frozen-trust experiments.
 6. Open **Adaptive memory** and click **Run memory evaluation** for four temporal experiments, including unavailable feedback and ordinary noisy reporting. Use **Lock console** to clear the token and view.
 
-This is a local-only synthetic lab. The console refreshes every five seconds, and its SQLite database defaults to `~/.immunemesh/registry.sqlite3` (outside the repository). Identity metadata, consent expiry, sequence counters and revocation persist; private keys and indicator batches do not. Stop the server with Ctrl+C when finished. Do **not** deploy this private operator service publicly or share its token.
+This is a local-only synthetic lab. The console receives WebSocket snapshots with a five-second HTTP fallback, and its SQLite database defaults to `~/.immunemesh/registry.sqlite3` (outside the repository). Identity metadata, consent expiry, sequence counters and revocation persist; private keys and indicator batches do not. Stop the server with Ctrl+C when finished. Do **not** deploy this private operator service publicly or share its token.
 
 See [console operation and persistent registry](docs/PHASE_4_CONSOLE.md).
 
@@ -98,7 +98,7 @@ Read [Phase 4 protocol and trust boundaries](docs/PHASE_4.md). This is a trusted
 
 ## Tests
 
-Node.js 20+ (no npm dependencies):
+Node.js 22.4+ (no npm dependencies):
 
 ```sh
 npm test
@@ -198,3 +198,12 @@ lab/
 See [architecture](docs/ARCHITECTURE.md) and [threat model](docs/THREAT_MODEL.md) before adding capabilities.
 
 Project status: experimental and not production-ready. Licensing remains undecided; no open-source license is asserted until the project owner selects one.
+
+## v0.10.0 local WebSocket streams
+
+Run `npm run mesh:simulate` for a signed Node observer and `npm run mesh:check-console` for a loopback operator stream. Use Node 22.4+ and install the updated requirements-mesh.txt.
+
+- /v1/stream accepts non-browser clients without Origin. Send a JSON-encoded signed subscribe command from agent.subscribe(consentSeq) within five seconds. The dedicated type consumes a fresh sequence and requires active read consent. A reader gets aggregate summaries only. Reconnect with a newly signed command after a disconnect.
+- /console/stream requires the exact loopback browser Origin and a first JSON frame containing only the token field. The dashboard does this after HTTP unlock and closes the socket on lock. It retries via the five-second HTTP fallback on disconnect or stale updates.
+- Both streams send an initial snapshot and coalesce changes at 250 ms intervals with a ten-second heartbeat. Peer authorization is checked each cycle. Revocation, renewed consent or expiration ends the subscription. Further inbound messages close the stream. Commands and publications continue over signed HTTP.
+- This is plaintext loopback transport on a trusted machine. Keep it local. Distributed TLS, production connection quotas and durable event replay remain future work.

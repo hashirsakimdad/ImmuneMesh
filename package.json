@@ -1,6 +1,6 @@
 {
   "name": "immunemesh",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "description": "Local-first, user-triggered passive browser security agent",
@@ -22,7 +22,7 @@
     "memory:benchmark": "python -m mesh.memory_lab"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.4"
   },
   "license": "UNLICENSED"
 }

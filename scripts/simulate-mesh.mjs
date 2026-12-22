@@ -39,8 +39,20 @@ try {
   const ae = await grant(a, true, false);
   const be = await grant(b, true, false);
   const oe = await grant(observer, false, true);
+  const stream = new WebSocket('ws://127.0.0.1:' + port + '/v1/stream');
+  const nextFrame = async () => {
+    const [event] = await once(stream, 'message', {signal:AbortSignal.timeout(4000)});
+    return JSON.parse(event.data);
+  };
+  await once(stream, 'open', {signal:AbortSignal.timeout(4000)});
+  stream.send(JSON.stringify(observer.subscribe(oe)));
+  assert.equal((await nextFrame()).activePublishingAgents, 0);
+  const update = nextFrame();
   const signed = a.publish({ consentSeq: ae, indicatorIds: ['IM-003', 'IM-H003'], userAuthorized: true });
   await call('/v1/publish', { body: signed });
+  assert.equal((await update).activePublishingAgents, 1);
+  stream.close();
+  console.log('PASS: signed observer WebSocket received publication.');
   await call('/v1/publish', { body: b.publish({ consentSeq: be, indicatorIds: ['IM-003', 'IM-C001'], userAuthorized: true }) });
   await call('/v1/publish', { body: signed }, 409);
   console.log('Replay rejected.');

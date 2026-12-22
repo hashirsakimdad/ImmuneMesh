@@ -13,6 +13,8 @@ import tempfile
 import time
 
 import httpx
+import json
+from websockets.sync.client import connect as websocket_connect
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -62,8 +64,14 @@ def check():
                     assert token not in r.text
                 assert client.get("/console/api/snapshot").status_code == 403
                 assert client.get("/v1/info",headers={"Origin":base}).status_code == 403
-                demo = client.post("/console/api/demo", headers=auth, json={"userAuthorized":True})
-                demo.raise_for_status()
+                url = base.replace("http:", "ws:") + "/console/stream"
+                with websocket_connect(url, origin=base, proxy=None) as socket:
+                    socket.send(json.dumps({"token":token}))
+                    assert json.loads(socket.recv(timeout=3))["registeredAgents"] == 0
+                    demo = client.post("/console/api/demo", headers=auth, json={"userAuthorized":True})
+                    demo.raise_for_status()
+                    assert json.loads(socket.recv(timeout=3))["registeredAgents"] == 3
+                    print("PASS: real operator WebSocket seed update")
                 s = demo.json()
                 assert (s["registeredAgents"], s["activePublishingAgents"]) == (3, 2)
                 assert client.get("/console/api/trust").status_code == 403

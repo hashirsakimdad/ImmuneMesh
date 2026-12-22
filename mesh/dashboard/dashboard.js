@@ -1,5 +1,36 @@
 /** Same-origin operator console. Tokens and data are held only in this tab's memory. */
 const $ = id => document.getElementById(id);
+let stream = null;
+let lastFrame = 0;
+function startStream() {
+  if (typeof WebSocket === 'undefined' || stream || !token) return;
+  const socket = new WebSocket('ws://' + location.host + '/console/stream');
+  stream = socket;
+  lastFrame = Date.now();
+  socket.onopen = () => {
+    if (stream === socket && token) socket.send(JSON.stringify({token}));
+  };
+  socket.onmessage = event => {
+    if (socket !== stream || !token) return;
+    lastFrame = Date.now();
+    if (busy) { lastFrame = 0; return; }
+    if (online) {
+      render(JSON.parse(event.data));
+      $('updated').textContent = 'Live · WebSocket · ' + formatTime(snapshot.serverTime);
+    }
+  };
+  socket.onclose = event => {
+    if (stream !== socket) return;
+    stream = null;
+    if (event.code === 1008) lock('Stream authorization expired.', true);
+    else $('updated').textContent = 'Reconnecting · HTTP fallback';
+  };
+}
+function stopStream() {
+  const old = stream;
+  stream = null;
+  old?.close();
+}
 let token = null;
 let snapshot = null;
 let trustReport = null;
@@ -35,7 +66,7 @@ function render(s) {
   snapshot = s;
   $('mesh-id').textContent = 'Mesh ' + s.meshId.slice(0,12);
   $('mesh-id').title = s.meshId;
-  $('updated').textContent = 'Updated ' + formatTime(s.serverTime) + ' · Refreshes every 5s';
+  $('updated').textContent = 'Updated ' + formatTime(s.serverTime) + ' · Snapshot';
   $('metric-registered').textContent = s.registeredAgents;
   $('metric-capacity').textContent = s.registeredAgents + ' / ' + s.maxAgents + ' registry slots used';
   $('metric-publishing').textContent = s.activePublishingAgents;
@@ -222,6 +253,7 @@ function renderMemory(report) {
 
 function lock(message='Console locked.', error=false) {
   generation++;
+  stopStream();
   requestController?.abort();
   requestController = null;
   token = null; snapshot = null; trustReport = null; memoryReport = null; busy = false; online = false; revokeId = null;
@@ -294,6 +326,7 @@ async function operate(path, method='GET', data, success='') {
     }
     online = true;
     render(s);
+    startStream();
     $('unlock').hidden = true;
     $('workspace').hidden = false;
     $('lock-btn').hidden = false;
@@ -357,4 +390,8 @@ $('revoke-dialog').addEventListener('close', async () => {
     await operate('/console/api/agents/' + encodeURIComponent(id), 'DELETE', undefined, 'Identity revoked.');
   }
 });
-setInterval(() => { if (token && snapshot && !busy && !$('revoke-dialog').open) operate('/console/api/snapshot'); }, 5000);
+setInterval(() => {
+  if (!token || !snapshot || busy || $('revoke-dialog').open) return;
+  if (stream && Date.now() - lastFrame > 15000) stopStream();
+  if (!stream || !online) operate('/console/api/snapshot');
+}, 5000);

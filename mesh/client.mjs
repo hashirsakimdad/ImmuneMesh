@@ -7,6 +7,7 @@ const payloadFields = Object.freeze({
   consent: ['publish', 'read', 'until'],
   publish: ['consentSeq', 'basis', 'indicatorIds'],
   read: ['consentSeq'],
+  subscribe: ['consentSeq'],
 });
 const indicators = new Set([
   ...Array.from({ length: 10 }, (_, i) => 'IM-' + String(i + 1).padStart(3, '0')),
@@ -57,6 +58,7 @@ export function createAgent(meshId, clock = () => Math.floor(Date.now() / 1000))
         indicatorIds: [...indicatorIds].sort() });
     },
     read: consentSeq => command('read', { consentSeq: epoch(consentSeq) }),
+    subscribe: consentSeq => command("subscribe", { consentSeq: epoch(consentSeq) }),
   });
 }
 

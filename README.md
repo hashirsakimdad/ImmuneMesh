@@ -1,6 +1,6 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**Phase 4 · 0.10.0 (authenticated local streams)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**Phase 4 · 0.11.0 (bounded local mesh)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The browser agent is intentionally deterministic and bounded. It is not an autonomous vulnerability scanner and cannot confirm that a website is secure or vulnerable.
 
@@ -207,3 +207,22 @@ Run `npm run mesh:simulate` for a signed Node observer and `npm run mesh:check-c
 - /console/stream requires the exact loopback browser Origin and a first JSON frame containing only the token field. The dashboard does this after HTTP unlock and closes the socket on lock. It retries via the five-second HTTP fallback on disconnect or stale updates.
 - Both streams send an initial snapshot and coalesce changes at 250 ms intervals with a ten-second heartbeat. Peer authorization is checked each cycle. Revocation, renewed consent or expiration ends the subscription. Further inbound messages close the stream. Commands and publications continue over signed HTTP.
 - This is plaintext loopback transport on a trusted machine. Keep it local. Distributed TLS, production connection quotas and durable event replay remain future work.
+
+## v0.11.0 — bounded mesh and performance lab
+
+The single-process loopback service admits at most 32 simultaneous HTTP handler
+calls and 16 WebSocket sessions (including authentication). Excess HTTP calls
+receive 503 with Retry-After; excess WebSocket handshakes are denied. JSON
+request bodies have a five-second total read deadline. Administrator-only
+GET /console/api/resources returns active, peak, admitted and rejected counts
+by admission category. Counters reset on restart and contain no credentials.
+HTTP slots cover handler execution, not subsequent streaming response delivery.
+These are application-level bounds, not network-level rate limiting.
+
+Run `npm run mesh:benchmark` to measure 1, 16 and 64 synthetic peers with
+signed registration, consent and publication plus 100 snapshot measurements.
+The lab reports median and p95 snapshot latency and traced Python allocation
+peak. It is sequential, in-memory, and excludes HTTP, SQLite, native browser,
+network saturation and total process RSS. Results are host-dependent.
+The 64-identity registry cap remains unchanged. No production deployment or
+real-world attack detection capability is implied.

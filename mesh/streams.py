@@ -8,7 +8,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from .protocol import check, unique_json, ProtocolError
 
 
-def install_streams(app, mesh, secret):
+def install_streams(app, mesh, secret, resources):
     @app.websocket("/console/stream")
     @app.websocket("/v1/stream")
     async def stream(ws: WebSocket):
@@ -19,6 +19,13 @@ def install_streams(app, mesh, secret):
                 origins != (["http://" + hosts[0]] if operator else [])):
             await ws.close(1008)
             return
+        with resources.slot("stream") as accepted:
+            if not accepted:
+                await ws.close(1013)
+                return
+            await serve(ws, operator)
+
+    async def serve(ws, operator):
         await ws.accept()
         try:
             message = await asyncio.wait_for(ws.receive(), 5)

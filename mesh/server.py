@@ -1,4 +1,5 @@
 """Loopback-only synthetic mesh HTTP service and operator console."""
+import asyncio
 import base64
 import hmac
 import os
@@ -21,6 +22,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .protocol import ProtocolError, agent_id, check, decode, matches, signed_bytes, unique_json, validate, verify
 from .registry import Registry
 from .streams import install_streams
+from .resources import Resources
 from .trust_lab import run_lab
 from .memory_lab import run_memory_lab
 
@@ -185,7 +187,7 @@ class Mesh:
             return self.snapshot()
 
 
-def make_app(admin_token, clock=time.time, database=None):
+def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stream_limit=16):
     if not matches(admin_token, r"[!-~]{32,256}"):
         raise ValueError("A fresh, randomly generated visible ASCII admin token (32–256 characters) is required")
     mesh = Mesh(clock, database)
@@ -200,7 +202,9 @@ def make_app(admin_token, clock=time.time, database=None):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
     app.state.mesh = mesh
-    install_streams(app, mesh, admin_token)
+    resources = Resources(http_limit, stream_limit)
+    app.state.resources = resources
+    install_streams(app, mesh, admin_token, resources)
 
     @app.exception_handler(ProtocolError)
     async def protocol_error(request, exc):
@@ -218,7 +222,10 @@ def make_app(admin_token, clock=time.time, database=None):
             return JSONResponse({"error": "browser_origin_not_allowed"}, status_code=403)
         if console and request.headers.get("sec-fetch-site") not in (None, "same-origin", "none"):
             return JSONResponse({"error": "browser_origin_not_allowed"}, status_code=403)
-        response = await call_next(request)
+        with resources.slot("http") as accepted:
+            if not accepted:
+                return JSONResponse({"error": "capacity_exceeded"}, status_code=503, headers={"Retry-After": "1", "Cache-Control": "no-store"})
+            response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
@@ -237,9 +244,13 @@ def make_app(admin_token, clock=time.time, database=None):
     async def body(request):
         check(request.headers.get("content-type", "").lower() == "application/json", "json_required", 415)
         data = bytearray()
-        async for chunk in request.stream():
-            check(len(data) + len(chunk) <= MAX_BODY, "body_too_large", 413)
-            data.extend(chunk)
+        try:
+            async with asyncio.timeout(5):
+                async for chunk in request.stream():
+                    check(len(data) + len(chunk) <= MAX_BODY, "body_too_large", 413)
+                    data.extend(chunk)
+        except TimeoutError:
+            raise ProtocolError("body_timeout", 408) from None
         return unique_json(data)
 
     @app.get("/v1/info")
@@ -292,6 +303,11 @@ def make_app(admin_token, clock=time.time, database=None):
     def console_snapshot(request: Request):
         admin(request)
         return mesh.snapshot()
+
+    @app.get("/console/api/resources")
+    def console_resources(request: Request):
+        admin(request)
+        return resources.snapshot()
 
     @app.get("/console/api/trust")
     def console_trust(request: Request):

@@ -147,3 +147,20 @@ Prior corpus and reasoning benchmark, trust/memory labs, signed streams,
 registry restart and 96-read concurrent workload passed again. Native browser
 and Docker acceptance remain pending; no UI behavior was changed here.
 Ollama executable was unavailable; real-model inference was not tested.
+
+## Phase 5.3 alpha (v1.1.0-alpha.3)
+
+Full non-browser release check passed: 136 Node, 85 Python mesh and two
+Python demo-server tests (223 total). Nine new tests cover complete immutable
+catalog mapping, bounded search/abstention, grounded reference privacy,
+invalid findings, memory authorization, atomic duplicates/basis/capacity
+rejection, local ranking, file limits and actual CLI fingerprint validation.
+The 14 authored knowledge probes yielded 12 top-1/top-3 successes (including
+two correct abstentions), with two paraphrase misses. The existing feedback
+benchmark and all earlier synthetic and loopback checks passed, including
+96/96 concurrent reads and stream recovery. Native browser testing was
+attempted and blocked at setup by the missing Chromium executable; zero
+native cases ran, including the new UI test. The knowledge base is authored
+locally and deterministic; semantic embeddings, generative RAG, independent
+owner labels, retention and real local-model inference remain unverified or
+unimplemented.

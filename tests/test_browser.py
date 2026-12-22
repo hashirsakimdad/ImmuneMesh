@@ -129,6 +129,21 @@ class BrowserTests(unittest.TestCase):
         self.page.locator(".specialist-team summary").click()
         expect(self.page.locator(".specialist-team")).to_contain_text("Not assessed")
 
+    def test_knowledge_and_session_feedback_preview(self):
+        self.inspect("risky")
+        self.page.locator(".knowledge-panel:not(.feedback-panel) summary").click()
+        expect(self.page.locator(".knowledge-panel:not(.feedback-panel)")).to_contain_text("KB-01")
+        self.page.locator(".feedback-panel summary").click()
+        self.page.get_by_role("button", name="Load synthetic history").click()
+        expect(self.page.locator(".feedback-panel [role=status]")).to_contain_text("4 cases")
+        expect(self.page.locator(".feedback-queue li")).to_have_count(6)
+        self.page.get_by_role("button", name="Clear history").click()
+        expect(self.page.locator(".feedback-panel [role=status]")).to_have_text("History cleared.")
+        expect(self.page.locator(".feedback-queue li")).to_have_count(0)
+        self.inspect("healthy")
+        self.page.locator(".feedback-panel summary").click()
+        expect(self.page.locator(".feedback-panel [role=status]")).to_have_text("No history loaded.")
+
     def test_native_dom_scope_and_privacy(self):
         snapshot = self.page.evaluate("""async () => {
           const {observeDocument} = await import('/extension/observe.js');

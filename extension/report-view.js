@@ -1,3 +1,4 @@
+import { groundRecommendations } from './knowledge.js';
 import { specialistReports, coordinateHandoffs } from './collaboration.js';
 import { exportJSON, exportHTML } from './audit-report.js';
 import { startReview, setReviewDecision, withReview, REVIEW_STATUSES, REVIEW_LABELS } from './review.js';
@@ -124,6 +125,18 @@ export function renderReport(container,report) {
     }
     if(plan.actions.length)details.append(list);else details.append(element('p','muted','No configured indicators to prioritize.'));
     for(const warning of plan.warnings)details.append(element('p','muted',warning));
+    container.append(details);
+  }
+  if(report.coverage){
+    const knowledge=groundRecommendations(report),details=element('details','knowledge-panel');
+    details.append(element('summary',null,'Local knowledge references'),element('p','muted',knowledge.notice));
+    for(const item of knowledge.entries){
+      const row=element('div','specialist-row');
+      row.append(element('h3',null,item.findingId+' · '+item.evidenceStatus));
+      for(const ref of item.references)row.append(element('p',null,ref.knowledgeId+' · '+ref.title),element('p','muted',ref.guidance));
+      details.append(row);
+    }
+    if(!knowledge.entries.length)details.append(element('p','muted','No existing finding references to retrieve.'));
     container.append(details);
   }
   container.append(element('p','muted disclaimer',report.disclaimer));

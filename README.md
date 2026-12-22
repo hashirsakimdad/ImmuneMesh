@@ -1,6 +1,6 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**v1.1.0-alpha.2 (Phase 5 feedback-learning experiment)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**v1.1.0-alpha.3 (Phase 5 knowledge and session memory experiment)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The browser agent is intentionally deterministic and bounded. It is not an autonomous vulnerability scanner and cannot confirm that a website is secure or vulnerable.
 
@@ -255,3 +255,13 @@ bounded local usefulness dataset via
 `npm run feedback:rank -- audit.json labels.json --authorize-feedback`.
 This preserves severity, existing findings and human dispositions. See
 [Phase 5.2 methods, data format and limitations](docs/PHASE_5_2.md).
+
+## Phase 5.3 — Local knowledge and session review memory
+
+The report now includes **Local knowledge references**, based on nine authored
+playbooks covering all 27 existing indicators. The demo includes an optional
+feedback-guided review preview using explicitly selected local labels and
+ephemeral memory. Run `npm run knowledge -- report.json` to retrieve guidance
+for a fingerprinted exported audit and `npm run knowledge:benchmark` for the
+authored retrieval probes. No external retrieval, generative model or durable
+feedback store is added. See [Phase 5.3](docs/PHASE_5_3.md).

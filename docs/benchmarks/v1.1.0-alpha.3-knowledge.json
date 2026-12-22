@@ -1,0 +1,127 @@
+{
+  "scope": "Authored local query probes; not independent relevance judgments.",
+  "cases": 14,
+  "top1": 12,
+  "top3": 12,
+  "results": [
+    {
+      "query": "login credential destination",
+      "expected": "KB-01",
+      "actual": [
+        "KB-01"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "query": "media integrity resources",
+      "expected": "KB-02",
+      "actual": [
+        "KB-02"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "query": "truncated partial coverage",
+      "expected": "KB-03",
+      "actual": [
+        "KB-03"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "query": "nonce hash report only",
+      "expected": "KB-04",
+      "actual": [
+        "KB-04"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "query": "hsts max age",
+      "expected": "KB-05",
+      "actual": [
+        "KB-05"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "query": "mime embedding framing",
+      "expected": "KB-06",
+      "actual": [
+        "KB-06"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "query": "referrer privacy navigation",
+      "expected": "KB-07",
+      "actual": [
+        "KB-07"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "query": "cookie httponly samesite",
+      "expected": "KB-08",
+      "actual": [
+        "KB-08"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "query": "certificate trust chain legacy",
+      "expected": "KB-09",
+      "actual": [
+        "KB-09"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "query": "recipe banana pudding",
+      "expected": null,
+      "actual": [],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "query": "astronomy telescope planet",
+      "expected": null,
+      "actual": [],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "query": "password cookie session",
+      "expected": "KB-08",
+      "actual": [
+        "KB-08",
+        "KB-01"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "query": "clickjacking defenses",
+      "expected": "KB-06",
+      "actual": [],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "query": "outdated encryption handshake",
+      "expected": "KB-09",
+      "actual": [],
+      "top1": false,
+      "top3": false
+    }
+  ]
+}

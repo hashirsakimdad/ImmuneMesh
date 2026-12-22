@@ -1,3 +1,4 @@
+import { renderFeedbackPanel } from './feedback-panel.js';
 import { sealAudit } from '../extension/audit-integrity.js';
 import { runReasoningPipeline } from '../extension/reasoning.js';
 import { runAgent } from '../extension/agent.js';
@@ -61,6 +62,7 @@ button.addEventListener('click', async () => {
     const audit=await sealAudit(buildAudit(result.report,extra));
     const reasoning=await runReasoningPipeline(audit);
     renderReport(output,Object.freeze({...audit,reasoning}));
+    renderFeedbackPanel(output,audit);
     status.textContent = 'Inspection complete.';
   } catch (error) {
     status.textContent = error?.name === 'RulePackError' ? 'Rule pack verification failed. No inspection performed.' : 'Inspection failed. Please try again.';

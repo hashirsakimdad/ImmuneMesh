@@ -21,6 +21,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .protocol import ProtocolError, agent_id, check, decode, matches, signed_bytes, unique_json, validate, verify
 from .registry import Registry
 from .trust_lab import run_lab
+from .memory_lab import run_memory_lab
 
 MAX_BODY = 4096
 MAX_AGENTS = 64
@@ -296,6 +297,12 @@ def make_app(admin_token, clock=time.time, database=None):
         # Pure bounded experiment; never reads or writes live mesh state.
         check(not request.query_params, "unsupported_trust_input", 400)
         return run_lab()
+
+    @app.get("/console/api/memory")
+    def console_memory(request: Request):
+        admin(request)
+        check(not request.query_params, "unsupported_memory_input", 400)
+        return run_memory_lab()
 
     @app.post("/console/api/demo")
     async def console_demo(request: Request):

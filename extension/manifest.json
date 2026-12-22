@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ImmuneMesh — Passive Page Agent",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Inspect the current authorized page locally and explain visible security indicators.",
   "permissions": [
     "activeTab",

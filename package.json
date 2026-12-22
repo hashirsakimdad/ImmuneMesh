@@ -1,6 +1,6 @@
 {
   "name": "immunemesh",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "description": "Local-first, user-triggered passive browser security agent",
@@ -18,7 +18,8 @@
     "mesh:dashboard": "python -m mesh.dashboard_cli",
     "test:console:browser": "python -m unittest discover -s tests -p 'test_console_browser.py' -v",
     "mesh:check-console": "python scripts/check-console.py",
-    "trust:benchmark": "python -m mesh.trust_lab"
+    "trust:benchmark": "python -m mesh.trust_lab",
+    "memory:benchmark": "python -m mesh.memory_lab"
   },
   "engines": {
     "node": ">=20"

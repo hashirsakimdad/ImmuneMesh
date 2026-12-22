@@ -60,3 +60,7 @@ No arbitrary web crawling, exploitation, remote command execution, credential co
 ## v0.8.0 trust evaluation
 
 The separate `mesh/trust.py` module evaluates strictly bounded labelled fixture observations. `mesh/trust_lab.py` generates deterministic scripted experiments with disjoint calibration and held-out IDs. The admin-only console endpoint returns the pure experiment report and never touches live signed identities, SQLite state, consent, revocations or indicator summaries. Eligibility and exact-weight votes use calibration labels only; held-out decisions are scored against held-out labels after voting. The operator dashboard explicitly displays failure and abstention cases alongside favorable results. See [trust evaluation](PHASE_4_TRUST.md).
+
+## v0.9.0 temporal adaptive memory
+
+The isolated `mesh/immune_memory.py` baseline advances once per synthetic round: predict from prior evidence/current resolved claims, reveal only an independently labelled fixture outcome if available, then discount and update bounded agent/categorical memory. No correctness is attributed to missing feedback. A short-window error alert modifies subsequent voting eligibility; recovery requires adjudicated correct reports, and eligibility is separately rechecked. `mesh/memory_lab.py` generates reproducible temporal experiments, including absent feedback and ordinary noise. The console-only GET endpoint returns a fresh pure report, independent of live identity and registry state. See [design and benchmark](PHASE_4_MEMORY.md).

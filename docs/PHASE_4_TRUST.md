@@ -1,5 +1,7 @@
 # Phase 4 · v0.8.0 — Explainable synthetic agent trust evaluation
 
+> Frozen baseline. For the v0.9.0 temporal experiments with adjudicated feedback, see [adaptive memory](PHASE_4_MEMORY.md).
+
 This milestone adds an **isolated research baseline**, not a live reputation service or malicious-agent classifier. No actual page, host, account, security observation, network endpoint, signed registry identity, or production incident is evaluated. The simulation uses deliberately scripted binary claims and fixed labelled fixtures. It is not evidence of real-world poisoning resistance or a validated attack-detection rate.
 
 ## Running the trust laboratory

@@ -119,6 +119,22 @@ class ConsoleBrowserTests(unittest.TestCase):
         expect(self.page.locator("#workspace")).to_be_hidden()
         expect(self.page.locator("#trust-results")).to_be_hidden()
 
+    def test_memory_temporal_evaluation(self):
+        self.unlock()
+        self.page.locator("#run-memory").click()
+        expect(self.page.locator("#memory-results")).to_be_visible()
+        expect(self.page.locator("#memory-frozen-score")).to_have_text("16 / 24 correct")
+        expect(self.page.locator("#memory-adaptive-score")).to_have_text("21 / 24 correct")
+        expect(self.page.locator("#memory-rounds tr")).to_have_count(24)
+        self.page.locator("#memory-scenario").select_option("feedback-gap")
+        expect(self.page.locator("#memory-adaptive-detail")).to_contain_text("15 abstained")
+        expect(self.page.locator("#memory-no-indicators")).to_be_visible()
+        self.page.locator("#memory-scenario").select_option("noisy-stable")
+        expect(self.page.locator("#memory-alerts")).to_contain_text("1 error alert")
+        expect(self.page.locator("#metric-registered")).to_have_text("0")
+        self.page.locator("#lock-btn").click()
+        expect(self.page.locator("#memory-results")).to_be_hidden()
+
     def test_mobile_layout_and_reload_locked(self):
         self.page.set_viewport_size({"width":390,"height":844})
         self.unlock()

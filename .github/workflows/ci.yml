@@ -54,3 +54,4 @@ jobs:
       - run: npm run mesh:simulate
       - run: npm run mesh:check-console
       - run: npm run trust:benchmark
+      - run: npm run memory:benchmark

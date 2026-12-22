@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 let token = null;
 let snapshot = null;
 let trustReport = null;
+let memoryReport = null;
 let generation = 0;
 let busy = false;
 let online = false;
@@ -19,6 +20,7 @@ function controls() {
   $('unlock-btn').disabled = busy;
   $('refresh').disabled = busy;
   $('run-trust').disabled = busy || !online;
+  $('run-memory').disabled = busy || !online;
   $('seed').disabled = busy || !online || !$('authorize-demo').checked || !snapshot || snapshot.registeredAgents > snapshot.maxAgents - 3;
   for (const btn of $('agent-rows').querySelectorAll('button')) btn.disabled = busy || !online;
 }
@@ -144,11 +146,85 @@ function renderTrust(report) {
   $('trust-results').hidden = false;
 }
 
+const memoryReasons = {
+  'insufficient-recent-history':'Insufficient recent history',
+  'insufficient-effective-evidence':'Insufficient effective evidence',
+  'recent-conflicting-claims':'Recent conflicting claims',
+  'recent-error-alert':'Recent error alert',
+  ...reasonLabels,
+};
+function fillMemoryScenario() {
+  if (!memoryReport) return;
+  const s = memoryReport.scenarios.find(s => s.scenarioId === $('memory-scenario').value);
+  if (!s) return;
+  const p = memoryReport.policy;
+  $('memory-description').textContent = s.description;
+  $('memory-policy').textContent = 'Decay ' + p.decay + ' per round · Recent history ' + p.recentRounds + ' rounds · Score ≥ ' + p.scoreThresholdPercent + ' · Alert: ' + p.driftErrors + ' errors in ' + p.driftWindow + ' rounds · Recovery: ' + p.recoverySuccesses + ' consecutive correct feedback slots';
+  for (const [id,m] of [['frozen',s.frozen],['adaptive',s.adaptive]]) {
+    $('memory-' + id + '-score').textContent = m.correct + ' / ' + m.total + ' correct';
+    const bar = $('memory-' + id + '-bar');
+    bar.max = m.total; bar.value = m.correct;
+    $('memory-' + id + '-detail').textContent = m.incorrect + ' incorrect · ' + m.abstained + ' abstained · ' + percent(m.coverage) + ' coverage · Decided accuracy: ' + percent(m.accuracyOnDecided);
+  }
+  $('memory-alerts').textContent = s.feedbackRounds + ' / ' + s.streamCases + ' adjudicated rounds · ' + s.driftAlerts + (s.driftAlerts === 1 ? ' error alert · ' : ' error alerts · ') + s.recoveries + (s.recoveries === 1 ? ' recovery event · First alert: ' : ' recovery events · First alert: ') + (s.firstAlertRound == null ? 'none' : 'round ' + s.firstAlertRound);
+  $('memory-takeaway').textContent = s.takeaway;
+  $('memory-rounds').replaceChildren();
+  for (const entry of s.timeline) {
+    const tr = document.createElement('tr');
+    cell(tr, String(entry.round));
+    cell(tr, entry.feedbackAvailable ? 'Revealed after vote' : 'Unavailable');
+    cell(tr, entry.frozenOutcome, 'memory-outcome-' + entry.frozenOutcome);
+    cell(tr, entry.adaptiveOutcome, 'memory-outcome-' + entry.adaptiveOutcome);
+    cell(tr, String(entry.eligibleBefore));
+    const events = cell(tr, entry.alerts.length + ' / ' + entry.recoveries.length);
+    events.title = 'Alerts: ' + (entry.alerts.join(', ') || 'none') + ' · Recoveries: ' + (entry.recoveries.join(', ') || 'none');
+    $('memory-rounds').append(tr);
+  }
+  $('memory-agents').replaceChildren();
+  for (const entry of s.agents) {
+    const tr = document.createElement('tr');
+    cell(tr, entry.agentId, 'identity');
+    cell(tr, entry.initialScorePercent.toFixed(1) + ' / ' + entry.scorePercent.toFixed(1));
+    cell(tr, String(entry.recentObservations));
+    cell(tr, entry.alerts + ' / ' + entry.recoveries);
+    const state = document.createElement('span');
+    state.className = 'state' + (entry.eligible ? ' active' : '');
+    state.textContent = entry.eligible ? 'Eligible' : entry.exclusionReasons.map(r => memoryReasons[r] || r).join('; ');
+    cell(tr,'').append(state);
+    $('memory-agents').append(tr);
+  }
+  $('memory-indicators').replaceChildren();
+  $('memory-no-indicators').hidden = s.indicatorMemory.length > 0;
+  for (const item of s.indicatorMemory) {
+    const tr = document.createElement('tr');
+    cell(tr, item.indicatorId, 'identity');
+    cell(tr, String(item.present));
+    cell(tr, String(item.absent));
+    cell(tr, item.lastFeedbackRound <= 0 ? 'Calibration' : 'Round ' + item.lastFeedbackRound);
+    cell(tr, item.remembered ? 'Yes' : 'No');
+    $('memory-indicators').append(tr);
+  }
+  $('memory-limitations').textContent = memoryReport.limitations;
+}
+function renderMemory(report) {
+  memoryReport = report;
+  $('memory-scenario').replaceChildren();
+  for (const s of report.scenarios) {
+    const option = document.createElement('option');
+    option.value = s.scenarioId; option.textContent = s.title;
+    $('memory-scenario').append(option);
+  }
+  $('memory-scenario').value = report.scenarios[0].scenarioId;
+  fillMemoryScenario();
+  $('memory-empty').hidden = true;
+  $('memory-results').hidden = false;
+}
+
 function lock(message='Console locked.', error=false) {
   generation++;
   requestController?.abort();
   requestController = null;
-  token = null; snapshot = null; trustReport = null; busy = false; online = false; revokeId = null;
+  token = null; snapshot = null; trustReport = null; memoryReport = null; busy = false; online = false; revokeId = null;
   $('token').value = '';
   $('workspace').hidden = true;
   $('agent-rows').replaceChildren();
@@ -159,6 +235,12 @@ function lock(message='Console locked.', error=false) {
   $('trust-empty').hidden = false;
   for (const id of ['trust-description','trust-policy','trust-raw-score','trust-raw-detail','trust-weighted-score','trust-weighted-detail','trust-takeaway','trust-diagnostics','trust-limitations']) $(id).textContent = '';
   $('trust-raw-bar').value = 0; $('trust-weighted-bar').value = 0;
+  for (const id of ['memory-scenario','memory-rounds','memory-agents','memory-indicators']) $(id).replaceChildren();
+  for (const id of ['memory-description','memory-policy','memory-frozen-score','memory-frozen-detail','memory-adaptive-score','memory-adaptive-detail','memory-alerts','memory-takeaway','memory-limitations']) $(id).textContent = '';
+  $('memory-frozen-bar').value = 0; $('memory-adaptive-bar').value = 0;
+  $('memory-results').hidden = true;
+  $('memory-empty').hidden = false;
+
   for (const id of ['metric-registered','metric-publishing','metric-consented','metric-revoked','mesh-id','updated','metric-capacity','storage-label']) $(id).textContent = '—';
   $('authorize-demo').checked = false;
   if ($('revoke-dialog').open) $('revoke-dialog').close('cancel');
@@ -200,6 +282,11 @@ async function operate(path, method='GET', data, success='') {
     }
     const s = await response.json();
     if (generation !== current) return false;
+    if (path === '/console/api/memory') {
+      renderMemory(s);
+      if (success) notice(success);
+      return true;
+    }
     if (path === '/console/api/trust') {
       renderTrust(s);
       if (success) notice(success);
@@ -251,6 +338,11 @@ $('run-trust').addEventListener('click', () => {
   return operate('/console/api/trust', 'GET', undefined, 'Synthetic trust evaluation complete.');
 });
 $('trust-scenario').addEventListener('change', renderTrustScenario);
+$('run-memory').addEventListener('click', () => {
+  if (!token || !online || busy) return;
+  return operate('/console/api/memory', 'GET', undefined, 'Synthetic memory evaluation complete.');
+});
+$('memory-scenario').addEventListener('change', fillMemoryScenario);
 $('authorize-demo').addEventListener('change', controls);
 $('seed').addEventListener('click', async () => {
   if (!$('authorize-demo').checked || busy || !online) return;

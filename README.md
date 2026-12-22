@@ -1,12 +1,12 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**Phase 4 · 0.8.0 (synthetic trust evaluation)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**Phase 4 · 0.9.0 (adaptive synthetic immune memory)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The browser agent is intentionally deterministic and bounded. It is not an autonomous vulnerability scanner and cannot confirm that a website is secure or vulnerable.
 
 ## Quick start
 
-### Mesh operator dashboard (v0.8.0)
+### Mesh operator dashboard (v0.9.0)
 
 Requirements: Python 3.12, Node.js 20+ and a modern browser. From the repository root:
 
@@ -19,7 +19,8 @@ npm run mesh:dashboard
 2. Copy the freshly generated local operator token from your terminal into the unlock form.
 3. Authorize the synthetic simulation and click **Create demo agents**. The registry shows three identities and two active publishers, with live aggregate counts.
 4. Select a publisher and confirm revocation to see its contribution disappear.
-5. Open **Trust evaluation** and click **Run trust evaluation**. Compare three labelled synthetic experiments, including behavior change and insufficient history. Use **Lock console** to clear the token and view.
+5. Open **Trust evaluation** and click **Run trust evaluation** for the three frozen-trust experiments.
+6. Open **Adaptive memory** and click **Run memory evaluation** for four temporal experiments, including unavailable feedback and ordinary noisy reporting. Use **Lock console** to clear the token and view.
 
 This is a local-only synthetic lab. The console refreshes every five seconds, and its SQLite database defaults to `~/.immunemesh/registry.sqlite3` (outside the repository). Identity metadata, consent expiry, sequence counters and revocation persist; private keys and indicator batches do not. Stop the server with Ctrl+C when finished. Do **not** deploy this private operator service publicly or share its token.
 
@@ -32,6 +33,15 @@ npm run trust:benchmark
 ```
 
 Reproducible Beta-style calibration scores, duplicate/conflict handling, explicit coverage gates and frozen history-weighted voting are tested on three **scripted** held-out experiments. Behavior shift and sparse history are intentionally included as negative controls. No live identity scoring, automatic blocking or real incident detection is implemented. See [trust framework, benchmark and limitations](docs/PHASE_4_TRUST.md).
+
+### Adaptive synthetic immune memory (v0.9.0)
+
+```sh
+npm run memory:benchmark
+```
+
+Compare frozen trust with time-discounted correctness evidence, short-window error alerts and recovery, and rolling adjudicated indicator memory. Feedback is supplied only after each simulated prediction; unavailable labels cannot update correctness. This is a bounded, disposable synthetic lab, not long-term live reputation or enforcement. See [adaptive memory design and benchmark](docs/PHASE_4_MEMORY.md).
+
 
 
 ### Browser laboratory (no extension install)
@@ -81,6 +91,7 @@ npm run mesh:simulate
 npm run test:mesh
 npm run mesh:check-console
 npm run trust:benchmark
+npm run memory:benchmark
 ```
 
 Read [Phase 4 protocol and trust boundaries](docs/PHASE_4.md). This is a trusted local lab, not a production or public service.
@@ -152,6 +163,7 @@ docs/
   PHASE_4.md       v0.6.0 local mesh protocol
   PHASE_4_CONSOLE.md v0.7.0 operator console and durable metadata
   PHASE_4_TRUST.md   v0.8.0 isolated reputation experiments
+  PHASE_4_MEMORY.md  v0.9.0 temporal adaptive-memory experiments
   ARCHITECTURE.md  phase boundaries and component design
   THREAT_MODEL.md  scope, limitations and trust assumptions
   VALIDATION.md    executed test results and remaining checks
@@ -171,6 +183,8 @@ mesh/
   registry.py      transaction-backed SQLite identity metadata
   trust.py         pure fixture calibration, eligibility and weighted voting
   trust_lab.py     fixed synthetic experiment suite and benchmark CLI
+  immune_memory.py time-discounted evidence, alerts and bounded indicator memory
+  memory_lab.py    deterministic temporal experiment suite
   dashboard_cli.py persistent console launcher
   dashboard/       same-origin local operator interface
   protocol.py      strict Ed25519 command verification

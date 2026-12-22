@@ -76,6 +76,16 @@ def check():
                 after_trust = client.get("/console/api/snapshot",headers=auth).json()
                 assert after_trust["agents"] == s["agents"]
                 print("PASS: actual HTTP trust evaluation, admin authentication and registry isolation.")
+                assert client.get("/console/api/memory").status_code == 403
+                memory = client.get("/console/api/memory",headers=auth)
+                memory.raise_for_status()
+                temporal = {case["scenarioId"]:case for case in memory.json()["scenarios"]}
+                assert temporal["shift-recovery"]["adaptive"]["correct"] == 21
+                assert temporal["feedback-gap"]["adaptive"]["abstained"] == 15
+                assert temporal["noisy-stable"]["driftAlerts"] == 1
+                assert client.get("/console/api/snapshot",headers=auth).json()["agents"] == s["agents"]
+                print("PASS: actual HTTP memory evaluation, authentication and registry isolation.")
+
 
                 name = next(a["agentId"] for a in s["agents"] if a["publishing"])
                 r = client.delete("/console/api/agents/" + name, headers=auth)

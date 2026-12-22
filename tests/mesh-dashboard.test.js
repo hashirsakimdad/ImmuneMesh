@@ -190,3 +190,58 @@ test('trust endpoint failure does not overwrite registry snapshot', async () => 
   assert.equal(h.$('run-trust').disabled,true);
   assert.match(h.$('updated').textContent,/stale/);
 });
+
+const memoryReport = JSON.parse(readFileSync(new URL('../docs/benchmarks/v0.9.0-memory.json', import.meta.url),'utf8'));
+
+test('adaptive memory panel shows temporal results, missing feedback and noise without altering registry', async () => {
+  const h=harness(); h.setResponse(seeded);
+  h.$('run-memory').fire('click');
+  assert.equal(h.calls.length,0);
+  await h.unlock(token);
+  h.setResponse(memoryReport);
+  await h.$('run-memory').fire('click');
+  assert.equal(h.calls[1].url,'/console/api/memory');
+  assert.equal(h.calls[1].options.method,'GET');
+  assert.equal(h.$('memory-results').hidden,false);
+  assert.equal(h.$('memory-frozen-score').textContent,'16 / 24 correct');
+  assert.equal(h.$('memory-adaptive-score').textContent,'21 / 24 correct');
+  assert.match(h.$('memory-alerts').textContent,/4 error alerts/);
+  assert.equal(h.$('memory-rounds').children.length,24);
+  assert.equal(h.$('metric-registered').textContent,3);
+  h.$('memory-scenario').value='feedback-gap';
+  h.$('memory-scenario').fire('change');
+  assert.match(h.$('memory-adaptive-detail').textContent,/15 abstained/);
+  assert.equal(h.$('memory-no-indicators').hidden,false);
+  h.$('memory-scenario').value='noisy-stable';
+  h.$('memory-scenario').fire('change');
+  assert.match(h.$('memory-alerts').textContent,/1 error alert/);
+  h.$('memory-scenario').value='cold-start';
+  h.$('memory-scenario').fire('change');
+  assert.equal(h.$('memory-adaptive-score').textContent,'16 / 24 correct');
+  h.$('lock-btn').fire('click');
+  assert.equal(h.$('memory-results').hidden,true);
+  assert.equal(h.$('memory-rounds').children.length,0);
+  assert.equal(h.$('memory-indicators').children.length,0);
+  assert.equal(h.$('memory-adaptive-score').textContent,'');
+});
+
+test('late adaptive memory response cannot reopen locked console', async () => {
+  const h=harness(); await h.unlock(token);
+  let finish;
+  h.pending(()=>new Promise(resolve=>{finish=resolve}));
+  const req=h.$('run-memory').fire('click');
+  h.$('lock-btn').fire('click');
+  finish({status:200,ok:true,json:async()=>memoryReport});
+  await req;
+  assert.equal(h.$('workspace').hidden,true);
+  assert.equal(h.$('memory-results').hidden,true);
+  assert.equal(h.$('memory-rounds').children.length,0);
+});
+
+test('memory endpoint failure preserves registry snapshot and disables actions', async () => {
+  const h=harness();h.setResponse(seeded);await h.unlock(token);
+  h.fail(true);await h.$('run-memory').fire('click');
+  assert.equal(h.$('metric-registered').textContent,3);
+  assert.equal(h.$('run-memory').disabled,true);
+  assert.match(h.$('updated').textContent,/stale/);
+});

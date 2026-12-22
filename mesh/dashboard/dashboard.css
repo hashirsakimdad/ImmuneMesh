@@ -124,3 +124,13 @@ dialog::backdrop { background:#000a }
 .trust-card p { margin:0;font-size:12px }
 .trust-callout { border-left:3px solid #e3b56e; padding:8px 11px; color:#e2cfae; background:#332d24; margin-top:14px }
 @media(max-width:680px){.trust-heading{flex-direction:column;align-items:stretch}.trust-content{padding:0 15px 15px}.trust-compare{grid-template-columns:1fr}.trust-selector{align-items:stretch;flex-direction:column}}
+
+.memory-heading { padding:16px 20px 10px; border-top:1px solid var(--border) }
+.memory-heading h3 { font-size:14px; margin:0; font-weight:650 }
+.memory-heading p { margin:4px 0 0; font-size:12px }
+.memory-scroll { max-height:350px; overflow:auto }
+.memory-scroll thead th { position:sticky; top:0; z-index:1 }
+.memory-outcome-correct { color:#82e5c9 }
+.memory-outcome-incorrect { color:#f4a4b0 }
+.memory-outcome-abstained { color:#e3b56e }
+@media(max-width:680px){.memory-heading{padding:14px 15px 10px}}

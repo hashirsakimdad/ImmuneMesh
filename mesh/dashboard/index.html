@@ -16,10 +16,11 @@
       <a href="#registry" class="nav-link"><span aria-hidden="true">◉</span> Agent registry</a>
       <a href="#indicators" class="nav-link"><span aria-hidden="true">▤</span> Indicators</a>
       <a href="#trust-lab" class="nav-link"><span aria-hidden="true">◎</span> Trust evaluation</a>
+      <a href="#memory-lab" class="nav-link"><span aria-hidden="true">◇</span> Adaptive memory</a>
     </nav>
     <div class="sidebar-bottom">
       <div class="system"><span class="status-dot" id="sidebar-dot"></span><div><strong id="sidebar-status">Locked</strong><small>Loopback service</small></div></div>
-      <span>v0.8.0 · Local lab</span>
+      <span>v0.9.0 · Local lab</span>
     </div>
   </aside>
   <main id="overview">
@@ -94,6 +95,34 @@
           </div>
           <div class="table-scroll"><table><thead><tr><th scope="col">Fixture identity</th><th scope="col">Score / 100</th><th scope="col">Observations</th><th scope="col">Correct</th><th scope="col">FP / FN</th><th scope="col">Voting eligibility</th></tr></thead><tbody id="trust-rows"></tbody></table></div>
           <p class="panel-footnote" id="trust-limitations"></p>
+        </div>
+      </section>
+      <section id="memory-lab" class="panel" aria-labelledby="memory-title">
+        <div class="panel-heading trust-heading">
+          <div><h2 id="memory-title">Adaptive immune memory</h2><p>Follow time-decayed reputation and independently labelled feedback in scripted temporal experiments.</p></div>
+          <button id="run-memory" type="button" disabled>Run memory evaluation</button>
+        </div>
+        <p id="memory-empty" class="empty">Run the experiment to compare frozen and adaptive trust across successive rounds.</p>
+        <div id="memory-results" hidden>
+          <div class="trust-content">
+            <div class="trust-selector"><label for="memory-scenario">Experiment</label><select id="memory-scenario"></select></div>
+            <p id="memory-description"></p>
+            <p id="memory-policy" class="trust-policy"></p>
+            <div class="trust-compare" aria-label="Temporal prediction comparison">
+              <article class="trust-card"><h3>Frozen trust (v0.8)</h3><strong id="memory-frozen-score">—</strong><progress id="memory-frozen-bar" aria-label="Frozen correct cases"></progress><p id="memory-frozen-detail"></p></article>
+              <article class="trust-card"><h3>Adaptive trust</h3><strong id="memory-adaptive-score">—</strong><progress id="memory-adaptive-bar" aria-label="Adaptive correct cases"></progress><p id="memory-adaptive-detail"></p></article>
+            </div>
+            <p id="memory-alerts" class="trust-policy"></p>
+            <p id="memory-takeaway" class="trust-callout"></p>
+          </div>
+          <div class="memory-heading"><h3>Temporal decision timeline</h3><p>Outcomes are compared with offline labels after prediction. Alerts affect subsequent rounds only.</p></div>
+          <div class="table-scroll memory-scroll"><table><thead><tr><th scope="col">Round</th><th scope="col">Feedback</th><th scope="col">Frozen</th><th scope="col">Adaptive</th><th scope="col">Eligible before</th><th scope="col">Alerts / recoveries</th></tr></thead><tbody id="memory-rounds"></tbody></table></div>
+          <div class="memory-heading"><h3>Final fixture reputation</h3><p>Scores reflect discounted, adjudicated reporting history.</p></div>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Fixture identity</th><th scope="col">Initial / final score</th><th scope="col">Recent observations</th><th scope="col">Alerts / recoveries</th><th scope="col">Eligibility</th></tr></thead><tbody id="memory-agents"></tbody></table></div>
+          <div class="memory-heading"><h3>Remembered indicators</h3><p>Rolling adjudicated observations, not confirmed incidents or predictions of recurrence.</p></div>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Indicator</th><th scope="col">Present labels</th><th scope="col">Absent labels</th><th scope="col">Last feedback</th><th scope="col">Repeated presence</th></tr></thead><tbody id="memory-indicators"></tbody></table></div>
+          <p id="memory-no-indicators" class="empty" hidden>No adjudicated labels remain in the memory window.</p>
+          <p class="panel-footnote" id="memory-limitations"></p>
         </div>
       </section>
     </div>

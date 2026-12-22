@@ -1,6 +1,6 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**Phase 4 · 0.11.0 (bounded local mesh)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**v1.0.0-rc.1 (research prototype candidate)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The browser agent is intentionally deterministic and bounded. It is not an autonomous vulnerability scanner and cannot confirm that a website is secure or vulnerable.
 
@@ -46,10 +46,10 @@ Compare frozen trust with time-discounted correctness evidence, short-window err
 
 ### Browser laboratory (no extension install)
 
-Requirements: Python 3.10+ and a modern browser. From this project root:
+Requirements: Python 3.12, Node.js 22.4+ and a modern browser. From this project root:
 
 ```sh
-python -m http.server 8765 --bind 127.0.0.1
+npm run demo
 ```
 
 Open **http://127.0.0.1:8765/demo/**. Select a bundled synthetic page and signed inspection profile, then click **Run passive inspection**. The demo parses inert templates locally and shares the same observation and assessment code as the extension.
@@ -226,3 +226,13 @@ peak. It is sequential, in-memory, and excludes HTTP, SQLite, native browser,
 network saturation and total process RSS. Results are host-dependent.
 The 64-identity registry cap remains unchanged. No production deployment or
 real-world attack detection capability is implied.
+
+## v1.0.0-rc.1 — research prototype candidate
+
+See the [release guide](docs/RELEASE_CANDIDATE.md) for installation, a local
+demo walkthrough, experiment methodology, Docker validation and explicit
+promotion gates. Run `npm run release:check` for the local non-browser suite;
+`npm run mesh:check-load` reproduces the bounded concurrent loopback workload.
+The demo now serves only bundled HTML, CSS and JS from the local loopback
+address (no repository directory listing). Native Chromium, Docker and public
+release checks are separate gates; this candidate is not production-ready.

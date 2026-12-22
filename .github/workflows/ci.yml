@@ -51,7 +51,19 @@ jobs:
           node-version: '22'
       - run: python -m pip install -r requirements-mesh.txt
       - run: npm run test:mesh
+      - run: npm run test:demo-server
       - run: npm run mesh:simulate
       - run: npm run mesh:check-console
+      - run: npm run mesh:check-load
+      - run: npm run mesh:benchmark
       - run: npm run trust:benchmark
       - run: npm run memory:benchmark
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -t immunemesh-validation .
+      - run: docker run --rm --network none immunemesh-validation

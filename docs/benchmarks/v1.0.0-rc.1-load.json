@@ -1,0 +1,14 @@
+{
+  "basis": "synthetic-local-disposable-service",
+  "http_workers": 8,
+  "http_requests": 96,
+  "http_successes": 96,
+  "http_requests_per_second": 110.59,
+  "http_median_ms": 60.319,
+  "http_p95_ms": 95.911,
+  "http_peak_handlers": 8,
+  "stream_limit": 16,
+  "excess_stream_rejected": true,
+  "stream_recovery": true,
+  "limitations": "Single host, fixed read workload, SQLite-backed demo; no public targets."
+}

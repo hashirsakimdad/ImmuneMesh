@@ -97,3 +97,23 @@ Unit tests exercise the observer using structural DOM doubles, not a real browse
 ## v0.10.0 local streams
 
 106 Node tests and 82 Python mesh tests passed. Live loopback checks verified a signed Node observer receiving a publication, the operator receiving demo admission, and HTTP persistence across restart. Stream tests cover replay, command separation, scope, expiry, epoch replacement, revocation, origins and read-only behavior. Browser rendering and native dashboard reconnect remain unverified because the Playwright browser binary is unavailable.
+
+## v1.0.0-rc.1
+
+Local candidate checks: 106 Node, 85 Python mesh, and 2 Python static demo
+server tests passed. The full non-browser release-check chain passed (including
+corpus, benchmark, trust/memory, real loopback signed streams and persistence).
+Concurrent loopback fixture: 96/96 reads succeeded with eight workers while
+16 authenticated operator streams were open. The 17th stream was refused and
+slots recovered; one run measured 120.76 reads/s, median 53.325 ms and p95
+87.020 ms, peak seven HTTP handlers. Timing is host-dependent and includes
+client scheduling; no HTTP saturation or external load is claimed.
+Both native Chromium suites were attempted and failed during setup because
+Playwright's executable is missing; zero browser tests ran. Docker executable
+is unavailable here, so its new validation image and remote CI are unverified.
+The release stays a candidate until the remaining gates are checked.
+
+A second complete release check also passed. Its preserved
+[concurrent result](benchmarks/v1.0.0-rc.1-load.json) measured 110.59 reads/s
+and 95.911 ms p95, with eight peak HTTP handlers. The
+[in-process result](benchmarks/v1.0.0-rc.1-performance.json) is also preserved.

@@ -1,0 +1,30 @@
+{
+  "basis": "synthetic-in-process-memory",
+  "results": [
+    {
+      "agents": 1,
+      "signed_commands": 3,
+      "setup_commands_per_second": 349.2,
+      "snapshot_median_ms": 0.023,
+      "snapshot_p95_ms": 0.059,
+      "python_peak_bytes": 26206
+    },
+    {
+      "agents": 16,
+      "signed_commands": 48,
+      "setup_commands_per_second": 1365.5,
+      "snapshot_median_ms": 0.079,
+      "snapshot_p95_ms": 1.002,
+      "python_peak_bytes": 20028
+    },
+    {
+      "agents": 64,
+      "signed_commands": 192,
+      "setup_commands_per_second": 784.8,
+      "snapshot_median_ms": 0.367,
+      "snapshot_p95_ms": 3.734,
+      "python_peak_bytes": 65404
+    }
+  ],
+  "limitations": "Sequential, includes signing; Python allocations only; excludes HTTP, SQLite and browser."
+}

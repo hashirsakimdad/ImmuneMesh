@@ -1,0 +1,13 @@
+.git
+.codex
+.venv
+.immunemesh
+**/__pycache__
+**/*.pyc
+**/*.sqlite3*
+node_modules
+artifacts
+coverage
+*.zip
+*.bundle
+.env*

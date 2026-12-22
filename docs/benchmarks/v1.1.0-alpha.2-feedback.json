@@ -1,0 +1,224 @@
+{
+  "scope": "Scripted usefulness preferences, not human or real-world security labels.",
+  "results": [
+    {
+      "id": "stable-preference",
+      "basis": "synthetic-lab",
+      "trainingCases": 4,
+      "heldoutCases": 3,
+      "deterministic": {
+        "correctPairs": 0,
+        "comparablePairs": 6,
+        "agreement": 0
+      },
+      "feedback": {
+        "correctPairs": 6,
+        "comparablePairs": 6,
+        "agreement": 1
+      },
+      "rollingFeedback": {
+        "correctPairs": 6,
+        "comparablePairs": 6,
+        "agreement": 1,
+        "windowCases": 4,
+        "feedbackTiming": "after-each-prediction",
+        "rounds": [
+          {
+            "caseId": "C-200",
+            "orderedIds": [
+              "IM-003",
+              "IM-002",
+              "IM-H004",
+              "IM-H001"
+            ],
+            "correctPairs": 2,
+            "comparablePairs": 2,
+            "agreement": 1
+          },
+          {
+            "caseId": "C-201",
+            "orderedIds": [
+              "IM-003",
+              "IM-002",
+              "IM-H004",
+              "IM-H001"
+            ],
+            "correctPairs": 2,
+            "comparablePairs": 2,
+            "agreement": 1
+          },
+          {
+            "caseId": "C-202",
+            "orderedIds": [
+              "IM-003",
+              "IM-002",
+              "IM-H004",
+              "IM-H001"
+            ],
+            "correctPairs": 2,
+            "comparablePairs": 2,
+            "agreement": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "preference-shift",
+      "basis": "synthetic-lab",
+      "trainingCases": 4,
+      "heldoutCases": 6,
+      "deterministic": {
+        "correctPairs": 12,
+        "comparablePairs": 12,
+        "agreement": 1
+      },
+      "feedback": {
+        "correctPairs": 0,
+        "comparablePairs": 12,
+        "agreement": 0
+      },
+      "rollingFeedback": {
+        "correctPairs": 8,
+        "comparablePairs": 12,
+        "agreement": 0.6666666666666666,
+        "windowCases": 4,
+        "feedbackTiming": "after-each-prediction",
+        "rounds": [
+          {
+            "caseId": "C-400",
+            "orderedIds": [
+              "IM-003",
+              "IM-002",
+              "IM-H004",
+              "IM-H001"
+            ],
+            "correctPairs": 0,
+            "comparablePairs": 2,
+            "agreement": 0
+          },
+          {
+            "caseId": "C-401",
+            "orderedIds": [
+              "IM-003",
+              "IM-002",
+              "IM-H004",
+              "IM-H001"
+            ],
+            "correctPairs": 0,
+            "comparablePairs": 2,
+            "agreement": 0
+          },
+          {
+            "caseId": "C-402",
+            "orderedIds": [
+              "IM-002",
+              "IM-003",
+              "IM-H001",
+              "IM-H004"
+            ],
+            "correctPairs": 2,
+            "comparablePairs": 2,
+            "agreement": 1
+          },
+          {
+            "caseId": "C-403",
+            "orderedIds": [
+              "IM-002",
+              "IM-003",
+              "IM-H001",
+              "IM-H004"
+            ],
+            "correctPairs": 2,
+            "comparablePairs": 2,
+            "agreement": 1
+          },
+          {
+            "caseId": "C-404",
+            "orderedIds": [
+              "IM-002",
+              "IM-003",
+              "IM-H001",
+              "IM-H004"
+            ],
+            "correctPairs": 2,
+            "comparablePairs": 2,
+            "agreement": 1
+          },
+          {
+            "caseId": "C-405",
+            "orderedIds": [
+              "IM-002",
+              "IM-003",
+              "IM-H001",
+              "IM-H004"
+            ],
+            "correctPairs": 2,
+            "comparablePairs": 2,
+            "agreement": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "sparse-history",
+      "basis": "synthetic-lab",
+      "trainingCases": 1,
+      "heldoutCases": 3,
+      "deterministic": {
+        "correctPairs": 2,
+        "comparablePairs": 6,
+        "agreement": 0.3333333333333333
+      },
+      "feedback": {
+        "correctPairs": 2,
+        "comparablePairs": 6,
+        "agreement": 0.3333333333333333
+      },
+      "rollingFeedback": {
+        "correctPairs": 4,
+        "comparablePairs": 6,
+        "agreement": 0.6666666666666666,
+        "windowCases": 4,
+        "feedbackTiming": "after-each-prediction",
+        "rounds": [
+          {
+            "caseId": "C-600",
+            "orderedIds": [
+              "IM-002",
+              "IM-003",
+              "IM-H001",
+              "IM-H004"
+            ],
+            "correctPairs": 0,
+            "comparablePairs": 2,
+            "agreement": 0
+          },
+          {
+            "caseId": "C-601",
+            "orderedIds": [
+              "IM-002",
+              "IM-003",
+              "IM-H001",
+              "IM-H004"
+            ],
+            "correctPairs": 2,
+            "comparablePairs": 2,
+            "agreement": 1
+          },
+          {
+            "caseId": "C-602",
+            "orderedIds": [
+              "IM-003",
+              "IM-002",
+              "IM-H004",
+              "IM-H001"
+            ],
+            "correctPairs": 2,
+            "comparablePairs": 2,
+            "agreement": 1
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -130,3 +130,20 @@ loopback workload passed again. The browser-free collaboration demo ran
 successfully on synthetic inputs. Browser acceptance was attempted; Playwright
 Chromium is still missing (zero browser cases ran). Actual Ollama inference
 and Docker execution remain unverified. No external security target was tested.
+
+## Phase 5.2 alpha (v1.1.0-alpha.2)
+
+The full non-browser release-check chain passed: 127 Node tests, 85 mesh
+Python tests, and two static demo Python tests (214 total). Twelve new
+feedback tests cover strict dataset validation, size limits, smoothing,
+cold history, severity order, split overlap, stable/shift/sparse scenarios,
+post-prediction feedback isolation, undefined pair metric, mock advisory
+success/fallback, explicit authorization, audit integrity and real CLI use.
+The deterministic feedback benchmark reproduced the committed JSON byte for
+byte; stable preference 0/6 baseline vs 6/6 frozen and 6/6 rolling, preference
+shift 12/12 vs 0/12 vs 8/12, sparse history 2/6 vs 2/6 vs 4/6.
+All fixtures are scripted usefulness preferences, not actual human labels.
+Prior corpus and reasoning benchmark, trust/memory labs, signed streams,
+registry restart and 96-read concurrent workload passed again. Native browser
+and Docker acceptance remain pending; no UI behavior was changed here.
+Ollama executable was unavailable; real-model inference was not tested.

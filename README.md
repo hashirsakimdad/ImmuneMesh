@@ -1,6 +1,6 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**v1.0.0-rc.1 (research prototype candidate)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**v1.1.0-alpha.1 (Phase 5 specialist collaboration experiment)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The browser agent is intentionally deterministic and bounded. It is not an autonomous vulnerability scanner and cannot confirm that a website is secure or vulnerable.
 
@@ -236,3 +236,13 @@ promotion gates. Run `npm run release:check` for the local non-browser suite;
 The demo now serves only bundled HTML, CSS and JS from the local loopback
 address (no repository directory listing). Native Chromium, Docker and public
 release checks are separate gates; this candidate is not production-ready.
+
+## Phase 5 — specialized advisory agents (v1.1.0-alpha.1)
+
+Open **Specialist review** in the browser report, or export a fingerprinted JSON
+audit and run `npm run collaborate -- report.json`. Four source-specific
+specialists and a coordinator organize existing indicators into related owner
+review topics without raising severity, adding findings, or executing changes.
+An explicit local model may order known findings within severity groups.
+See [Phase 5 design and usage](docs/PHASE_5.md). This is a new experimental
+milestone; the earlier v1.0 release candidate's acceptance gates remain open.

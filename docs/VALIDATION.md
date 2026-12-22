@@ -117,3 +117,16 @@ A second complete release check also passed. Its preserved
 [concurrent result](benchmarks/v1.0.0-rc.1-load.json) measured 110.59 reads/s
 and 95.911 ms p95, with eight peak HTTP handlers. The
 [in-process result](benchmarks/v1.0.0-rc.1-performance.json) is also preserved.
+
+## Phase 5 alpha (v1.1.0-alpha.1)
+
+The non-browser release suite passed: 115 Node tests, 85 Python mesh tests,
+and two Python demo-server tests (202 total). Nine new collaboration tests
+cover source partition, handoffs, incomplete coverage, review dispositions,
+fingerprint/review rejection, privacy, model authorization/fallback, repeatability
+and actual CLI execution. The existing synthetic corpus, reasoning benchmark,
+trust and memory labs, local signed streams, registry restart, and concurrent
+loopback workload passed again. The browser-free collaboration demo ran
+successfully on synthetic inputs. Browser acceptance was attempted; Playwright
+Chromium is still missing (zero browser cases ran). Actual Ollama inference
+and Docker execution remain unverified. No external security target was tested.

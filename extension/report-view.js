@@ -1,3 +1,4 @@
+import { specialistReports, coordinateHandoffs } from './collaboration.js';
 import { exportJSON, exportHTML } from './audit-report.js';
 import { startReview, setReviewDecision, withReview, REVIEW_STATUSES, REVIEW_LABELS } from './review.js';
 
@@ -39,6 +40,19 @@ export function renderReport(container,report) {
     container.append(triage,list);
     if(coverage.supplementalProvenance)container.append(element('p','muted',`Supplemental source: ${coverage.supplementalProvenance}; not independently verified.`));
     if(report.integrity)container.append(element('p','audit-integrity',`Structured audit fingerprint: ${report.integrity.digest.slice(0,12)}… · consistency check only`));
+    const team=element('details','specialist-team');
+    team.append(element('summary',null,'Specialist review'));
+    const states={'not-assessed':'Not assessed','partial':'Partial coverage','empty-sample':'Empty sample','aggregate-consistent':'Aggregate-consistent','supplied-unverified':'Supplied · not independently verified'};
+    const specialists=specialistReports(report);
+    for(const member of specialists){
+      const row=element('div','specialist-row');
+      row.append(element('h3',null,member.name),element('p','muted',states[member.status]+' · '+member.findingIds.length+' indicators'),
+        element('p','muted',member.nextReview));
+      team.append(row);
+    }
+    for(const handoff of coordinateHandoffs(specialists))team.append(element('p','muted',handoff.label+' · '+handoff.sources.join(' + ')));
+    team.append(element('p','muted','Shared audit only. No independent confirmation or automated changes.'));
+    container.append(team);
     const toolbar=element('div','export-actions');
     for(const [ext,serialize,mime] of [['json',exportJSON,'application/json'],['html',exportHTML,'text/html']]){
       const btn=element('button','secondary',`Export ${ext.toUpperCase()}`);btn.type='button';

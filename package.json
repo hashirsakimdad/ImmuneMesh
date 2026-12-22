@@ -1,6 +1,6 @@
 {
   "name": "immunemesh",
-  "version": "1.0.0-rc.1",
+  "version": "1.1.0-alpha.1",
   "private": true,
   "type": "module",
   "description": "Local-first, user-triggered passive browser security agent",
@@ -22,8 +22,10 @@
     "memory:benchmark": "python -m mesh.memory_lab",
     "mesh:benchmark": "python -m mesh.performance_lab",
     "mesh:check-load": "python scripts/check-load.py",
-    "release:check": "npm test && npm run test:demo-server && npm run evaluate && npm run benchmark && npm run test:mesh && npm run mesh:simulate && npm run mesh:check-console && npm run mesh:check-load && npm run mesh:benchmark && npm run trust:benchmark && npm run memory:benchmark",
-    "test:demo-server": "python -m unittest discover -s tests -p 'test_demo_server.py' -v"
+    "release:check": "npm test && npm run test:demo-server && npm run evaluate && npm run benchmark && npm run test:mesh && npm run mesh:simulate && npm run mesh:check-console && npm run mesh:check-load && npm run mesh:benchmark && npm run trust:benchmark && npm run memory:benchmark && npm run collaborate:demo",
+    "test:demo-server": "python -m unittest discover -s tests -p 'test_demo_server.py' -v",
+    "collaborate": "node scripts/collaborate.mjs",
+    "collaborate:demo": "node scripts/collaboration-demo.mjs"
   },
   "engines": {
     "node": ">=22.4"

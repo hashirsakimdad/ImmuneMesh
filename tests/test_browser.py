@@ -117,6 +117,18 @@ class BrowserTests(unittest.TestCase):
         self.inspect("healthy")
         expect(self.page.locator(".finding")).to_have_count(0)
 
+    def test_specialist_review_panel(self):
+        self.page.locator("#include-evidence").check()
+        self.inspect("risky")
+        self.page.locator(".specialist-team summary").click()
+        expect(self.page.locator(".specialist-row")).to_have_count(4)
+        expect(self.page.locator(".specialist-team")).to_contain_text("Transport configuration review")
+        expect(self.page.locator(".specialist-team")).to_contain_text("No independent confirmation")
+        self.page.locator("#include-evidence").uncheck()
+        self.inspect("healthy")
+        self.page.locator(".specialist-team summary").click()
+        expect(self.page.locator(".specialist-team")).to_contain_text("Not assessed")
+
     def test_native_dom_scope_and_privacy(self):
         snapshot = self.page.evaluate("""async () => {
           const {observeDocument} = await import('/extension/observe.js');

@@ -19,6 +19,7 @@ jobs:
       - run: npm test
       - run: npm run evaluate
       - run: npm run benchmark
+      - run: npm run collaborate:demo
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15

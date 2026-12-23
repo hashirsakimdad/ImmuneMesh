@@ -104,6 +104,21 @@ class ConsoleBrowserTests(unittest.TestCase):
         expect(self.page.locator("#metric-publishing")).to_have_text("1")
         expect(self.page.locator("#metric-revoked")).to_have_text("1")
 
+    def test_remove_revoked_identities(self):
+        self.unlock()
+        self.seed()
+        expect(self.page.locator("#purge")).to_be_disabled()
+        self.page.locator("#agent-rows button").first.click()
+        self.page.locator("#confirm-revoke").click()
+        expect(self.page.locator("#metric-revoked")).to_have_text("1")
+        self.page.locator("#purge").click()
+        self.page.locator("#cancel-purge").click()
+        expect(self.page.locator("#metric-registered")).to_have_text("3")
+        self.page.locator("#purge").click()
+        self.page.locator("#confirm-purge").click()
+        expect(self.page.locator("#metric-registered")).to_have_text("2")
+        expect(self.page.locator("#purge")).to_be_disabled()
+
     def test_trust_evaluation_negative_controls(self):
         self.unlock()
         self.page.locator("#run-trust").click()

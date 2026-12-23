@@ -24,6 +24,7 @@ export function observeDocument(root = null, pageUrl = null, expectedUrl = null)
   }
   const counts = {
     forms: 0, passwordForms: 0, passwordGetForms: 0,
+    passwordImplicitGetForms: 0, passwordInputsOutsideForms: 0,
     passwordInsecureAction: 0, passwordCrossOriginAction: 0,
     passwordUnknownAction: 0, mixedActiveResources: 0,
     mixedPassiveResources: 0, externalScripts: 0, inlineScripts: 0,
@@ -70,10 +71,20 @@ export function observeDocument(root = null, pageUrl = null, expectedUrl = null)
       });
     }
     const networkSubmissions = submissions.filter(s => s.method !== 'dialog');
-    if (networkSubmissions.some(s => s.method === 'get')) counts.passwordGetForms++;
+    if (networkSubmissions.some(s => s.method === 'get')) {
+      counts.passwordGetForms++;
+      // GET only because nothing declares a method; page script may intercept it.
+      if (!form.getAttribute('method')?.trim() &&
+          !controls.some(el => el.hasAttribute('formmethod'))) counts.passwordImplicitGetForms++;
+    }
     if (networkSubmissions.some(s => s.url?.protocol === 'http:')) counts.passwordInsecureAction++;
     if (networkSubmissions.some(s => s.url && ['http:', 'https:'].includes(s.url.protocol) && s.url.origin !== url.origin)) counts.passwordCrossOriginAction++;
     if (networkSubmissions.some(s => !s.url || !['http:', 'https:'].includes(s.url.protocol))) counts.passwordUnknownAction++;
+  }
+  // Without an owning form, no submission path is visible in the DOM. The form
+  // property also resolves the form="id" attribute.
+  for (const el of take('input[type="password" i]')) {
+    if (!el.form) counts.passwordInputsOutsideForms++;
   }
   const active = take('script[src], iframe[src], link[rel~="stylesheet"][href], object[data], embed[src]');
   const passive = take('img[src], audio[src], video[src], source[src]');

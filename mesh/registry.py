@@ -99,6 +99,20 @@ class Registry:
             self.connection.rollback()
             raise
 
+    def delete_batch(self, names):
+        """Atomically remove revoked identities; any other row aborts the batch."""
+        self.connection.execute("BEGIN IMMEDIATE")
+        try:
+            for name in names:
+                cursor = self.connection.execute(
+                    "DELETE FROM agents WHERE agent_id=? AND revoked=1", (name,))
+                if cursor.rowcount != 1:
+                    raise RuntimeError("Missing revoked identity")
+            self.connection.commit()
+        except BaseException:
+            self.connection.rollback()
+            raise
+
     def close(self):
         if self.connection is not None:
             self.connection.close()

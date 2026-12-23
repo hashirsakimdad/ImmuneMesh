@@ -107,3 +107,31 @@ test('redacted report exports contain no input header tokens, URLs or cookies an
   const fake={...audit,findings:[{...audit.findings[0],title:'<script>alert(1)</script>'}]};
   assert.doesNotMatch(exportHTML(fake),/<script>/);
 });
+const healthy={'strict-transport-security':'max-age=86400','x-content-type-options':'nosniff','x-frame-options':'DENY'};
+const csp=(policy,extra={})=>ids(header({...healthy,'content-security-policy':policy,...extra}));
+test('CSP without a script or default directive is incomplete',()=>{
+  for(const policy of ['upgrade-insecure-requests',"frame-ancestors 'none'","script-src-elem 'self'"]) assert.deepEqual(csp(policy),['IM-H001'],policy);
+  assert.deepEqual(csp("default-src 'self'"),[]);
+});
+test('CSP keywords are case-insensitive and element/attribute directives are considered',()=>{
+  assert.deepEqual(csp("script-src 'self' 'UNSAFE-INLINE' 'Unsafe-Eval'"),['IM-H007','IM-H008']);
+  assert.deepEqual(csp("default-src 'self'; script-src-elem * 'unsafe-inline'"),['IM-H007','IM-H009']);
+  assert.deepEqual(csp("default-src 'self'; script-src-attr 'unsafe-inline'"),['IM-H007']);
+  assert.deepEqual(csp("script-src 'unsafe-inline'; script-src-elem 'self'; script-src-attr 'none'"),[]);
+});
+test('strict-dynamic policy with legacy fallbacks is not flagged',()=>{
+  assert.deepEqual(csp("script-src 'nonce-abc123==' 'strict-dynamic' https: 'unsafe-inline'; object-src 'none'; base-uri 'none'"),[]);
+  assert.deepEqual(csp("script-src 'nonce-abc' https:"),['IM-H009']);
+});
+test('broad source expressions include schemes and wildcard hosts, not subdomain wildcards',()=>{
+  for(const source of ['*','HTTPS:','http://*','https://*:443','*.com']) {
+    assert.deepEqual(csp('script-src '+source),['IM-H009'],source);
+    assert.deepEqual(csp("script-src 'self'; frame-ancestors "+source),['IM-H004'],source);
+  }
+  for(const source of ['https://cdn.example.test','*.example.test','https://*.example.test/js/']) assert.deepEqual(csp('script-src '+source),[],source);
+});
+test('HSTS accepts a quoted max-age and still rejects zero or malformed values',()=>{
+  const hsts=v=>csp("default-src 'self'",{'strict-transport-security':v});
+  assert.deepEqual(hsts('max-age="31536000"; includeSubDomains'),[]);
+  for(const bad of ['max-age="0"','max-age=0','max-age="1','max-age=','max-age=1; max-age=2']) assert.deepEqual(hsts(bad),['IM-H002'],bad);
+});

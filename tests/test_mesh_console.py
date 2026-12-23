@@ -1,4 +1,6 @@
 """Persistent registry and authenticated operator console integration."""
+import os
+import socket
 import sqlite3
 import tempfile
 import unittest
@@ -6,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-from mesh.server import Agent, make_app, MAX_AGENTS
+from mesh.server import Agent, bind_loopback, make_app, MAX_AGENTS
 from mesh.protocol import agent_id
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from test_mesh import Signer, TOKEN, ADMIN
@@ -205,6 +207,60 @@ class ConsoleTests(unittest.TestCase):
             self.new()
         self.demo(429)
         self.assertEqual(self.snapshot()["registeredAgents"],MAX_AGENTS-2)
+
+    def purge(self, status=200, payload=None, headers=AUTH):
+        r = self.client.post("/console/api/purge-revoked", headers=headers,
+                             json={"userAuthorized":True} if payload is None else payload)
+        self.assertEqual(r.status_code, status, r.text)
+        return r.json()
+
+    def test_purge_reclaims_only_revoked_slots(self):
+        peers = [self.new() for _ in range(MAX_AGENTS)]
+        self.demo(429)
+        for peer in peers[:3]:
+            self.app.state.mesh.revoke(peer.name)
+        self.demo(429)
+        self.assertEqual(self.purge()["registeredAgents"], MAX_AGENTS-3)
+        self.assertEqual(self.demo()["registeredAgents"], MAX_AGENTS)
+        # A purged key stays barred while its old commands could still be valid.
+        self.app.state.mesh.revoke(peers[3].name)
+        self.purge()
+        self.sign(peers[0], "register", {"publicKey":peers[0].pub}, 409)
+        self.restart()
+        s = self.snapshot()
+        self.assertEqual((s["registeredAgents"], s["revokedAgents"]), (MAX_AGENTS-1, 0))
+
+    def test_purge_requires_admin_and_exact_authorization(self):
+        peer = self.new()
+        self.app.state.mesh.revoke(peer.name)
+        self.purge(403, headers=ORIGIN)
+        for payload in ({}, {"userAuthorized":False}, {"userAuthorized":True,"x":1}):
+            self.purge(400, payload)
+        self.assertEqual(self.snapshot()["registeredAgents"], 1)
+
+    def test_purge_write_failure_leaves_state(self):
+        peer = self.new()
+        self.app.state.mesh.revoke(peer.name)
+        with patch.object(self.app.state.mesh.registry, "delete_batch", side_effect=sqlite3.OperationalError):
+            self.purge(503)
+        self.assertEqual(self.snapshot()["revokedAgents"], 1)
+        live = self.new()
+        with self.assertRaises(RuntimeError):
+            self.app.state.mesh.registry.delete_batch([peer.name, live.name])
+        self.restart()
+        self.assertEqual(self.snapshot()["registeredAgents"], 2)
+
+    @unittest.skipUnless(os.name == "posix", "SO_REUSEADDR is only set on POSIX")
+    def test_port_can_be_rebound_after_open_connection(self):
+        with socket.socket() as first:
+            bind_loopback(first, 0)
+            first.listen()
+            port = first.getsockname()[1]
+            client = socket.create_connection(("127.0.0.1", port))
+            first.accept()[0].close()  # Server closes first, leaving TIME_WAIT.
+            client.close()
+        with socket.socket() as second:
+            bind_loopback(second, port)
 
 
 if __name__ == "__main__":

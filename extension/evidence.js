@@ -16,7 +16,7 @@ const fields = (obj, allowed, required = []) => {
 const bool = x => typeof x === 'boolean';
 const rule=(id,severity,title,recommendation,category)=>Object.freeze({id,severity,title,recommendation,category});
 export const EVIDENCE_RULES = Object.freeze([
-  rule('IM-H001','medium','No enforced CSP in supplied headers','Review the application and introduce an enforced Content Security Policy suitable for it.','headers'),
+  rule('IM-H001','medium','No complete enforced CSP script policy in supplied headers','Review the application and introduce an enforced Content Security Policy, including script-src or default-src, suitable for it.','headers'),
   rule('IM-H002','low','No positive HSTS max-age in supplied HTTPS headers','Review HTTPS readiness and enable an appropriate HSTS policy for eligible domain names.','headers'),
   rule('IM-H003','low','No nosniff header in supplied headers','Review MIME types and set X-Content-Type-Options to nosniff where appropriate.','headers'),
   rule('IM-H004','medium','No restrictive framing policy identified','Specify an appropriate frame-ancestors policy or compatible X-Frame-Options after reviewing embedding requirements.','headers'),
@@ -66,6 +66,14 @@ function parseTLS(raw) {
   if (!TLS_PROTOCOLS.includes(raw.protocol) || (raw.certificateValid !== null && !bool(raw.certificateValid))) throw new TypeError('Invalid TLS metadata.');
   return {protocol:raw.protocol,certificateValid:raw.certificateValid};
 }
+// Keywords, schemes and hosts in CSP source lists are ASCII case-insensitive.
+const hasToken = (list,token) => list.some(v=>v.toLowerCase()===token);
+const hasNonceOrHash = list => list.some(v=>/^'(?:nonce-|sha(?:256|384|512)-)[a-z0-9+/_-]+={0,2}'$/i.test(v));
+// Browsers ignore unsafe-inline when the same list has a nonce, hash or strict-dynamic.
+const allowsInline = list => hasToken(list,"'unsafe-inline'") && !hasNonceOrHash(list) && !hasToken(list,"'strict-dynamic'");
+// Any host, a whole scheme, or a wildcard directly below a top-level domain.
+const isBroadSource = v => /^(?:https?:|data:|(?:[a-z][a-z0-9+.-]*:\/\/)?\*(?:\.[a-z0-9-]+)?(?::(?:\d+|\*))?(?:\/.*)?)$/i.test(v);
+
 function parseCSP(text) {
   const directives = Object.create(null);
   let complex = text.includes(',');
@@ -105,8 +113,9 @@ export function assessSupplementalEvidence(raw, { userAuthorized, scheme, proven
       const hsts = headers['strict-transport-security'] ?? [];
       const parts = hsts.length === 1 ? hsts[0].split(';').map(x=>x.trim()) : [];
       const ages = parts.filter(x=>/^max-age\s*=/i.test(x));
-      if (ages.length !== 1 || !/^max-age\s*=\s*[0-9]+$/i.test(ages[0]) ||
-          !/[1-9]/.test(ages[0].split('=')[1])) add('IM-H002','A single positive HSTS max-age could not be identified in the supplied HTTPS header set.');
+      // RFC 6797 allows the value as a token or as a quoted string.
+      const age = ages.length === 1 ? /^max-age\s*=\s*(?:"([0-9]+)"|([0-9]+))$/i.exec(ages[0]) : null;
+      if (!age || !/[1-9]/.test(age[1] ?? age[2])) add('IM-H002','A single positive HSTS max-age could not be identified in the supplied HTTPS header set.');
     }
     if (!headers['x-content-type-options']?.some(v=>v.toLowerCase()==='nosniff')) add('IM-H003','The supplied set does not contain a nosniff value.');
     const xfo = headers['x-frame-options'] ?? [];
@@ -118,14 +127,17 @@ export function assessSupplementalEvidence(raw, { userAuthorized, scheme, proven
       if (complex) add('IM-H006','The supplied CSP appears empty, duplicate, or complex. Effective restrictions were not inferred.');
       else {
         const frame = d['frame-ancestors'];
-        if (frame ? frame.length===0 || frame.includes('*') : !validXfo) add('IM-H004','No restrictive framing directive or compatible X-Frame-Options was identified in this supplied set.');
+        if (frame ? frame.length===0 || frame.some(isBroadSource) : !validXfo) add('IM-H004','No restrictive framing directive or compatible X-Frame-Options was identified in this supplied set.');
+        // Elements and inline handlers have their own directives, which fall back
+        // to script-src and then default-src. Eval only uses script-src/default-src.
         const script = d['script-src'] ?? d['default-src'];
-        if (script) {
-          const nonceOrHash = script.some(v=>/^'(?:nonce-|sha256-|sha384-|sha512-)/i.test(v));
-          if (script.includes("'unsafe-inline'") && !nonceOrHash) add('IM-H007','A supplied script/default source list includes the unsafe-inline token without an evident nonce or hash.');
-          if (script.includes("'unsafe-eval'")) add('IM-H008','A supplied script/default source list includes the unsafe-eval token.');
-          if (script.some(v=>['*','http:','https:','data:'].includes(v.toLowerCase()))) add('IM-H009','A supplied script/default source list includes a broad source expression.');
-        }
+        const elements = d['script-src-elem'] ?? script;
+        const handlers = d['script-src-attr'] ?? script;
+        if (!script) add('IM-H001','The supplied enforced CSP has no script-src or default-src directive, so it does not fully restrict scripts.');
+        if ([elements,handlers].some(list=>list && allowsInline(list))) add('IM-H007','A supplied script/default source list includes the unsafe-inline token without an evident nonce or hash.');
+        if (script && hasToken(script,"'unsafe-eval'")) add('IM-H008','A supplied script/default source list includes the unsafe-eval token.');
+        // strict-dynamic makes browsers ignore host and scheme expressions.
+        if (elements && !hasToken(elements,"'strict-dynamic'") && elements.some(isBroadSource)) add('IM-H009','A supplied script/default source list includes a broad source expression.');
       }
     } else if (!validXfo) add('IM-H004','Neither an enforced CSP nor a recognized X-Frame-Options value was supplied.');
     // Referrer-Policy supports comma-separated fallback values. Only flag when

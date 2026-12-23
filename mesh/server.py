@@ -48,6 +48,9 @@ class Mesh:
         self.clock = clock
         self.mesh_id = secrets.token_hex(16)
         self.lock = threading.RLock()
+        # Purged identities stay barred until restart, when a new mesh ID
+        # invalidates every command they signed.
+        self.purged = set()
         self.registry = Registry(database, MAX_AGENTS) if database is not None else None
         self.agents = {name: Agent(*row) for name, row in self.registry.rows.items()} if self.registry else {}
 
@@ -86,7 +89,7 @@ class Mesh:
             if kind == "register":
                 key = decode(p["publicKey"], 32)
                 verify(c, key)
-                check(a is None, "identity_already_registered", 409)
+                check(a is None and name not in self.purged, "identity_already_registered", 409)
                 check(len(self.agents) < MAX_AGENTS, "registry_full", 429)
                 self._save(name, Agent(key, seq), new=True)
                 return {"status": "registered", "agentId": name}
@@ -122,6 +125,20 @@ class Mesh:
             self._save(name, replace(a, revoked=True, publish=False, read=False, until=0,
                                      indicators=(), publication_until=0))
             return {"status": "revoked"}
+
+    def purge_revoked(self):
+        """Administrator-triggered removal of revoked identities to free slots."""
+        with self.lock:
+            names = [name for name, a in self.agents.items() if a.revoked]
+            if self.registry:
+                try:
+                    self.registry.delete_batch(names)
+                except (sqlite3.Error, RuntimeError):
+                    raise ProtocolError("registry_write_failed", 503) from None
+            for name in names:
+                del self.agents[name]
+            self.purged.update(names)
+            return self.snapshot()
 
     def snapshot(self):
         """Administrator-only view; no raw keys or per-agent indicator content."""
@@ -330,6 +347,14 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
               "explicit_synthetic_authorization_required", 400)
         return mesh.seed_demo()
 
+    @app.post("/console/api/purge-revoked")
+    async def console_purge(request: Request):
+        admin(request)
+        data = await body(request)
+        check(type(data) is dict and set(data) == {"userAuthorized"} and data["userAuthorized"] is True,
+              "explicit_purge_authorization_required", 400)
+        return mesh.purge_revoked()
+
     @app.delete("/console/api/agents/{agent_id}")
     def console_revoke(agent_id: str, request: Request):
         admin(request)
@@ -339,6 +364,14 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
     return app
 
 
+def bind_loopback(sock, port):
+    # Allow an immediate restart while old connections sit in TIME_WAIT. On
+    # Windows the same option would let another process take over the port.
+    if os.name == "posix":
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.bind(("127.0.0.1", port))
+
+
 def main():
     import uvicorn
     # The test simulator omits a database so each run remains disposable.
@@ -346,7 +379,7 @@ def main():
     app = make_app(os.environ.get("IMMUNEMESH_ADMIN_TOKEN"), database=database)
     port = int(os.environ.get("IMMUNEMESH_PORT", "8767"))
     with socket.socket() as sock:
-        sock.bind(("127.0.0.1", port))
+        bind_loopback(sock, port)
         sock.listen()
         print(f"MESH_PORT={sock.getsockname()[1]}", flush=True)
         print(f"Console: http://127.0.0.1:{sock.getsockname()[1]}/console/", flush=True)

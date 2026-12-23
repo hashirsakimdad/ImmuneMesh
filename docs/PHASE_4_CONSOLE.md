@@ -44,7 +44,7 @@ The registry is schema-versioned. It durably records each identity's own public 
 
 A process restart creates a fresh mesh instance ID, so signed commands from the previous instance cannot be replayed. Registered identities, revocation tombstones, sequence numbers and consent grants survive within their original signed lifetimes and are never extended by restart. Publication batches are intentionally not persisted. Thus the registry can display consented identities without any active publisher after restart. The sample clients use ephemeral keys and cannot recover those keys or rebind after process exit; no durable client key management exists yet. Persisted consent metadata is not proof of a real person's consent.
 
-The 64-slot registry includes revoked and expired identities. Demo admission requires three free slots. To start a new lab at capacity, stop the service and choose a new database path; retain the old file if needed. Never treat a fresh database as a continuation of an old trust domain; its tombstones are not inherited. There is no production key replacement or tombstone garbage collection yet.
+The 64-slot registry includes revoked and expired identities. Demo admission requires three free slots. At capacity, revoke identities that are no longer needed and use **Remove revoked** to delete them and free their slots. A removed key cannot register again until the service restarts; after a restart, only an operator with the admin token could register it again. Alternatively, stop the service and choose a new database path; retain the old file if needed. Never treat a fresh database as a continuation of an old trust domain; its tombstones are not inherited. There is no production key replacement or automatic tombstone cleanup yet.
 
 ## Operator endpoints
 
@@ -55,6 +55,7 @@ These routes are separate from the signed peer endpoints and accept only the exp
 | /console/ | GET | Static operator UI, no embedded admin token |
 | /console/api/snapshot | GET | Admin-only identity state and aggregate |
 | /console/api/demo | POST | Admin-only, exact JSON `{"userAuthorized":true}` to seed synthetic identities |
+| /console/api/purge-revoked | POST | Admin-only, exact JSON `{"userAuthorized":true}` to delete all revoked identities |
 | /console/api/agents/{agentId} | DELETE | Admin-only revocation, returns refreshed snapshot |
 
 The operator snapshot includes pseudonymous agent IDs, never raw keys or per-peer indicator lists. Signed-peer summary remains consent-gated independently. Admin can revoke but cannot grant live user consent on behalf of existing external keys; the demo only creates disposable synthetic identities.

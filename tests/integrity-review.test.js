@@ -90,3 +90,7 @@ test('CLI reports fingerprint status, retains human decisions and rejects altere
     assert.equal(bad.stdout,'');
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+test('fingerprints from audits exported before the optional counts still verify',async()=>{
+  const audit=buildAudit(assess(makeSnapshot({counts:{forms:1,passwordForms:1,passwordGetForms:1}})));
+  assert.equal((await createAuditIntegrity(audit)).digest,'e45f5544e5db4bd427f2f3c2cf32f6f3b24b19971fed00eadf5db78e466acdf3');
+});

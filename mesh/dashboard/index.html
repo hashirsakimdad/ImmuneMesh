@@ -66,7 +66,7 @@
         <button id="seed" type="button" disabled>Create demo agents</button>
       </section>
       <section id="registry" class="panel">
-        <div class="panel-heading"><div><h2>Agent registry</h2><p>Public-key-derived identities and current consent state.</p></div><span id="storage-label" class="subtle-pill">Storage —</span></div>
+        <div class="panel-heading"><div><h2>Agent registry</h2><p>Public-key-derived identities and current consent state.</p></div><div><span id="storage-label" class="subtle-pill">Storage —</span> <button id="purge" type="button" class="secondary" disabled>Remove revoked</button></div></div>
         <div class="table-scroll"><table><thead><tr><th scope="col">Identity</th><th scope="col">Status</th><th scope="col">Consent</th><th scope="col">Consent expiry</th><th scope="col">Publication</th><th scope="col">Sequence</th><th scope="col">Action</th></tr></thead><tbody id="agent-rows"></tbody></table></div>
         <p class="empty" id="agents-empty">No identities registered. Create demo agents to explore the network.</p>
       </section>
@@ -129,11 +129,18 @@
     </div>
     <footer>ImmuneMesh · Experimental local mesh · No external data exchange</footer>
   </main>
+  <dialog id="purge-dialog" aria-labelledby="purge-title">
+    <div>
+      <h2 id="purge-title">Remove revoked identities?</h2>
+      <p>This permanently deletes every revoked identity from the registry and frees its slot. After a server restart, an operator could register the same key again.</p>
+      <div class="dialog-actions"><button id="cancel-purge" type="button" class="secondary">Cancel</button><button id="confirm-purge" type="button" class="danger">Remove identities</button></div>
+    </div>
+  </dialog>
   <dialog id="revoke-dialog" aria-labelledby="revoke-title">
     <div>
       <h2 id="revoke-title">Revoke identity?</h2>
       <p id="revoke-description"></p>
-      <p>The identity loses consent and its active contribution immediately. This registry slot cannot be reused.</p>
+      <p>The identity loses consent and its active contribution immediately. Its registry slot stays in use until you remove revoked identities.</p>
       <div class="dialog-actions"><button id="cancel-revoke" type="button" class="secondary">Cancel</button><button id="confirm-revoke" type="button" class="danger">Revoke identity</button></div>
     </div>
   </dialog>

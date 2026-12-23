@@ -12,8 +12,9 @@ function el(tag, attrs = {}) {
     get value() { throw Error('Should not get value'); },
     get textContent() { throw Error('Should not read text'); } };
 }
-function root({ forms = [], scripts = [], active = [], passive = [], iframes = [], base = null } = {}) {
-  const map = { form: forms, script: scripts, [activeSelector]: active, [passiveSelector]: passive, iframe: iframes };
+function root({ forms = [], scripts = [], active = [], passive = [], iframes = [], passwords = [], base = null } = {}) {
+  const map = { form: forms, script: scripts, [activeSelector]: active, [passiveSelector]: passive, iframe: iframes,
+    'input[type="password" i]': passwords };
   return { querySelector: selector => selector === 'base[href]' ? base : null,
     querySelectorAll: selector => map[selector] ?? [] };
 }
@@ -65,4 +66,18 @@ test('large observations are capped and explicitly identified', () => {
   assert.equal(s.counts.forms,1500);
   assert.equal(s.truncated,true);
   assert.ok(assess(s).findings.some(f=>f.id==='IM-010'));
+});
+test('password fields without an owning form are reported as an undetermined path', () => {
+  const owned = Object.assign(el('input',{type:'password'}), { form: {} });
+  const s = observeDocument(root({passwords:[password,owned]}),'https://example.test/');
+  assert.equal(s.counts.passwordInputsOutsideForms,1);
+  const [finding] = assess(s).findings;
+  assert.equal(finding.id,'IM-008');
+  assert.match(finding.evidence,/^1 password field\(s\) are outside any form/);
+});
+test('evidence separates an undeclared method from an explicit GET', () => {
+  const evidence = attrs => assess(observeDocument(root({forms:[form(attrs,[password])]}),'https://example.test/'))
+    .findings.find(f=>f.id==='IM-003').evidence;
+  assert.match(evidence({}),/declare no method/);
+  assert.doesNotMatch(evidence({method:'get'}),/declare no method/);
 });

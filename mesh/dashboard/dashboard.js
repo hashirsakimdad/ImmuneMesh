@@ -52,6 +52,7 @@ function controls() {
   $('refresh').disabled = busy;
   $('run-trust').disabled = busy || !online;
   $('run-memory').disabled = busy || !online;
+  $('purge').disabled = busy || !online || !snapshot || !snapshot.revokedAgents;
   $('seed').disabled = busy || !online || !$('authorize-demo').checked || !snapshot || snapshot.registeredAgents > snapshot.maxAgents - 3;
   for (const btn of $('agent-rows').querySelectorAll('button')) btn.disabled = busy || !online;
 }
@@ -276,6 +277,7 @@ function lock(message='Console locked.', error=false) {
   for (const id of ['metric-registered','metric-publishing','metric-consented','metric-revoked','mesh-id','updated','metric-capacity','storage-label']) $(id).textContent = '—';
   $('authorize-demo').checked = false;
   if ($('revoke-dialog').open) $('revoke-dialog').close('cancel');
+  if ($('purge-dialog').open) $('purge-dialog').close('cancel');
   $('unlock').hidden = false;
   $('lock-btn').hidden = true;
   $('sidebar-status').textContent = 'Locked';
@@ -390,8 +392,20 @@ $('revoke-dialog').addEventListener('close', async () => {
     await operate('/console/api/agents/' + encodeURIComponent(id), 'DELETE', undefined, 'Identity revoked.');
   }
 });
+$('purge').addEventListener('click', () => {
+  if (busy || !online || !snapshot?.revokedAgents) return;
+  $('purge-dialog').returnValue = '';
+  $('purge-dialog').showModal();
+});
+$('cancel-purge').addEventListener('click', () => $('purge-dialog').close('cancel'));
+$('confirm-purge').addEventListener('click', () => $('purge-dialog').close('confirm'));
+$('purge-dialog').addEventListener('close', async () => {
+  if ($('purge-dialog').returnValue === 'confirm' && token && !busy && online) {
+    await operate('/console/api/purge-revoked', 'POST', {userAuthorized:true}, 'Revoked identities removed.');
+  }
+});
 setInterval(() => {
-  if (!token || !snapshot || busy || $('revoke-dialog').open) return;
+  if (!token || !snapshot || busy || $('revoke-dialog').open || $('purge-dialog').open) return;
   if (stream && Date.now() - lastFrame > 15000) stopStream();
   if (!stream || !online) operate('/console/api/snapshot');
 }, 5000);

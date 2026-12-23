@@ -19,6 +19,7 @@
 - No response header, certificate, CSP enforcement, cookie flag, service-worker, network, server-side or dependency scanning; no cross-frame access or shadow DOM traversal.
 - Observation is a snapshot, not continuous monitoring. Some browser/extension pages cannot be inspected, and pages can change during inspection. URL comparison reduces but does not eliminate race conditions.
 - Top-level selector result groups and form control processing are capped at 1500 items. Browser DOM selector evaluation itself may still be expensive on very large pages. Missing findings are possible after truncation.
+- Password fields outside any form are reported as an undetermined submission path (IM-008), because page script decides how they are sent. Fields inside shadow roots or frames are not observed. A form that declares no method is still reported as GET, since a submission before page script loads would put the password in the URL; the evidence text says so.
 - The form control collection may omit image-submit controls; custom JavaScript, dynamically generated submission paths and form-associated custom elements are not interpreted.
 - The initial prototype signing key is disposable; no production trust-root rotation, revocation or rollback protection. See PHASE_2.md.
 - Severity is a static triage heuristic, not a CVSS rating. A report with zero findings is not a guarantee of security.

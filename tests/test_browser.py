@@ -58,7 +58,7 @@ class BrowserTests(unittest.TestCase):
         self.inspect("risky")
         expect(self.page.locator(".finding")).to_have_count(6)
         expect(self.page.locator(".metric.high strong")).to_have_text("2")
-        expect(self.page.get_by_text("Password form can use GET")).to_be_visible()
+        expect(self.page.get_by_role("heading", name="Password form can use GET")).to_be_visible()
 
     def test_healthy_fixture_and_report_reset(self):
         self.inspect("risky")
@@ -126,13 +126,26 @@ class BrowserTests(unittest.TestCase):
         self.page.locator("#include-evidence").check()
         self.inspect("risky")
         self.page.locator(".specialist-team summary").click()
-        expect(self.page.locator(".specialist-row")).to_have_count(4)
+        expect(self.page.locator(".specialist-team .specialist-row")).to_have_count(4)
         expect(self.page.locator(".specialist-team")).to_contain_text("Transport configuration review")
         expect(self.page.locator(".specialist-team")).to_contain_text("No independent confirmation")
         self.page.locator("#include-evidence").uncheck()
         self.inspect("healthy")
         self.page.locator(".specialist-team summary").click()
         expect(self.page.locator(".specialist-team")).to_contain_text("Not assessed")
+
+    def test_password_field_outside_form(self):
+        self.page.evaluate("""async () => {
+            const {observeDocument} = await import('/extension/observe.js');
+            const doc = html => new DOMParser().parseFromString(html, 'text/html');
+            const outside = html => observeDocument(doc(html), 'https://example.test/').counts.passwordInputsOutsideForms;
+            window.outside = [
+                outside('<input type="PASSWORD"><button>Sign in</button>'),
+                outside('<form id="f" method="post"></form><input type="password" form="f">'),
+                outside('<form method="post"><input type="password"></form>'),
+            ];
+        }""")
+        self.assertEqual(self.page.evaluate("window.outside"), [1, 0, 0])
 
     def test_knowledge_and_session_feedback_preview(self):
         self.inspect("risky")

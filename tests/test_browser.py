@@ -1,21 +1,22 @@
 """Real-browser integration tests; require Playwright Chromium installed locally."""
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from functools import partial
 from threading import Thread
 import unittest
+import tempfile
+from mesh.demo_server import DemoServer
+from mesh.feedback_store import FeedbackStore
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 
-class QuietHandler(SimpleHTTPRequestHandler):
-    def log_message(self, *_):
-        pass
-
 class BrowserTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(ROOT)))
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.feedback_token = "a" * 64
+        cls.store = FeedbackStore(Path(tmp.name) / "feedback.sqlite3")
+        cls.server = DemoServer(("127.0.0.1", 0), cls.store, cls.feedback_token)
         cls.thread = Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
         cls.addClassCleanup(cls.server.server_close)
@@ -29,8 +30,12 @@ class BrowserTests(unittest.TestCase):
     def setUp(self):
         self.context = self.browser.new_context()
         self.addCleanup(self.context.close)
+        self.store.clear(authorized=True)
         self.external_requests = []
+        self.feedback_requests = []
         def route(request_route):
+            if request_route.request.url.endswith("/demo/api/feedback"):
+                self.feedback_requests.append(request_route.request.method)
             if request_route.request.url.startswith(self.origin + "/"):
                 request_route.continue_()
             else:
@@ -133,7 +138,7 @@ class BrowserTests(unittest.TestCase):
         self.inspect("risky")
         self.page.locator(".knowledge-panel:not(.feedback-panel) summary").click()
         expect(self.page.locator(".knowledge-panel:not(.feedback-panel)")).to_contain_text("KB-01")
-        self.page.locator(".feedback-panel summary").click()
+        self.page.locator(".feedback-panel > summary").click()
         self.page.get_by_role("button", name="Load synthetic history").click()
         expect(self.page.locator(".feedback-panel [role=status]")).to_contain_text("4 cases")
         expect(self.page.locator(".feedback-queue li")).to_have_count(6)
@@ -141,8 +146,44 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator(".feedback-panel [role=status]")).to_have_text("History cleared.")
         expect(self.page.locator(".feedback-queue li")).to_have_count(0)
         self.inspect("healthy")
-        self.page.locator(".feedback-panel summary").click()
+        self.page.locator(".feedback-panel > summary").click()
         expect(self.page.locator(".feedback-panel [role=status]")).to_have_text("No history loaded.")
+
+    def test_persistent_feedback_explicit_save_restore_delete(self):
+        self.inspect("risky")
+        original_score = self.page.locator(".triage strong").inner_text()
+        self.page.locator(".feedback-panel summary").first.click()
+        self.page.get_by_role("button", name="Load synthetic history").click()
+        expect(self.page.locator(".feedback-queue li")).to_have_count(6)
+        self.assertEqual(self.feedback_requests, [])
+        self.page.locator(".persistent-memory summary").click()
+        self.page.locator("#feedback-token").fill(self.feedback_token)
+        self.page.get_by_role("button", name="Save / replace stored history").click()
+        expect(self.page.locator(".feedback-panel [role=status]")).to_contain_text("check authorization")
+        self.assertEqual(self.feedback_requests, [])
+        self.page.locator("#feedback-consent").check()
+        self.page.get_by_role("button", name="Save / replace stored history").click()
+        expect(self.page.locator(".feedback-panel [role=status]")).to_contain_text("Saved until")
+        expect(self.page.locator("#feedback-consent")).not_to_be_checked()
+        self.assertEqual(self.feedback_requests, ["POST"])
+        self.page.reload()
+        self.inspect("risky")
+        self.page.locator(".feedback-panel summary").first.click()
+        expect(self.page.locator(".feedback-panel [role=status]")).to_have_text("No history loaded.")
+        self.page.locator(".persistent-memory summary").click()
+        expect(self.page.locator("#feedback-token")).to_have_value("")
+        self.page.locator("#feedback-token").fill(self.feedback_token)
+        self.page.locator("#feedback-consent").check()
+        self.page.get_by_role("button", name="Load saved history").click()
+        expect(self.page.locator(".feedback-panel [role=status]")).to_contain_text("4 cases")
+        expect(self.page.locator(".feedback-queue li").first).to_contain_text("IM-003")
+        self.assertEqual(self.page.locator(".triage strong").inner_text(), original_score)
+        self.page.locator("#feedback-consent").check()
+        self.page.get_by_role("button", name="Delete saved history").click()
+        expect(self.page.locator(".feedback-panel [role=status]")).to_have_text("Saved and session history deleted.")
+        expect(self.page.locator(".feedback-queue li")).to_have_count(0)
+        self.assertEqual(self.feedback_requests, ["POST", "GET", "DELETE"])
+        self.assertIsNone(self.store.load(authorized=True)["dataset"])
 
     def test_native_dom_scope_and_privacy(self):
         snapshot = self.page.evaluate("""async () => {

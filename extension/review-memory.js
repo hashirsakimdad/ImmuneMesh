@@ -1,7 +1,8 @@
 import {validateFeedback,rankWithFeedback} from './feedback.js';
 
 // Session-only label memory. No localStorage, network, site IDs, or implicit
-// training. Imported batches are validated atomically; never silently merged
+// training. An authorized caller may snapshot or replace the dataset.
+// Imported batches are validated atomically; never silently merged
 // across declared bases or duplicate case IDs.
 export function createReviewMemory(){
   let current=null;
@@ -11,6 +12,15 @@ export function createReviewMemory(){
       const incoming=validateFeedback(raw);
       if(current&&current.basis!==incoming.basis)throw new TypeError('Clear history before changing label basis.');
       current=validateFeedback({schemaVersion:1,basis:incoming.basis,cases:[...(current?.cases??[]),...incoming.cases]});
+      return this.summary();
+    },
+    snapshot({authorized=false}={}){
+      if(authorized!==true||!current)throw new Error("Load and authorize local feedback first.");
+      return current;
+    },
+    replace(raw,{authorized=false}={}){
+      if(authorized!==true)throw new Error("Explicit local label authorization required.");
+      current=validateFeedback(raw);
       return this.summary();
     },
     summary(){return Object.freeze({basis:current?.basis??null,cases:current?.cases.length??0});},

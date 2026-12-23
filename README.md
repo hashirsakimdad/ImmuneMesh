@@ -283,3 +283,15 @@ http://127.0.0.1:8765/workspace/ for a shared launch page with links to the audi
 and mesh consoles. The two origins remain isolated; no credentials, audit data,
 or session state are transferred. This is navigation integration, not a merged
 application or live model integration. Default ports are required for these links.
+
+## Phase 6.2 — Persistent intelligence memory (v1.2.0-alpha.2)
+
+Start the demo, run a synthetic inspection and expand **Feedback-guided review
+preview → Persistent feedback memory**. Using the separate feedback token
+printed by the demo service, explicitly authorize a save, restore or deletion.
+Choose 1, 7 or 30 days' retention. Saved labels survive restarts in a private
+local SQLite database and can guide the existing within-severity advisory
+ranking. No automatic learning, severity changes, page data, cross-origin
+exchange or modification to the original audit or exports. The single saved
+snapshot is replaced only on explicit save. See [Phase 6.2](docs/PHASE_6_2.md)
+for configuration, API security boundaries, privacy and verification.

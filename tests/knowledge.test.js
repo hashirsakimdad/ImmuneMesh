@@ -78,3 +78,22 @@ test('actual CLI returns grounded references and rejects tampered fingerprint',a
  writeFileSync(f,JSON.stringify({...a,integrity:{digest:'PRIVATE_TOKEN'}}));r=run();assert.equal(r.status,1);assert.doesNotMatch(r.stderr+r.stdout,/PRIVATE_TOKEN/);
  }finally{rmSync(temp,{recursive:true,force:true});}
 });
+
+test('authorized snapshot and replacement support persistence without implicit ranking or mutation',async()=>{
+ const m=createReviewMemory(),a=await makeAudit(),before=JSON.stringify(a);
+ m.importLabels(SYNTHETIC_HISTORY,{authorized:true});
+ assert.throws(()=>m.snapshot(),/authorization|authorize/i);
+ const snapshot=m.snapshot({authorized:true});
+ assert.equal(snapshot.cases.length,4);
+ assert.ok(Object.isFrozen(snapshot));
+ const restored=createReviewMemory();
+ assert.throws(()=>restored.replace(snapshot),/authorization/i);
+ restored.replace(JSON.parse(JSON.stringify(snapshot)),{authorized:true});
+ assert.deepEqual(restored.summary(),m.summary());
+ assert.throws(()=>restored.replace({...snapshot,unknown:true},{authorized:true}));
+ assert.deepEqual(restored.summary(),m.summary());
+ assert.deepEqual(await restored.rank(a,{authorized:true}),await m.rank(a,{authorized:true}));
+ assert.equal(JSON.stringify(a),before);
+ restored.clear();
+ assert.throws(()=>restored.snapshot({authorized:true}));
+});

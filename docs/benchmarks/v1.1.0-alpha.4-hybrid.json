@@ -1,0 +1,329 @@
+{
+  "scope": "Authored probes including prior development examples, not independent relevance judgments.",
+  "cases": 22,
+  "lexicalTop1": 17,
+  "lexicalTop3": 17,
+  "hybridTop1": 20,
+  "hybridTop3": 20,
+  "localEmbeddingCases": 0,
+  "fallbackCases": 0,
+  "results": [
+    {
+      "query": "login credential destination",
+      "expected": "KB-01",
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-01"
+      ],
+      "hits": [
+        "KB-01"
+      ],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "media integrity resources",
+      "expected": "KB-02",
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-02"
+      ],
+      "hits": [
+        "KB-02"
+      ],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "truncated partial coverage",
+      "expected": "KB-03",
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-03"
+      ],
+      "hits": [
+        "KB-03"
+      ],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "nonce hash report only",
+      "expected": "KB-04",
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-04"
+      ],
+      "hits": [
+        "KB-04"
+      ],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "hsts max age",
+      "expected": "KB-05",
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-05"
+      ],
+      "hits": [
+        "KB-05"
+      ],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "mime embedding framing",
+      "expected": "KB-06",
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-06"
+      ],
+      "hits": [
+        "KB-06"
+      ],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "referrer privacy navigation",
+      "expected": "KB-07",
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-07"
+      ],
+      "hits": [
+        "KB-07"
+      ],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "cookie httponly samesite",
+      "expected": "KB-08",
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-08"
+      ],
+      "hits": [
+        "KB-08"
+      ],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "certificate trust chain legacy",
+      "expected": "KB-09",
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-09"
+      ],
+      "hits": [
+        "KB-09"
+      ],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "recipe banana pudding",
+      "expected": null,
+      "mode": "offline-concepts",
+      "baseline": [],
+      "hits": [],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "astronomy telescope planet",
+      "expected": null,
+      "mode": "offline-concepts",
+      "baseline": [],
+      "hits": [],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "password cookie session",
+      "expected": "KB-08",
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-08",
+        "KB-01"
+      ],
+      "hits": [
+        "KB-08",
+        "KB-01"
+      ],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "clickjacking defenses",
+      "expected": "KB-06",
+      "mode": "offline-concepts",
+      "baseline": [],
+      "hits": [
+        "KB-06"
+      ],
+      "lexicalTop1": false,
+      "lexicalTop3": false,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "outdated encryption handshake",
+      "expected": "KB-09",
+      "mode": "offline-concepts",
+      "baseline": [],
+      "hits": [
+        "KB-09"
+      ],
+      "lexicalTop1": false,
+      "lexicalTop3": false,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "framing iframe embedding",
+      "expected": "KB-06",
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-06"
+      ],
+      "hits": [
+        "KB-06"
+      ],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "legacy ssl handshake",
+      "expected": "KB-09",
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-09"
+      ],
+      "hits": [
+        "KB-09"
+      ],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "session credentials",
+      "expected": "KB-08",
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-08"
+      ],
+      "hits": [
+        "KB-08",
+        "KB-01"
+      ],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "untrusted font assets",
+      "expected": "KB-02",
+      "mode": "offline-concepts",
+      "baseline": [],
+      "hits": [
+        "KB-02"
+      ],
+      "lexicalTop1": false,
+      "lexicalTop3": false,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "browser policy",
+      "expected": "KB-04",
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-04",
+        "KB-07"
+      ],
+      "hits": [
+        "KB-04",
+        "KB-07"
+      ],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "gardening roses soil",
+      "expected": null,
+      "mode": "offline-concepts",
+      "baseline": [],
+      "hits": [],
+      "lexicalTop1": true,
+      "lexicalTop3": true,
+      "hybridTop1": true,
+      "hybridTop3": true
+    },
+    {
+      "query": "cookie recipe chocolate",
+      "expected": null,
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-08"
+      ],
+      "hits": [
+        "KB-08"
+      ],
+      "lexicalTop1": false,
+      "lexicalTop3": false,
+      "hybridTop1": false,
+      "hybridTop3": false
+    },
+    {
+      "query": "antique painting frame",
+      "expected": null,
+      "mode": "offline-concepts",
+      "baseline": [
+        "KB-06"
+      ],
+      "hits": [
+        "KB-06"
+      ],
+      "lexicalTop1": false,
+      "lexicalTop3": false,
+      "hybridTop1": false,
+      "hybridTop3": false
+    }
+  ]
+}

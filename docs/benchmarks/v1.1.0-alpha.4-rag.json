@@ -1,0 +1,88 @@
+{
+  "scope": "Synthetic structural invariants only; mock model responses, no human quality labels.",
+  "cases": 9,
+  "passed": 9,
+  "results": [
+    {
+      "id": "credential",
+      "method": "deterministic",
+      "mode": "deterministic-grounded",
+      "findings": 1,
+      "preserved": true,
+      "cited": true,
+      "unverifiedEvidenceProtected": true
+    },
+    {
+      "id": "credential",
+      "method": "valid-mock",
+      "mode": "local-model-assisted",
+      "findings": 1,
+      "preserved": true,
+      "cited": true,
+      "unverifiedEvidenceProtected": true
+    },
+    {
+      "id": "credential",
+      "method": "invalid-mock",
+      "mode": "deterministic-fallback",
+      "findings": 1,
+      "preserved": true,
+      "cited": true,
+      "unverifiedEvidenceProtected": true
+    },
+    {
+      "id": "transport",
+      "method": "deterministic",
+      "mode": "deterministic-grounded",
+      "findings": 2,
+      "preserved": true,
+      "cited": true,
+      "unverifiedEvidenceProtected": true
+    },
+    {
+      "id": "transport",
+      "method": "valid-mock",
+      "mode": "local-model-assisted",
+      "findings": 2,
+      "preserved": true,
+      "cited": true,
+      "unverifiedEvidenceProtected": true
+    },
+    {
+      "id": "transport",
+      "method": "invalid-mock",
+      "mode": "deterministic-fallback",
+      "findings": 2,
+      "preserved": true,
+      "cited": true,
+      "unverifiedEvidenceProtected": true
+    },
+    {
+      "id": "empty",
+      "method": "deterministic",
+      "mode": "deterministic-grounded",
+      "findings": 0,
+      "preserved": true,
+      "cited": true,
+      "unverifiedEvidenceProtected": true
+    },
+    {
+      "id": "empty",
+      "method": "valid-mock",
+      "mode": "deterministic-grounded",
+      "findings": 0,
+      "preserved": true,
+      "cited": true,
+      "unverifiedEvidenceProtected": true
+    },
+    {
+      "id": "empty",
+      "method": "invalid-mock",
+      "mode": "deterministic-grounded",
+      "findings": 0,
+      "preserved": true,
+      "cited": true,
+      "unverifiedEvidenceProtected": true
+    }
+  ]
+}

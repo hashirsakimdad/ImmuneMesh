@@ -164,3 +164,21 @@ native cases ran, including the new UI test. The knowledge base is authored
 locally and deterministic; semantic embeddings, generative RAG, independent
 owner labels, retention and real local-model inference remain unverified or
 unimplemented.
+
+## Phase 5.4 alpha (v1.1.0-alpha.4)
+
+Full non-browser release-check passed: 147 Node, 85 mesh Python and two
+demo-server Python tests (234 total). Eleven new retrieval and synthesis tests
+cover vectors, explicit authorization, fallback, exact citation membership,
+invalid/missing/duplicate responses, tool-call rejection, fingerprint
+validation and real CLI use. The existing actual loopback transport test
+was extended to cover the new embedding and synthesis endpoints against a
+test-owned stub; the final Node run passed all 147 with no skips. No real
+model inference took place (Ollama executable unavailable). Both committed
+benchmark outputs reproduce byte-for-byte. Hybrid concept retrieval 20/22
+vs lexical 17/22 top-1 and top-3 on authored development probes, including
+two false positives. Nine deterministic/mock synthesis combinations passed
+structural invariants; no human recommendation quality labels were measured.
+Earlier corpus, feedback, knowledge, trust/memory, HTTP, SQLite restart and
+96-read concurrent workload checks passed. Browser permissions unchanged;
+native Chromium and Docker acceptance remain pending.

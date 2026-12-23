@@ -1,6 +1,6 @@
 {
   "name": "immunemesh",
-  "version": "1.1.0-alpha.3",
+  "version": "1.1.0-alpha.4",
   "private": true,
   "type": "module",
   "description": "Local-first, user-triggered passive browser security agent",
@@ -22,14 +22,18 @@
     "memory:benchmark": "python -m mesh.memory_lab",
     "mesh:benchmark": "python -m mesh.performance_lab",
     "mesh:check-load": "python scripts/check-load.py",
-    "release:check": "npm test && npm run test:demo-server && npm run evaluate && npm run benchmark && npm run test:mesh && npm run mesh:simulate && npm run mesh:check-console && npm run mesh:check-load && npm run mesh:benchmark && npm run trust:benchmark && npm run memory:benchmark && npm run collaborate:demo && npm run feedback:benchmark && npm run knowledge:benchmark",
+    "release:check": "npm test && npm run test:demo-server && npm run evaluate && npm run benchmark && npm run test:mesh && npm run mesh:simulate && npm run mesh:check-console && npm run mesh:check-load && npm run mesh:benchmark && npm run trust:benchmark && npm run memory:benchmark && npm run collaborate:demo && npm run feedback:benchmark && npm run knowledge:benchmark && npm run hybrid:benchmark && npm run rag:benchmark",
     "test:demo-server": "python -m unittest discover -s tests -p 'test_demo_server.py' -v",
     "collaborate": "node scripts/collaborate.mjs",
     "collaborate:demo": "node scripts/collaboration-demo.mjs",
     "feedback:benchmark": "node scripts/feedback-benchmark.mjs",
     "feedback:rank": "node scripts/feedback-rank.mjs",
     "knowledge": "node scripts/knowledge.mjs",
-    "knowledge:benchmark": "node scripts/knowledge-benchmark.mjs"
+    "knowledge:benchmark": "node scripts/knowledge-benchmark.mjs",
+    "knowledge:search": "node scripts/hybrid-search.mjs",
+    "hybrid:benchmark": "node scripts/hybrid-benchmark.mjs",
+    "rag": "node scripts/rag.mjs",
+    "rag:benchmark": "node scripts/rag-benchmark.mjs"
   },
   "engines": {
     "node": ">=22.4"

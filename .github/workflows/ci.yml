@@ -22,6 +22,8 @@ jobs:
       - run: npm run collaborate:demo
       - run: npm run feedback:benchmark
       - run: npm run knowledge:benchmark
+      - run: npm run hybrid:benchmark
+      - run: npm run rag:benchmark
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15

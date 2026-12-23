@@ -1,6 +1,6 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**v1.1.0-alpha.3 (Phase 5 knowledge and session memory experiment)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**v1.1.0-alpha.4 (Phase 5 hybrid retrieval and constrained synthesis experiment)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The browser agent is intentionally deterministic and bounded. It is not an autonomous vulnerability scanner and cannot confirm that a website is secure or vulnerable.
 
@@ -265,3 +265,13 @@ ephemeral memory. Run `npm run knowledge -- report.json` to retrieve guidance
 for a fingerprinted exported audit and `npm run knowledge:benchmark` for the
 authored retrieval probes. No external retrieval, generative model or durable
 feedback store is added. See [Phase 5.3](docs/PHASE_5_3.md).
+
+## Phase 5.4 — Hybrid retrieval and citation-checked synthesis
+
+Run `npm run knowledge:search -- "non-sensitive topic"` to try the offline
+concept-vector hybrid search, or use the optional trusted local embedding
+adapter. `npm run rag -- report.json` generates a bounded, citation-linked
+review from a fingerprinted audit; an explicitly selected local model can
+choose review focus, while invalid outputs fall back deterministically.
+See [Phase 5.4](docs/PHASE_5_4.md) for commands, benchmark results and
+limitations. The offline concept vectors are not learned neural embeddings.

@@ -5,18 +5,18 @@ const LIMIT=32768;
 const DEADLINE_MS=30000;
 // Fixed loopback endpoint, no external host, proxy, credentials or redirects.
 // The operator must run a trusted LOCAL Ollama instance and local model.
-export function postOllama(body) {
+function postLocal(body,path,limit) {
   return new Promise((resolve,reject)=>{
     let timer;
     let request;
     const fail=()=>{clearTimeout(timer);reject(new Error('Local advisory model unavailable.'));};
-    request=http.request({hostname:'127.0.0.1',port:11434,path:'/api/chat',method:'POST',
+    request=http.request({hostname:'127.0.0.1',port:11434,path,method:'POST',
       headers:{'Content-Type':'application/json','Content-Length':Buffer.byteLength(body)}},response=>{
       if(response.statusCode!==200){response.destroy();fail();return;}
       let size=0;const chunks=[];
       response.on('data',chunk=>{
         size+=chunk.length;
-        if(size>LIMIT){response.destroy();request.destroy();fail();return;}
+        if(size>limit){response.destroy();request.destroy();fail();return;}
         chunks.push(chunk);
       });
       response.on('error',fail);
@@ -32,9 +32,26 @@ export function postOllama(body) {
   });
 }
 
+export const postOllama=body=>postLocal(body,'/api/chat',LIMIT);
+export const postEmbeddings=body=>postLocal(body,'/api/embed',2*1024*1024);
+export function validateLocalModelName(model){
+  if(typeof model!=='string'||!(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}(?::[A-Za-z0-9._-]{1,32})?$/).test(model)||/cloud/i.test(model)) throw new TypeError('Choose an installed local Ollama model name.');
+  return model;
+}
+export function createLocalEmbedding({model,transport=postEmbeddings}={}){
+  validateLocalModelName(model);
+  return async texts=>{
+    if(!Array.isArray(texts)||texts.length<1||texts.length>10||texts.some(t=>typeof t!=='string'||t.length<1||t.length>1024))
+      throw new TypeError('Invalid bounded embedding inputs.');
+    const response=await transport(JSON.stringify({model,input:texts,truncate:false}));
+    if(!Array.isArray(response?.embeddings)||response.embeddings.length!==texts.length)
+      throw new TypeError('Invalid local embedding response.');
+    return response.embeddings;
+  };
+}
 export function createLocalModelAdvisor({model,transport=postOllama}={}) {
   // Do not accept endpoint options, hosted model identifiers or arbitrary input text.
-  if(typeof model!=='string'||!(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}(?::[A-Za-z0-9._-]{1,32})?$/).test(model)||/cloud/i.test(model)) throw new TypeError('Choose an installed local Ollama model name.');
+  validateLocalModelName(model);
   return async packet=>{
     if(!Array.isArray(packet?.findings)||packet.findings.length>27)throw new TypeError('Invalid advisory packet.');
     const safe=packet.findings.map(f=>{

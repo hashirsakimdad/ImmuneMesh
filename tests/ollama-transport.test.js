@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { postOllama,createLocalModelAdvisor } from '../reasoning/ollama.mjs';
+import { postOllama,createLocalModelAdvisor,createLocalEmbedding,postEmbeddings } from '../reasoning/ollama.mjs';
+import { hybridSearch,conceptVector } from '../reasoning/vector-search.mjs';
+import { synthesize,createSynthesisAdvisor } from '../reasoning/grounded-rag.mjs';
+import { sealAudit } from '../extension/audit-integrity.js';
 import { buildAudit } from '../extension/audit-report.js';
 import { assess } from '../extension/agent.js';
 import { makeSnapshot } from './support/corpus.js';
@@ -18,7 +21,13 @@ test('actual loopback advisory HTTP transport against a controlled stub',async t
     if(mode==='oversize'){res.writeHead(200,{'Content-Type':'application/json'});res.end('x'.repeat(33000));return;}
     if(mode==='invalid'){res.writeHead(200,{'Content-Type':'application/json'});res.end('not-json');return;}
     res.writeHead(200,{'Content-Type':'application/json'});
-    res.end(JSON.stringify({message:{content:JSON.stringify({orderedIds:['IM-003']})}}));
+    if(req.url==='/api/embed'){
+      const payload=JSON.parse(requests.at(-1).body);
+      res.end(JSON.stringify({embeddings:payload.input.map(conceptVector)}));return;
+    }
+    const payload=JSON.parse(requests.at(-1).body);
+    const proposal=payload.format?.properties?.selections?{selections:[{findingId:'IM-003',knowledgeId:'KB-01',focus:'review-configuration'}]}:{orderedIds:['IM-003']};
+    res.end(JSON.stringify({message:{content:JSON.stringify(proposal)}}));
   });
   try{
     await new Promise((resolve,reject)=>server.once('error',reject).listen(11434,'127.0.0.1',resolve));
@@ -38,4 +47,13 @@ test('actual loopback advisory HTTP transport against a controlled stub',async t
   mode='invalid';await assert.rejects(()=>postOllama('{}'),/unavailable/);
   assert.equal(requests.length,4);
   assert.ok(requests.every(r=>r.url==='/api/chat'));
+  mode='ok';
+  const hybrid=await hybridSearch('clickjacking',{embed:createLocalEmbedding({model:'synthetic-stub'}),authorized:true});
+  assert.equal(hybrid.mode,'local-embedding');assert.equal(hybrid.hits[0].knowledgeId,'KB-06');
+  assert.equal(requests[4].url,'/api/embed');assert.equal(JSON.parse(requests[4].body).input.length,10);
+  const grounded=await synthesize(await sealAudit(audit),{advisor:createSynthesisAdvisor({model:'synthetic-stub'}),authorized:true});
+  assert.equal(grounded.mode,'local-model-assisted');assert.equal(grounded.entries[0].reviewFocus,'review-configuration');
+  assert.equal(requests[5].url,'/api/chat');
+  mode='redirect';await assert.rejects(()=>postEmbeddings('{}'),/unavailable/);
+  assert.equal(requests[6].url,'/api/embed');assert.equal(requests.length,7);
 });

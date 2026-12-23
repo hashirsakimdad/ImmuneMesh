@@ -275,3 +275,11 @@ review from a fingerprinted audit; an explicitly selected local model can
 choose review focus, while invalid outputs fall back deterministically.
 See [Phase 5.4](docs/PHASE_5_4.md) for commands, benchmark results and
 limitations. The offline concept vectors are not learned neural embeddings.
+
+### Phase 6.1 workspace navigation (v1.2.0-alpha.1)
+
+Start `npm run demo` and `npm run mesh:dashboard` in separate terminals. Open
+http://127.0.0.1:8765/workspace/ for a shared launch page with links to the audit
+and mesh consoles. The two origins remain isolated; no credentials, audit data,
+or session state are transferred. This is navigation integration, not a merged
+application or live model integration. Default ports are required for these links.

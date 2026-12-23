@@ -28,3 +28,13 @@ class DemoServerTests(unittest.TestCase):
             with self.assertRaises(HTTPError) as error:
                 urlopen(self.base + path)
             self.assertEqual(error.exception.code, 404)
+
+    def test_workspace_links_and_isolation(self):
+        with urlopen(self.base + "/workspace/") as response:
+            body = response.read().decode()
+            self.assertIn('href="/demo/"', body)
+            self.assertIn('href="http://127.0.0.1:8767/console/"', body)
+            self.assertIn("default-src 'none'", body)
+            self.assertNotIn("<script", body)
+        with urlopen(self.base + "/demo/workspace.css") as response:
+            self.assertEqual(response.status, 200)

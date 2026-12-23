@@ -14,6 +14,8 @@ class DemoHandler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
     def send_head(self):
+        if self.path == "/workspace/":
+            self.path = "/demo/workspace.html"
         if self.path in ("/", "/demo/"):
             self.path = "/demo/index.html"
         if self.path not in ASSETS:

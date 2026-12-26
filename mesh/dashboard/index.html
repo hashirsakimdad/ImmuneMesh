@@ -227,6 +227,26 @@
      <div class="audit-list" id="audit-alerts"></div>
     </section>
    </div>
+   <details class="audit-box" id="audit-cases">
+    <summary>Sign-in investigations <span class="audit-tag" id="audit-case-count"></span></summary>
+    <p>Open a case from a current alert. Each case keeps up to 10 rejection timestamps and its 16 latest changes.</p>
+    <div class="audit-fields">
+     <label>Alert or case<select id="audit-case"></select></label>
+     <label id="audit-owner-label">Assigned administrator<select id="audit-owner"></select></label>
+     <label id="audit-outcome-label">Resolution<select id="audit-outcome">
+       <option value="">Choose an outcome</option><option value="expected">Expected activity</option>
+       <option value="secured">Account secured</option><option value="escalated">Escalated for review</option>
+     </select></label>
+    </div>
+    <div class="actions">
+     <button id="audit-open">Open case</button>
+     <button id="audit-assign" class="secondary">Reassign</button>
+     <button id="audit-resolve">Record resolution</button>
+    </div>
+    <p id="audit-case-message" role="status"></p>
+    <p id="audit-evidence"></p>
+    <div class="audit-list" id="audit-history"></div>
+   </details>
    <div class="audit-toolbar">
     <h3>Account activity</h3>
     <div class="actions">

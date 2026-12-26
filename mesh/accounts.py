@@ -8,7 +8,7 @@ import sqlite3
 import threading
 
 import pyotp
-from . import mfa
+from . import cases, mfa
 from .audit import POLICY_TABLES, policy
 
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
@@ -58,6 +58,8 @@ def validate_accounts(db, tables, version, migrate):
                     and integer(step) and type(backups) is bytes and len(backups) <= 320
                     and len(backups) % 32 == 0):
                 raise ValueError("Invalid authenticator record")
+    if "console_cases" in tables or migrate:
+        cases.load(db)
     limit = policy(db)["historyLimit"] if "console_policy" in tables or migrate else 200
     if "console_audit" in tables:
         for i, (at, actor, event, subject) in enumerate(db.execute(

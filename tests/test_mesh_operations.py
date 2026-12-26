@@ -90,3 +90,49 @@ class Operations(unittest.TestCase):
         self.assertEqual(self.get()["events"][-1]["subject"],"user51")
         self.save(saved|dict(historyLimit=500))
         self.assertEqual(len(self.get()["events"]),101)
+
+    def test_investigation_tracks_evidence_owner_conflict_and_resolution(self):
+        path="audit/cases"
+        self.post("operators",USER|dict(role="admin",action="create"))
+        auth={"X-Admin-Token":self.post("login",USER)["token"]}
+        new=dict(action="open",subject="unknown",owner="alice")
+        self.post(path,new,409)
+        for _ in range(3):
+            self.post("login",USER|dict(name="unknown"),403)
+        self.post(path,new|dict(owner="ghost"),400)
+        self.post(path,new|dict(count=8),400)
+        case=self.post(path,new,auth=auth)
+        self.assertEqual(len(case["evidence"]),3)
+        self.assertEqual(case["history"][0]["actor"],"alice")
+        self.post(path,new,409)
+        self.now+=301
+        self.assertFalse(self.get()["alerts"])
+        change=dict(action="assign",id=case["id"],revision=1,owner="@terminal")
+        self.post(path,change)
+        self.post(path,change,409)
+        self.post(path,dict(action="resolve",id=case["id"],revision=2,outcome="expected"))
+        self.start()
+        stored=self.get()["cases"][0]
+        self.assertEqual(stored["evidence"],case["evidence"])
+        self.assertEqual(stored["history"][-1]["outcome"],"expected")
+        self.assertEqual(stored["revision"],3)
+        self.post(path,change|dict(revision=3),409)
+        self.assertNotIn("unknown",self.client.get(API+"snapshot",headers=AUTH).text)
+
+    def test_case_mutation_is_admin_only_and_audited_atomically(self):
+        self.post("operators",USER|dict(role="viewer",action="create"))
+        auth={"X-Admin-Token":self.post("login",USER)["token"]}
+        new=dict(action="open",subject="sample",owner="@terminal")
+        self.post("audit/cases",new,403,auth)
+        for _ in range(3):
+            self.post("login",USER|dict(name="sample"),403)
+        self.post("audit/cases",new|dict(owner="alice"),400)
+        self.db.execute("""CREATE TRIGGER fail BEFORE INSERT ON console_audit
+                           BEGIN SELECT RAISE(ABORT,'interrupted'); END""")
+        self.post("audit/cases",new,503)
+        self.assertEqual(self.get()["cases"],[])
+
+    def test_malformed_case_rejected_on_startup(self):
+        self.db.execute("INSERT INTO console_cases VALUES('bad','{}')")
+        with self.assertRaisesRegex(ValueError,"Invalid investigation"):
+            self.start()

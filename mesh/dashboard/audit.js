@@ -104,6 +104,76 @@ export function createAudit(doc,{demo=false,submit}={}){
     }else if(result)text('result',result.message);
     $('save').disabled=false;
   });
+  let activeCase=null,caseChoices='',ownersKey='',caseVersion='';
+  function choices(id,items){
+    const prior=$(id).value;
+    $(id).replaceChildren(...items.map(([value,name])=>{
+      const option=label('option',name);
+      option.value=value;
+      return option;
+    }));
+    $(id).value=items.some(pair=>pair[0]===prior)?prior:items[0][0];
+  }
+  function selectCase(){
+    const id=$('case').value;
+    activeCase=data.cases?.find(c=>c.id===id);
+    const last=activeCase?.history.at(-1);
+    const closed=!!last?.outcome;
+    const version=id+'-'+(activeCase?.revision||0);
+    if(caseVersion!==version){
+      caseVersion=version;
+      $('owner').value=last?.owner||'@terminal';
+      $('outcome').value='';
+    }
+    $('open').hidden=demo||!id.startsWith('alert:');
+    $('assign').hidden=$('resolve').hidden=$('outcome-label').hidden=demo||!last||closed;
+    $('owner-label').hidden=demo||!id||closed;
+    $('resolve').disabled=!$('outcome').value;
+    $('assign').disabled=$('owner').value===last?.owner||!$('owner').value;
+    text('evidence',last?activeCase.count+' rejections within '+activeCase.windowSeconds/60+
+      ' minutes · Threshold '+activeCase.threshold+' · Latest evidence: '+
+      activeCase.evidence.map(e=>time(e.at)+(e.event==='mfa_denied'?' (2FA)':'')).join(', '):'');
+    $('history').replaceChildren(...(activeCase?.history||[]).slice().reverse().map(h=>
+      row(label('strong',h.actor),label('span','Owner · '+h.owner),
+          label('span',h.outcome||'Investigating'),label('small',time(h.at)))));
+  }
+  function renderCases(){
+    const cases=data.cases||[];
+    const pending=cases.filter(c=>!c.history.at(-1).outcome);
+    text('case-count',pending.length+' open');
+    const entries=[...data.alerts.filter(a=>!pending.some(c=>c.subject===a.subject))
+        .map(a=>['alert:'+a.subject,'Alert · '+a.subject]),
+      ...cases.map(c=>[c.id,(c.history.at(-1).outcome?'Closed':'Open')+' · '+c.subject+' · '+c.id.slice(-6)])];
+    if(!entries.length)entries.push(['','No alerts or cases']);
+    const options=JSON.stringify(entries);
+    if(options!==caseChoices){choices('case',entries);caseChoices=options;}
+    const owners=[['@terminal','Terminal administrator'],...data.accounts
+      .filter(a=>a.role==='admin'&&a.enabled).map(a=>[a.name,a.name])];
+    const key=JSON.stringify(owners);
+    if(key!==ownersKey){choices('owner',owners);ownersKey=key;}
+    selectCase();
+  }
+  $('case').onchange=()=>{text('case-message','');selectCase();};
+  $('owner').onchange=$('outcome').onchange=selectCase;
+  for(const action of ['open','assign','resolve']){
+    $(action).onclick=async()=>{
+      if(!data||demo)return;
+      const payload=action==='open'?{action,subject:$('case').value.slice(6)}:
+        {action,id:activeCase.id,revision:activeCase.revision};
+      if(action==='resolve')payload.outcome=$('outcome').value;
+      else payload.owner=$('owner').value;
+      const response=await submit('cases',payload);
+      if(!data||!response)return;
+      if(response.ok){
+        const item=response.value;
+        data.cases=[item,...data.cases.filter(c=>c.id!==item.id)].slice(0,64);
+        renderCases();
+        $('case').value=item.id;
+        selectCase();
+        text('case-message',action==='resolve'?'Resolution recorded.':'Investigation saved.');
+      }else text('case-message',response.message);
+    };
+  }
   function filter(){
     if(!data)return;
     const name=$('subject').value, kind=$('kind').value;
@@ -122,6 +192,7 @@ export function createAudit(doc,{demo=false,submit}={}){
   function render(report){
     data=report;
     setPolicy(data.policy);
+    renderCases();
     const s=data.summary;
     $('content').hidden=false;
     $('json').disabled=false;
@@ -152,6 +223,9 @@ export function createAudit(doc,{demo=false,submit}={}){
       const button=label('button','');
       button.append(label('span',a.subject),label('strong',a.count+' rejected'));
       button.onclick=()=>{
+        const match=data.cases?.find(c=>c.subject===a.subject&&!c.history.at(-1).outcome);
+        $('case').value=match?.id||'alert:'+a.subject;
+        selectCase();
         $('subject').value=a.subject;
         $('kind').value='rejected';
         filter();
@@ -182,7 +256,12 @@ export function createAudit(doc,{demo=false,submit}={}){
     filter();
   }
   function clear(){
-    data=subjectsKey=draft=null;
+    data=subjectsKey=draft=activeCase=null;
+    caseVersion=caseChoices=ownersKey='';
+    $('cases').open=false;
+    $('outcome').value='';
+    for(const id of ['case','owner','history'])$(id).replaceChildren();
+    for(const id of ['case-count','case-message','evidence'])text(id,'');
     dirty=false;
     $('settings').open=false;
     $('trim').checked=$('announce').checked=false;

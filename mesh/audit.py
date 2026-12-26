@@ -1,6 +1,7 @@
 """Bounded operator security monitoring. No secrets or session handles."""
 from collections import Counter
 from .protocol import check, integer
+from . import cases
 
 WINDOW = 300
 THRESHOLD = 3
@@ -111,7 +112,8 @@ def snapshot(access, key):
         active = [dict(name=s.name, role=s.role, started=int(s.started), lastActive=int(s.active),
                        expires=int(s.expires), current=k == key)
                   for k, s in sorted(accounts.sessions.items(), key=lambda pair: -pair[1].active)]
+        investigations = cases.load(accounts.db)
         settings = policy(accounts.db)
         rows = accounts.db.execute("""SELECT at,actor,event,subject FROM console_audit
                                       ORDER BY serial DESC LIMIT ?""", (settings["historyLimit"],)).fetchall()
-    return report(now, users, active, rows, settings)
+    return report(now, users, active, rows, settings) | {"cases":investigations}

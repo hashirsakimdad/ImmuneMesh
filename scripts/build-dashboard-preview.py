@@ -26,12 +26,17 @@ def build():
                 for i,(u,age,idle) in enumerate(zip(users,(1350,520),(12,112)))]
     events = [(now-age, "@unknown" if e=="denied" else n, e, n) for age,e,n in (
         (18,"denied","demo.reader"),(89,"denied","demo.reader"),(194,"denied","demo.reader"),
-        (520,"login","demo.ops"),(790,"logout","demo.ops"),(1020,"denied","demo.ops"),
+        (520,"login","demo.ops"),(790,"logout","demo.ops"),(1020,"denied","demo.ops"),(1090,"denied","demo.ops"),
         (1350,"login","demo.admin"),(1740,"login","demo.ops"),(2230,"logout","demo.admin"),
         (2590,"login","demo.admin"),(2850,"denied","demo.admin"),(3170,"logout","demo.ops"),
         (3260,"login","demo.ops"))]
     reports = {"audit":report(now,users,sessions,events), "trust": run_lab(explain=True),
                "memory": json.loads((ROOT / "docs/benchmarks/v0.9.0-memory.json").read_text(encoding="utf-8"))}
+    reports["audit"]["cases"] = [dict(id="000000000000002a", subject="demo.ops", created=now-900,
+        count=2,threshold=2,windowSeconds=300,revision=2,
+        evidence=[dict(at=now-1020,event="denied"),dict(at=now-1090,event="denied")],
+        history=[dict(actor="@terminal",owner="demo.admin",at=now-900,outcome=None),
+                 dict(actor="demo.admin",owner="demo.admin",at=now-600,outcome="expected")])]
     decisions = (BASE / "decisions.js").read_text(encoding="utf-8").replace("export ", "")
     decisions += "\n" + (BASE / "incidents.js").read_text(encoding="utf-8").replace("export ", "")
     decisions += "\n" + (BASE / "reports.js").read_text(encoding="utf-8").replace("export ", "")

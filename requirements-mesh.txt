@@ -3,3 +3,5 @@ uvicorn==0.52.1
 cryptography==50.0.0
 httpx==0.28.1
 websockets==16.0
+pyotp==2.9.0
+qrcode==8.2

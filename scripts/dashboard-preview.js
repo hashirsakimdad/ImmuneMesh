@@ -129,6 +129,13 @@ setInterval(()=>{
 
 // INSERT CONSOLE UI
 
+const auditPreview=createAudit(document,{demo:true});
+$('audit-refresh').onclick=()=>{
+  auditPreview.clear();
+  auditPreview.render(sample.audit);
+};
+auditPreview.render(sample.audit);
+
 $('authorize-demo').onchange=controls;
 $('seed').onclick=()=>{if(!$('seed').disabled){addGroup();$('flow').scrollIntoView()}};
 $('cancel-revoke').onclick=()=>$('revoke-dialog').close('cancel');
@@ -146,6 +153,7 @@ $('trust-scenario').onchange=renderTrustScenario;
 $('memory-scenario').onchange=fillMemoryScenario;
 $('refresh').onclick=()=>{
   clearFlow();
+  $('audit-refresh').onclick();
   resetDesk();
   agents.length=log.length=serial=0;
   for (const part of [reviews,decisionEvidence]) for (const key of Object.keys(part)) delete part[key];

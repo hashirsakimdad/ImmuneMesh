@@ -2,7 +2,7 @@
 
 ## Before upgrading
 
-The release candidate handles registry versions 1 through 3. The service checks the registry and the retained incident history in one transaction when it starts. It upgrades version 1 and 2 databases to version 3, including older databases created before the incident desk existed. A failed check rolls back changes.
+The release candidate handles registry versions 1 through 4. The service checks the registry and the retained incident history in one transaction when it starts. It upgrades version 1–3 databases to version 4, including older databases created before the incident desk existed. A failed check rolls back changes.
 
 For an existing installation, stop the old dashboard with Ctrl+C. Keep the original database and run these commands from the extracted project root. They assume the default registry location. If the installation uses `IMMUNEMESH_DB`, substitute its actual path. Skip backup on a fresh installation without a registry.
 
@@ -29,7 +29,7 @@ On Linux or macOS, use the following command.
 IMMUNEMESH_DB="$HOME/.immunemesh/recovered.sqlite3" npm run mesh:dashboard
 ```
 
-Use only trusted local database files. The SQLite copies contain plaintext incident and agent metadata. Version 3 adds account details, salted password verifiers and access events. Verify account states after recovery. Keep them outside the repository and restrict access. Restoring an older copy also restores its older revocation and consent state. Check for more recent revocations before resuming operation. Live publications, temporary role tokens, pairing codes and session annotations do not survive a restart.
+Use only trusted local database files. The SQLite copies contain plaintext incident and agent metadata. Version 3 adds account details, salted password verifiers and access events. Version 4 adds encrypted authenticator records and backup code digests. Back up and restore the [separate key file](ACCOUNT_SECURITY.md#protect-the-registry-key). Verify account states after recovery and replace restored backup codes. Keep them outside the repository and restrict access. Restoring an older copy also restores its older revocation and consent state. Check for more recent revocations before resuming operation. Live publications, temporary role tokens, pairing codes and session annotations do not survive a restart.
 
 ## Real toolbar acceptance
 

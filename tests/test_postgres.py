@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 import httpx
+import pyotp
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -137,6 +138,58 @@ class PostgresTests(unittest.TestCase):
             self.assertEqual(before,source.read_bytes())
             self.check_recovery(old,previous)
 
+    def test_live_audit_after_enrollment_and_restart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            config = dict(postgres_dsn=self.dsn, mfa_key_file=Path(folder)/"mfa.key")
+            with self.client(**config) as c:
+                session, _ = self.fixture(c)
+                setup = c.post(API+"mfa",headers=session,json=dict(action="begin",password=CREDENTIALS["password"]))
+                code = pyotp.TOTP(setup.json()["secret"]).at(self.now)
+                c.post(API+"mfa",headers=session,json=dict(action="confirm",code=code))
+                for _ in range(3):
+                    self.assertEqual(c.post(API+"login",json=CREDENTIALS|dict(code=code)).status_code,403)
+                audit = c.get(API+"audit",headers=AUTH).json()
+                self.assertEqual(len(audit["sessions"]),1)
+                self.assertEqual(audit["summary"]["protected"],1)
+                self.assertEqual(audit["alerts"],[dict(subject="analyst",count=3)])
+            with self.client(**config) as c:
+                restored = c.get(API+"audit",headers=AUTH).json()
+                self.assertEqual(restored["sessions"],[])
+                self.assertEqual(restored["events"],audit["events"])
+
+    def test_upgrade_version_one_keeps_named_accounts(self):
+        with self.client() as c:
+            old, previous = self.fixture(c)
+            db = c.app.state.mesh.registry.connection
+            db.execute("DROP TABLE console_factors")
+            db.execute("UPDATE metadata SET version=1")
+        self.check_recovery(old, previous)
+
+    def test_mfa_and_replay_state_transfer_and_restart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder)/"registry.sqlite3"
+            key = Path(folder)/"mfa.key"
+            with self.client(database=source, mfa_key_file=key) as c:
+                session, _ = self.fixture(c)
+                setup = c.post(API+"mfa", headers=session, json=dict(action="begin",password=CREDENTIALS["password"]))
+                otp = pyotp.TOTP(setup.json()["secret"])
+                code = otp.at(self.now)
+                result = c.post(API+"mfa", headers=session, json=dict(action="confirm",code=code))
+                backups = result.json()["codes"]
+                self.assertEqual(c.post(API+"login",json=CREDENTIALS|dict(code=backups[0])).status_code,200)
+            import_sqlite(source,self.dsn)
+            with self.assertRaisesRegex(ValueError, "MFA"):
+                self.client()
+            with self.client(postgres_dsn=self.dsn, mfa_key_file=key) as c:
+                for used in (code,backups[0]):
+                    self.assertEqual(c.post(API+"login",json=CREDENTIALS|dict(code=used)).status_code,403)
+                self.assertEqual(c.post(API+"login",json=CREDENTIALS|dict(code=backups[1])).status_code,200)
+                self.now += 30
+                self.assertEqual(c.post(API+"login",json=CREDENTIALS|dict(code=otp.at(self.now))).status_code,200)
+            with self.client(postgres_dsn=self.dsn, mfa_key_file=key) as c:
+                for used in (otp.at(self.now),backups[1]):
+                    self.assertEqual(c.post(API+"login",json=CREDENTIALS|dict(code=used)).status_code,403)
+
     def test_failed_verification_rolls_back_entire_import(self):
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder)/"local.sqlite3"
@@ -168,7 +221,7 @@ class PostgresTests(unittest.TestCase):
                 c.app.state.mesh.registry.delete_batch([revoked,"absent"])
         with closing(PostgresRegistry(self.dsn,MAX_AGENTS)) as registry:
             self.assertIn(revoked,registry.rows)
-            registry.connection.execute("UPDATE metadata SET version=2")
+            registry.connection.execute("UPDATE metadata SET version=99")
         with self.assertRaisesRegex(ValueError,"Unsupported"):
             PostgresRegistry(self.dsn,MAX_AGENTS)
 

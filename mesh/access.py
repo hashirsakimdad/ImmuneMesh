@@ -8,13 +8,13 @@ from .protocol import check, matches
 class Access:
     TTL = 3600
 
-    def __init__(self, token, mesh):
+    def __init__(self, token, mesh, mfa_key_file=None):
         if not matches(token, r"[!-~]{32,256}"):
             raise ValueError("A random visible ASCII admin token (32–256 characters) is required")
         self.admin = token
         self.mesh = mesh
         self.delegated = {}
-        self.accounts = Accounts(mesh)
+        self.accounts = Accounts(mesh, mfa_key_file)
 
     def authorize(self, token, roles=("admin",)):
         check(matches(token, r"[!-~]{32,256}"), "access_denied", 403)

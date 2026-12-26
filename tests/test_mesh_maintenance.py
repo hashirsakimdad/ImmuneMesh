@@ -143,7 +143,7 @@ class RegistryRecovery(unittest.TestCase):
         self.assertEqual(verify(self.source)["schema"],2)
         with closing(self.mesh(self.source)) as mesh:
             self.assertEqual(mesh.snapshot()["incidents"],before["incidents"])
-        self.assertEqual(verify(self.source)["schema"],3)
+        self.assertEqual(verify(self.source)["schema"],SCHEMA_VERSION)
         with closing(sqlite3.connect(self.source)) as db:
             db.execute("INSERT INTO console_users VALUES('alex','owner',1,zeroblob(16),zeroblob(32))")
             db.commit()

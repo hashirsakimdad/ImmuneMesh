@@ -1,3 +1,4 @@
+import { createAudit } from './audit.js';
 import { createReports } from './reports.js';
 import { createDesk } from './incidents.js';
 import { createDecisionInspector, guidance } from './decisions.js';
@@ -54,6 +55,11 @@ function controls() {
   const role=snapshot?.role||'admin';
   const admin=role==='admin';
   $('access-panel').hidden=!snapshot || !admin;
+  $('audit-panel').hidden=snapshot?.role!=='admin';
+  if($('audit-panel').hidden && $('audit-panel').open){
+    $('audit-panel').open=false;
+    clearAudit();
+  }
   $('issue-token').disabled=$('revoke-token').disabled=$('access-role').disabled=busy||!online||!admin;
   $('demo').hidden=!admin;
   $('purge').hidden=!admin;
@@ -66,7 +72,7 @@ function controls() {
   $('terminal-grants').hidden=Boolean(signedIn);
   $('security-panel').hidden=!snapshot||!signedIn;
   $('reset-submit').disabled=busy;
-  for(const id of ['change-submit','load-sessions','end-others'])$(id).disabled=busy||!online||!signedIn;
+  for(const id of ['change-submit','load-sessions','end-others','factor-action','factor-disable','factor-enable','factor-cancel'])$(id).disabled=busy||!online||!signedIn;
   $('recovery-user').disabled=busy||!online;
   $('recovery-issue').disabled=$('recovery-cancel').disabled=busy||!online||!$('recovery-user').value;
   for (const id of ['refresh','new-group']) $(id).hidden = !snapshot;
@@ -982,6 +988,48 @@ function sessionEvent(action) {
     .then(r=>{if(r.status===403 && session===token && action==='activity')lock('Session expired.',true);})
     .catch(()=>{ /* The server also enforces session expiry. */ });
 }
+const auditView=createAudit(document);
+let auditRequest=null;
+function clearAudit(){
+  auditRequest?.abort();
+  auditRequest=null;
+  auditView.clear();
+  $('audit-refresh').disabled=false;
+}
+async function refreshAudit(){
+  if(!token || snapshot?.role!=='admin' || !$('audit-panel').open || auditRequest)return;
+  const controller=new AbortController();
+  auditRequest=controller;
+  $('audit-refresh').disabled=true;
+  if($('audit-content').hidden)$('audit-status').textContent='Loading account activity…';
+  const timeout=setTimeout(()=>controller.abort(),8000);
+  try{
+    const response=await fetch('/console/api/audit',{headers:{'X-Admin-Token':token},
+      credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal});
+    if(controller!==auditRequest)return;
+    if(response.status===403||response.status===401){
+      lock('Access expired. Sign in again.',true);
+      return;
+    }
+    if(!response.ok)throw Error('Audit unavailable');
+    const report=await response.json();
+    if(controller===auditRequest && $('audit-panel').open)auditView.render(report);
+  }catch{
+    if(controller===auditRequest){
+      auditView.clear();
+      $('audit-status').textContent='Activity unavailable. Retrying automatically.';
+    }
+  }finally{
+    clearTimeout(timeout);
+    if(controller===auditRequest){
+      auditRequest=null;
+      $('audit-refresh').disabled=false;
+    }
+  }
+}
+$('audit-panel').addEventListener('toggle',()=>$('audit-panel').open?refreshAudit():clearAudit());
+$('audit-refresh').onclick=refreshAudit;
+
 let recoveryTimer;
 const recoveryFields=['reset-code','reset-password','reset-confirm'];
 const changeFields=['current-password','next-password','confirm-password'];
@@ -994,7 +1042,85 @@ function clearRecovery(){
   $('recovery-code').hidden=true;
   $('recovery-status').textContent='';
 }
+let factorTimer;
+function clearFactor(){
+  clearTimeout(factorTimer);
+  wipe(['factor-password','factor-code','factor-otp']);
+  $('factor-setup').hidden=$('factor-backups').hidden=true;
+  $('factor-form').hidden=false;
+  $('factor-qr').width=0;
+  $('factor-secret').textContent=$('factor-status').textContent='';
+  $('factor-codes').replaceChildren();
+}
+function factorState(mfa){
+  $('factor-panel').hidden=!mfa;
+  if(!mfa)return;
+  $('factor-state').textContent=mfa.enabled?'On · '+mfa.remaining+' backup codes left':'Off';
+  $('factor-state').classList.toggle('enabled',mfa.enabled);
+  $('factor-proof').hidden=$('factor-code').disabled=$('factor-disable').hidden=!mfa.enabled;
+  $('factor-action').textContent=mfa.enabled?'Replace backup codes':'Set up authenticator';
+  $('factor-form').hidden=!mfa.available||!$('factor-setup').hidden||!$('factor-backups').hidden;
+  $('factor-hint').textContent=!mfa.available?'Ask your operator to configure a private MFA key file.':
+    mfa.enabled?'Use a fresh authenticator code to replace all backup codes. To disable, use an authenticator or backup code. Both actions sign out other sessions.':
+    'Add a six-digit code to your password at sign-in. Enabling it signs out other sessions.';
+}
+function factorResult(result){
+  clearFactor();
+  if(!$('security-panel').open)return;
+  if(result.security)renderSecurity(result.security);
+  if(result.secret){
+    $('factor-secret').textContent=result.secret;
+    const qr=$('factor-qr');
+    qr.width=qr.height=result.matrix.length*5;
+    const ctx=qr.getContext('2d');
+    ctx.fillStyle='#fff';
+    ctx.fillRect(0,0,qr.width,qr.height);
+    ctx.fillStyle='#000';
+    result.matrix.forEach((row,y)=>[...row].forEach((bit,x)=>{
+      if(bit==='1')ctx.fillRect(x*5,y*5,5,5);
+    }));
+    $('factor-setup').hidden=false;
+    $('factor-otp').focus();
+  }else if(result.codes?.length){
+    $('factor-codes').replaceChildren(...result.codes.map(value=>{
+      const el=document.createElement('code');
+      el.textContent=value;
+      return el;
+    }));
+    $('factor-backups').hidden=false;
+    $('factor-done').focus();
+  }else{
+    if(result.security)$('factor-status').textContent='Two-factor authentication disabled.';
+    return;
+  }
+  $('factor-form').hidden=true;
+  factorTimer=setTimeout(clearFactor,300000);
+}
+$('factor-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  const data={action:'begin',password:$('factor-password').value};
+  if(!$('factor-code').disabled){
+    data.action=event.submitter===$('factor-disable')?'disable':'renew';
+    data.code=$('factor-code').value.trim();
+  }
+  wipe(['factor-password','factor-code']);
+  return operate('/console/api/mfa','POST',data);
+});
+$('factor-confirm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const code=$('factor-otp').value;
+  wipe(['factor-otp']);
+  return operate('/console/api/mfa','POST',{action:'confirm',code});
+});
+$('factor-cancel').onclick=()=>{
+  clearFactor();
+  return operate('/console/api/mfa','POST',{action:'cancel'});
+};
+$('factor-done').onclick=clearFactor;
 function clearSecurity(){
+  clearFactor();
+  $('factor-panel').hidden=true;
+  $('factor-state').textContent=$('factor-hint').textContent=$('login-code').value='';
   clearRecovery();
   wipe([...recoveryFields,...changeFields,'reset-name']);
   $('keep-others').checked=false;
@@ -1004,6 +1130,7 @@ function clearSecurity(){
 }
 const localDate=seconds=>new Date(seconds*1000).toLocaleString();
 function renderSecurity(info){
+  factorState(info.mfa);
   const element=(tag,text,cls='')=>{
     const el=document.createElement(tag);
     el.textContent=text;
@@ -1036,7 +1163,7 @@ $('load-sessions').onclick=()=>operate('/console/api/security');
 $('end-others').onclick=()=>operate('/console/api/security','POST',{end:'others'});
 $('security-panel').addEventListener('toggle',()=>{
   if($('security-panel').open && signedIn && online && !busy)operate('/console/api/security');
-  else if(!$('security-panel').open)wipe(changeFields);
+  else if(!$('security-panel').open){clearFactor();wipe(changeFields);}
 });
 $('change-form').addEventListener('submit',event=>{
   event.preventDefault();
@@ -1141,6 +1268,7 @@ $('login-form').addEventListener('submit',async event=>{
   event.preventDefault();
   if(busy||token)return;
   const data={name:$('login-name').value,password:$('login-password').value,keepOthers:$('keep-others').checked};
+  if($('login-code').value)data.code=$('login-code').value.trim();
   clearSecurity();
   $('login-password').value=$('token').value='';
   const current=generation;
@@ -1155,8 +1283,9 @@ $('login-form').addEventListener('submit',async event=>{
     if(current!==generation)return;
     if(!response.ok){
       notice(response.status===429?'Too many attempts. Wait a minute before trying again.':
+        response.status===401?'Enter your password and a fresh authenticator or backup code.':
         response.status===409?'Four sessions are open. Leave “Keep my other sessions open” unchecked to replace them.':
-        'Sign-in failed. Check your username and password.',true);
+        'Sign-in failed. Check your username, password and any two-factor code.',true);
       return;
     }
     const result=await response.json();
@@ -1192,6 +1321,8 @@ function lock(message='Console locked.', error=false) {
   $('operator-list').replaceChildren();
   $('operator-status').textContent='';
   $('access-panel').open=false;
+  $('audit-panel').open=false;
+  clearAudit();
   generation++;
   desk.clear();
   reports.clear();
@@ -1219,7 +1350,7 @@ function lock(message='Console locked.', error=false) {
   $('memory-empty').hidden = false;
 
   for (const id of ['metric-registered','metric-publishing','metric-consented','metric-revoked','mesh-id','updated','metric-capacity','storage-label']) $(id).textContent = '—';
-  $('updated').textContent = 'Local mesh · Stage 9.2';
+  $('updated').textContent = 'Local mesh · Stage 9.4';
   $('authorize-demo').checked = false;
   if ($('revoke-dialog').open) $('revoke-dialog').close('cancel');
   if ($('purge-dialog').open) $('purge-dialog').close('cancel');
@@ -1246,6 +1377,14 @@ async function operate(path, method='GET', data, success='') {
     if (generation !== current) return false;
     if (response.status === 401 || response.status === 403) {
       lock('Access denied. Check the local operator token and try again.', true);
+      return false;
+    }
+    if(!response.ok && path==='/console/api/mfa'){
+      if(response.status===409)clearFactor();
+      $('factor-status').textContent=response.status===429?'Wait one minute before trying again.':
+        response.status===409?'Setup expired or account changed. Refresh sessions and try again.':
+        response.status===503?'The key file is unavailable. Check server configuration.':
+        'Check your password and use a fresh code. Wait for the next code if you just signed in.';
       return false;
     }
     if(!response.ok && (path==='/console/api/security'||path==='/console/api/change-password')){
@@ -1292,6 +1431,7 @@ async function operate(path, method='GET', data, success='') {
     }
     const s = await response.json();
     if (generation !== current) return false;
+    if(path==='/console/api/mfa'){factorResult(s);return true;}
     if(path==='/console/api/change-password'){
       signedIn='';
       lock('Password changed. All sessions ended. Sign in with your new password.');
@@ -1449,6 +1589,7 @@ $('purge-dialog').addEventListener('close', async () => {
 });
 setInterval(() => {
   if(token && Date.now()-lastInteraction>=900000){lock('Locked after 15 minutes of inactivity.');return;}
+  if(!document.hidden)refreshAudit();
   if (!token || !snapshot || busy || $('revoke-dialog').open || $('purge-dialog').open) return;
   if (stream && Date.now() - lastFrame > 15000) stopStream();
   if (!stream || !online) operate('/console/api/snapshot');

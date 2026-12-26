@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { Element } from './support/console-dom.js';
 
-const html=readFileSync('artifacts/ImmuneMesh-9.2.html','utf8');
+const html=readFileSync('artifacts/ImmuneMesh-9.4.html','utf8');
 const src=html.split('<script>')[1].split('</script>')[0];
 assert.doesNotMatch(html,/fetch\(|WebSocket|X-Admin-Token|\/console\//);
 const ids=new Set(Array.from(html.split('<script>')[0].matchAll(/ id="([^"]+)"/g),x=>x[1]));
@@ -24,6 +24,12 @@ for(let ms=0;ms<10000;ms+=16)frame(ms);
 assert.equal(frames.size,0);
 vm.runInContext(`
 assert.equal(snapshot.registeredAgents,3);
+assert.equal($('audit-total').textContent,1);
+assert.equal($('audit-bars').children.length,12);
+$('audit-kind').value='rejected';$('audit-kind').onchange();
+assert.equal($('audit-events').children.length,5);
+$('audit-refresh').onclick();
+assert.equal($('audit-events').children.length,13);
 const initialIncidents=snapshot.incidents.length;
 $("preview-message").onclick();
 assert.match($("message-text").textContent,/Preview only/);

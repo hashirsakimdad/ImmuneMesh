@@ -20,3 +20,4 @@ artifacts/
 .env.*
 upload/
 *.bundle
+*.key

@@ -33,7 +33,7 @@
 </aside>
 <main id="overview">
  <header>
-  <div><h1>Network overview</h1><p id="updated">Local mesh · Stage 9.2</p></div>
+  <div><h1>Network overview</h1><p id="updated">Local mesh · Stage 9.4</p></div>
   <div class="actions">
    <select id="layout" aria-label="Dashboard layout">
     <option value="signal">Signal</option><option value="canvas">Canvas</option><option value="orbit">Orbit</option>
@@ -53,6 +53,7 @@
         <form id="login-form" class="identity-form">
           <label>Username<input id="login-name" required autocomplete="username" autocapitalize="off" maxlength="32" pattern="[a-z][a-z0-9._\-]{2,31}" placeholder="e.g. analyst01"></label>
           <label>Password<input id="login-password" type="password" required minlength="12" maxlength="128" autocomplete="current-password"></label>
+          <label>Two-factor code<input id="login-code" type="password" autocomplete="one-time-code" maxlength="32" placeholder="If enabled" spellcheck="false"></label>
           <label class="session-choice"><input id="keep-others" type="checkbox" autocomplete="off">Keep my other sessions open</label>
           <button id="login-btn" type="submit">Sign in</button>
         </form>
@@ -146,9 +147,88 @@
       </form>
     </section>
   </div>
+  <section id="factor-panel" hidden>
+    <div class="factor-header"><h3>Two-factor authentication</h3><strong id="factor-state"></strong></div>
+    <p id="factor-hint"></p>
+    <form class="identity-form" id="factor-form">
+      <label>Current password<input id="factor-password" required type="password" minlength="12" maxlength="128" autocomplete="current-password"></label>
+      <label id="factor-proof" hidden>Fresh code<input id="factor-code" type="password" disabled maxlength="32" required autocomplete="one-time-code"></label>
+      <button id="factor-action" type="submit">Set up authenticator</button>
+      <button id="factor-disable" class="secondary" type="submit" hidden>Disable two-factor</button>
+    </form>
+    <div id="factor-setup" hidden>
+      <canvas id="factor-qr" aria-label="Scan this QR code in your authenticator app"></canvas>
+      <div>
+        <h4>Scan with your authenticator app</h4>
+        <p>Or enter this private setup key manually. Setup expires in five minutes.</p>
+        <code id="factor-secret"></code>
+        <form class="identity-form" id="factor-confirm">
+          <label>Six-digit code<input id="factor-otp" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label>
+          <button id="factor-enable">Verify and enable</button>
+          <button id="factor-cancel" class="secondary" type="button">Cancel</button>
+        </form>
+      </div>
+    </div>
+    <div id="factor-backups" hidden>
+      <h4>Save your backup codes now</h4>
+      <p>Keep these single-use codes somewhere private, separate from your password. They disappear in five minutes or when you close this panel.</p>
+      <div id="factor-codes"></div>
+      <button id="factor-done" class="secondary">I saved my codes</button>
+    </div>
+    <p id="factor-status" role="status"></p>
+  </section>
   <p id="security-status" role="status"></p>
  </details>
- <div class="visuals">
+  <details class="panel" id="audit-panel" hidden>
+  <summary>Security monitor <span class="audit-tag" id="audit-badge">Admin only</span></summary>
+  <div class="audit-toolbar">
+   <p id="audit-status" role="status"></p>
+   <div class="actions">
+    <button id="audit-refresh" class="secondary">Update now</button>
+    <button id="audit-json" disabled>Download full JSON</button>
+   </div>
+  </div>
+  <div id="audit-content" hidden>
+   <div class="audit-stats">
+    <div><span>Successful sign-ins</span><strong id="audit-accepted"></strong><small>Last hour</small></div>
+    <div><span>Rejected sign-ins</span><strong id="audit-rejected"></strong><small>Last hour</small></div>
+    <div><span>Two-factor coverage</span><strong id="audit-coverage"></strong><small>Enabled accounts</small></div>
+    <div><span>Active sessions</span><strong id="audit-count"></strong><small>Named accounts</small></div>
+   </div>
+   <div class="audit-columns">
+    <section>
+     <h3>Sign-in activity</h3>
+     <div class="audit-legend"><span>Successful</span><span>Rejected</span></div>
+     <div id="audit-bars" aria-label="Last hour in five-minute intervals" role="list"></div>
+     <div class="audit-axis"><small>1 hour ago</small><small>30 min</small><small>Now</small></div>
+    </section>
+    <section>
+     <h3>Sign-in alerts <span class="audit-tag" id="audit-total"></span></h3>
+     <p id="audit-rule"></p>
+     <div class="audit-list" id="audit-alerts"></div>
+    </section>
+   </div>
+   <div class="audit-toolbar">
+    <h3>Account activity</h3>
+    <div class="actions">
+     <select id="audit-subject" aria-label="Filter by affected account"><option value="">All accounts</option></select>
+     <select id="audit-kind" aria-label="Filter by event type">
+      <option value="">All events</option><option value="accepted">Successful sign-ins</option>
+      <option value="rejected">Rejected sign-ins</option><option value="other">Other activity</option>
+     </select>
+     <button id="audit-csv" class="secondary" disabled>Download filtered CSV</button>
+    </div>
+   </div>
+   <p id="audit-limit"></p>
+   <div id="audit-events" class="audit-list" tabindex="0" role="region" aria-label="Filtered account activity"></div>
+   <div class="audit-columns">
+    <section><h3>Active sessions</h3><p>Last activity and expiry in local time</p><div class="audit-list" id="audit-sessions"></div></section>
+    <section><h3>Account protection</h3><p>Two-factor enrollment by account</p><div class="audit-list" id="audit-accounts"></div></section>
+   </div>
+   <p id="audit-note">Exports contain private account activity. Store them securely.</p>
+  </div>
+ </details>
+<div class="visuals">
   <section class="map panel" id="flow" aria-label="Animated agent flow">
    <div class="panel-heading">
     <h2>Mesh activity <small id="run-state">Idle</small></h2>
@@ -443,7 +523,7 @@
         </div>
       </section>
     </div>
-    <footer><strong>ImmuneMesh</strong><span>Stage 9.2 · Local</span>
+    <footer><strong>ImmuneMesh</strong><span>Stage 9.4 · Local</span>
       <a href="http://127.0.0.1:8765/workspace/">Research workspace</a><a href="#overview">Back to top ↑</a></footer>
   </main>
   <dialog id="purge-dialog" aria-labelledby="purge-title">

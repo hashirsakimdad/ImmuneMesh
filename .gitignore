@@ -21,3 +21,4 @@ artifacts/
 upload/
 *.bundle
 *.key
+*.imbackup

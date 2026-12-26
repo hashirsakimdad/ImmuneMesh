@@ -136,3 +136,41 @@ class Operations(unittest.TestCase):
         self.db.execute("INSERT INTO console_cases VALUES('bad','{}')")
         with self.assertRaisesRegex(ValueError,"Invalid investigation"):
             self.start()
+
+    def test_protected_backup_recovery_and_wrong_keys(self):
+        import pyotp
+        from mesh.recovery import publish,seal,restore
+        archive=self.root/"test.imbackup"
+        private=self.root/"backup.key"
+        target=self.root/"restored.sqlite3"
+        publish(private,b"b"*32)
+        self.post("operators",USER|dict(action="create",role="admin"))
+        session={"X-Admin-Token":self.post("login",USER)["token"]}
+        secret=self.post("mfa",dict(action="begin",password=USER["password"]),auth=session)["secret"]
+        result=self.post("mfa",dict(action="confirm",code=pyotp.TOTP(secret).at(self.now)),auth=session)
+        self.save(DEFAULT|dict(threshold=2))
+        self.stack.close()
+        with self.assertRaises(ValueError):
+            seal(archive,self.key,source=self.path,mfa_file=self.key)
+        seal(archive,private,source=self.path,mfa_file=self.key)
+        self.assertNotIn(secret.encode(),archive.read_bytes())
+        self.assertNotIn(b"SQLite format",archive.read_bytes())
+        for key,mfa in [(private,None),(self.key,self.key),(private,private)]:
+            with self.assertRaises(ValueError):
+                restore(archive,key,target=target,mfa_file=mfa)
+            self.assertFalse(target.exists())
+        restore(archive,private,target=target,mfa_file=self.key)
+        with self.assertRaises(FileExistsError):
+            restore(archive,private,target=target,mfa_file=self.key)
+        self.path=target
+        self.start()
+        self.assertEqual(self.get()["threshold"],2)
+        self.assertEqual(self.get()["sessions"],[])
+        self.post("login",USER,401)
+        self.post("login",USER|dict(code=result["codes"][0]))
+        tampered=bytearray(archive.read_bytes())
+        tampered[-1]^=1
+        archive.write_bytes(tampered)
+        with self.assertRaisesRegex(ValueError,"authentication"):
+            restore(archive,private,target=self.root/"bad",mfa_file=self.key)
+        self.assertFalse((self.root/"bad").exists())

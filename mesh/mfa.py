@@ -48,6 +48,24 @@ def consume_backup(backups, code):
     return None
 
 
+def read_key(path):
+    """Load a private binary key, rejecting symlinks and unsafe POSIX access."""
+    path = Path(path).expanduser()
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError("Expected a regular private key file")
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    with os.fdopen(os.open(path,flags),"rb") as stream:
+        meta = os.fstat(stream.fileno())
+        if (not os.path.samestat(info, meta) or meta.st_size != 32
+                or (os.name == "posix" and (meta.st_mode & 0o077 or meta.st_uid != os.getuid()))):
+            raise ValueError("Invalid or insecure key file")
+        key = stream.read(33)
+    if len(key) != 32:
+        raise ValueError("Invalid key file")
+    return key
+
+
 class Vault:
     def __init__(self, db, persistent, path):
         self.path = Path(path).expanduser() if persistent and path else None
@@ -80,14 +98,7 @@ class Vault:
                         stream.write(secrets.token_bytes(32))
                         stream.flush()
                         os.fsync(stream.fileno())
-            info = self.path.lstat()
-            if (not stat.S_ISREG(info.st_mode) or info.st_size != 32
-                    or (os.name == "posix" and (info.st_mode & 0o077 or info.st_uid != os.getuid()))):
-                raise ValueError("Invalid or insecure MFA key file")
-            with self.path.open("rb") as stream:
-                key = stream.read(33)
-            if len(key) != 32:
-                raise ValueError("Invalid MFA key file")
+            key = read_key(self.path)
             digest = hashlib.sha256(key).digest()
             if self.key_digest is not None and not hmac.compare_digest(digest, self.key_digest):
                 raise ValueError("MFA key file changed during enrollment")

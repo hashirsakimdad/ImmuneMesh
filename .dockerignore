@@ -13,3 +13,5 @@ coverage
 .env*
 
 upload/
+**/*.key
+**/*.imbackup

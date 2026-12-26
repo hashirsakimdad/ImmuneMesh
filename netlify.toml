@@ -1,0 +1,6 @@
+[build]
+  command = "npm run challenge:build"
+  publish = "artifacts/challenge"
+
+[build.environment]
+  NODE_VERSION = "22"

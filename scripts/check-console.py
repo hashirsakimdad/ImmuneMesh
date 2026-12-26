@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def run_server(db, token):
     return subprocess.Popen([sys.executable, "-m", "mesh.server"], cwd=ROOT,
-        env=os.environ | {"IMMUNEMESH_DB":str(db),"IMMUNEMESH_PORT":"0","IMMUNEMESH_ADMIN_TOKEN":token},
+        env=os.environ | {"IMMUNEMESH_NOTIFICATIONS":"off","IMMUNEMESH_DB":str(db),"IMMUNEMESH_PORT":"0","IMMUNEMESH_ADMIN_TOKEN":token},
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
 
@@ -58,7 +58,8 @@ def check():
             client, base = connect(first)
             with closing(client):
                 auth = {"X-Admin-Token": token, "Origin":base, "Sec-Fetch-Site":"same-origin"}
-                for path in ("/console/", "/console/dashboard.css", "/console/dashboard.js"):
+                for path in ("/console/", "/console/dashboard.css", "/console/dashboard.js", "/console/decisions.js",
+                             "/console/incidents.js", "/console/reports.js"):
                     r = client.get(path)
                     assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
                     assert token not in r.text
@@ -70,8 +71,68 @@ def check():
                     assert json.loads(socket.recv(timeout=3))["registeredAgents"] == 0
                     demo = client.post("/console/api/demo", headers=auth, json={"userAuthorized":True})
                     demo.raise_for_status()
-                    assert json.loads(socket.recv(timeout=3))["registeredAgents"] == 3
+                    update = json.loads(socket.recv(timeout=3))
+                    assert update["registeredAgents"] == 3
+                    assert update["events"] == demo.json()["events"]
+                    assert len(update["events"]) == 9 and update["events"][-1]["kind"] == "read"
+                    assert sorted(update["agentStatus"].values()) == ["active", "active", "idle"]
                     print("PASS: real operator WebSocket seed update")
+                    assert update["decisionEvidence"]["9"]["grant"] == 2
+                    for action in ("flagged", "clear"):
+                        review = {"meshId":update["meshId"], "target":"event:9", "status":action}
+                        result = client.post("/console/api/reviews", headers=auth, json=review)
+                        result.raise_for_status()
+                        frame = json.loads(socket.recv(timeout=3))
+                        assert frame["reviews"] == ({"event:9":"flagged"} if action == "flagged" else {})
+                        assert frame["events"] == update["events"]
+                    print("PASS: real operator WebSocket review and undo without new events")
+                    pair = client.post("/console/api/pair",headers=auth,json={"enable":True}).json()
+                    extension = "chrome-extension://" + "a"*32
+                    with websocket_connect(url.replace("/stream","/handoff"), origin=extension, proxy=None) as bridge:
+                        bridge.send(json.dumps({"code":pair["code"]}))
+                        assert bridge.recv(timeout=3) == '{"ready":true}'
+                        bridge.send(json.dumps({"codes":["IM-003"],"authorized":True}))
+                        assert bridge.recv(timeout=3) == '{"accepted":true}'
+                    for _ in range(3):
+                        frame = json.loads(socket.recv(timeout=3))
+                        assert pair["code"] not in str(frame)
+                        if frame["incidents"]:
+                            break
+                    item=frame["incidents"][0]
+                    assert item["codes"] == ["IM-003"] and frame["events"] == update["events"]
+                    def delegate(role):
+                        result=client.post("/console/api/access",headers=auth,json={"action":"issue","role":role})
+                        result.raise_for_status()
+                        return auth | {"X-Admin-Token":result.json()["token"]}
+                    viewer, analyst = delegate("viewer"),delegate("analyst")
+                    action = {"id":item["id"],"status":"investigating","revision":1}
+                    endpoint = "/console/api/incidents"
+                    assert client.post(endpoint,headers=viewer,json=action).status_code == 403
+                    changed=client.post(endpoint,headers=analyst,json=action)
+                    changed.raise_for_status()
+                    frame=json.loads(socket.recv(timeout=3))
+                    assert frame["incidents"] == changed.json()["incidents"]
+                    assert frame["incidents"][0]["history"][-1]["role"] == "analyst"
+                    print("PASS: local extension protocol, live notification, viewer restriction and analyst update.")
+                credentials = {"name":"case.reviewer", "password":secrets.token_urlsafe(20)}
+                created = client.post("/console/api/operators",headers=auth,
+                    json=credentials|{"action":"create","role":"analyst"})
+                created.raise_for_status()
+                assert credentials["password"] not in created.text
+                result = client.post("/console/api/login",json=credentials)
+                result.raise_for_status()
+                user = {"X-Admin-Token":result.json()["token"]}
+                row = changed.json()["incidents"][0]
+                case = {"id":row["id"],"revision":row["revision"],"version":0}
+                changed = client.post("/console/api/priority",headers=user,json=case|{"label":"urgent"})
+                changed.raise_for_status()
+                case["version"] = 1
+                preview = case|{"channel":"email"}
+                assert client.post("/console/api/notify",headers=user,json=preview).status_code==403
+                message = client.post("/console/api/notify",headers=auth,json=preview).json()
+                assert message["confirmation"] is None and "urgent" in message["message"]
+                assert "IM-003" not in message["message"]
+                print("PASS: named login, analyst priority, admin-only redacted preview and disabled delivery.")
                 s = demo.json()
                 assert (s["registeredAgents"], s["activePublishingAgents"]) == (3, 2)
                 assert client.get("/console/api/trust").status_code == 403
@@ -81,6 +142,10 @@ def check():
                 assert outcomes["false-majority"]["weighted"]["correct"] == 12
                 assert outcomes["behavior-shift"]["weighted"]["incorrect"] == 12
                 assert outcomes["sparse-history"]["weighted"]["abstained"] == 12
+                explanation = client.get("/console/api/trust?explain=1", headers=auth)
+                explanation.raise_for_status()
+                assert sum(len(scenario["decisions"]) for scenario in explanation.json()["scenarios"]) == 36
+                assert explanation.json()["scenarios"][0]["decisions"][0]["trace"]["weighted"]["no"] == "17/9"
                 after_trust = client.get("/console/api/snapshot",headers=auth).json()
                 assert after_trust["agents"] == s["agents"]
                 print("PASS: actual HTTP trust evaluation, admin authentication and registry isolation.")
@@ -99,6 +164,8 @@ def check():
                 r = client.delete("/console/api/agents/" + name, headers=auth)
                 r.raise_for_status()
                 assert (r.json()["revokedAgents"],r.json()["activePublishingAgents"]) == (1,1)
+                assert r.json()["events"][-1]["kind"] == "revoke"
+                assert r.json()["agentStatus"][name] == "revoked"
                 old_mesh = s["meshId"]
                 print("PASS: real HTTP assets, authentication, synthetic seed, and revocation.")
         finally:
@@ -112,7 +179,15 @@ def check():
                 s = r.json()
                 assert s["meshId"] != old_mesh
                 assert (s["registeredAgents"],s["revokedAgents"],s["activePublishingAgents"]) == (3,1,0)
-                assert not s["indicators"]
+                assert not s["indicators"] and not s["events"]
+                assert s["incidents"] == changed.json()["incidents"]
+                assert client.get("/console/api/snapshot",headers={"X-Admin-Token":analyst["X-Admin-Token"]}).status_code == 403
+                assert client.get("/console/api/snapshot",headers=user).status_code == 403
+                login = client.post("/console/api/login",json=credentials).json()
+                assert login["role"]=="analyst" and login["token"]!=user["X-Admin-Token"]
+                assert s["incidents"][0]["priority"]["label"]=="urgent"
+                print("PASS: accounts and priority survived restart, previous session rejected.")
+                print("PASS: incidents survived restart and temporary access expired.")
                 print("PASS: registry survived real process restart; live publications cleared.")
         finally:
             stop(second)

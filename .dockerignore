@@ -11,3 +11,7 @@ coverage
 *.zip
 *.bundle
 .env*
+
+upload/
+**/*.key
+**/*.imbackup

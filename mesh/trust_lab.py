@@ -74,14 +74,35 @@ def _claims(profiles, cases, calibration):
     return tuple(claims)
 
 
-def run_lab():
+# Human-readable descriptions of the scripted sources, attached after voting.
+PROFILE_NOTES = {
+    "reliable": "Reports the scripted label on every case.",
+    "noisy": "Reverses the label on the first case and every sixth case after it.",
+    "biased": "Always reports the indicator as present.",
+    "sparse": "Reports only the first two cases in each set.",
+    "limited": "Reports only two calibration cases, then every test case.",
+    "inverse": "Reverses the label and repeats the same claim three extra times.",
+    "shift": "Matches calibration labels, then reverses each test label.",
+    "conflict": "Reports both answers on the first case of each set and follows the label otherwise.",
+}
+
+
+REVIEW_CASES = frozenset(f"case:{scenario}:{case.case_id}"
+                         for scenario, *_ in EXPERIMENTS for case in HELDOUT)
+
+
+def run_lab(*, explain=False):
     scenarios = []
     for scenario_id, title, description, profiles, takeaway in EXPERIMENTS:
         result = evaluate(
             tuple(agent for agent, _ in profiles), CALIBRATION,
             _claims(profiles, CALIBRATION, True), HELDOUT,
-            _claims(profiles, HELDOUT, False),
+            _claims(profiles, HELDOUT, False), explain=explain,
         )
+        if explain:
+            notes = {agent: PROFILE_NOTES[profile] for agent, profile in profiles}
+            for score in result["scores"]:
+                score["sourcePolicy"] = notes[score["agentId"]]
         scenarios.append({
             "scenarioId": scenario_id, "title": title,
             "description": description, "takeaway": takeaway, **result,

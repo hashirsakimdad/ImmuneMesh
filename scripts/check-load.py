@@ -31,7 +31,8 @@ def run():
                               "IMMUNEMESH_PORT": "0", "IMMUNEMESH_ADMIN_TOKEN": token},
             stdout=output, stderr=output)
         try:
-            for _ in range(100):
+            # Allow cold Python imports on constrained runners before measuring load.
+            for _ in range(900):
                 if process.poll() is not None:
                     raise RuntimeError("Disposable server exited")
                 lines = log.read_text().splitlines()
@@ -55,6 +56,16 @@ def run():
                 client.post("/console/api/demo", headers=auth,
                             json={"userAuthorized": True}).raise_for_status()
                 url = base.replace("http:", "ws:") + "/console/stream"
+
+                # Exercise the browser inbox while the register is non-empty.
+                for _ in range(12):
+                    pair = client.post("/console/api/pair",headers=auth,json={"enable":True}).json()
+                    with connect(url.replace("/stream","/handoff"),origin="chrome-extension://"+"a"*32,
+                                 proxy=None,open_timeout=3) as ws:
+                        ws.send(json.dumps({"code":pair["code"]}))
+                        assert json.loads(ws.recv(timeout=3)) == {"ready":True}
+                        ws.send(json.dumps({"authorized":True,"codes":["IM-001","IM-005"]}))
+                        assert json.loads(ws.recv(timeout=3)) == {"accepted":True}
 
                 def stream():
                     ws = connect(url, origin=base, proxy=None, open_timeout=3, close_timeout=2)
@@ -87,6 +98,7 @@ def run():
                                 latencies.append((time.perf_counter() - start) * 1000)
                                 assert response.status_code == 200
                                 assert response.json()["activePublishingAgents"] == 2
+                                assert len(response.json()["incidents"]) == 12
                         return latencies
 
                     start = time.perf_counter()
@@ -105,7 +117,7 @@ def run():
                 with stream():
                     pass
                 return {"basis": "synthetic-local-disposable-service",
-                        "http_workers": 8, "http_requests": len(latencies),
+                        "incident_reports": 12, "http_workers": 8, "http_requests": len(latencies),
                         "http_successes": len(latencies),
                         "http_requests_per_second": round(len(latencies) / elapsed, 2),
                         "http_median_ms": round(statistics.median(latencies), 3),

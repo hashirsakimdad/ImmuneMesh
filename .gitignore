@@ -14,3 +14,11 @@ artifacts/
 *.sqlite3-journal
 *.sqlite3-wal
 *.sqlite3-shm
+
+# Local configuration and uploaded working material
+.env
+.env.*
+upload/
+*.bundle
+*.key
+*.imbackup

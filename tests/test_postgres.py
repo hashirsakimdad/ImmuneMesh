@@ -138,6 +138,25 @@ class PostgresTests(unittest.TestCase):
             self.assertEqual(before,source.read_bytes())
             self.check_recovery(old,previous)
 
+    def test_live_audit_after_enrollment_and_restart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            config = dict(postgres_dsn=self.dsn, mfa_key_file=Path(folder)/"mfa.key")
+            with self.client(**config) as c:
+                session, _ = self.fixture(c)
+                setup = c.post(API+"mfa",headers=session,json=dict(action="begin",password=CREDENTIALS["password"]))
+                code = pyotp.TOTP(setup.json()["secret"]).at(self.now)
+                c.post(API+"mfa",headers=session,json=dict(action="confirm",code=code))
+                for _ in range(3):
+                    self.assertEqual(c.post(API+"login",json=CREDENTIALS|dict(code=code)).status_code,403)
+                audit = c.get(API+"audit",headers=AUTH).json()
+                self.assertEqual(len(audit["sessions"]),1)
+                self.assertEqual(audit["summary"]["protected"],1)
+                self.assertEqual(audit["alerts"],[dict(subject="analyst",count=3)])
+            with self.client(**config) as c:
+                restored = c.get(API+"audit",headers=AUTH).json()
+                self.assertEqual(restored["sessions"],[])
+                self.assertEqual(restored["events"],audit["events"])
+
     def test_upgrade_version_one_keeps_named_accounts(self):
         with self.client() as c:
             old, previous = self.fixture(c)

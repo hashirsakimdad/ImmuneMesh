@@ -22,6 +22,7 @@ from .protocol import StorageUnavailable, ProtocolError, agent_id, check, decode
 from .registry import Registry
 from .incidents import Incidents
 from .bridge import install_bridge
+from . import audit
 from .access import Access
 from .notifications import Notifications
 from .activity import Activity
@@ -394,6 +395,12 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
         return access.accounts.interact(request.headers["x-admin-token"],
                                         request.url.path.endswith("/logout"))
 
+    @app.get("/console/api/audit")
+    def security_monitor(request: Request):
+        authorize(request)
+        check(not request.query_params, "invalid_audit")
+        return audit.snapshot(access, request.headers["x-admin-token"])
+
     @app.get("/console/api/operators")
     @app.post("/console/api/operators")
     async def operators(request: Request):
@@ -479,6 +486,10 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
     @app.get("/console/decisions.js")
     def decisions_js():
         return FileResponse(assets / "decisions.js", media_type="text/javascript")
+
+    @app.get("/console/audit.js")
+    def audit_js():
+        return FileResponse(assets / "audit.js", media_type="text/javascript")
 
     @app.get("/console/reports.js")
     def reports_js():

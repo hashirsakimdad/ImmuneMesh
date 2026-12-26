@@ -13,8 +13,8 @@ for name in files:
     shutil.copyfile(source / name, dest / name)
 shutil.copyfile(ROOT / "scripts" / "handoff.js",dest / "handoff.js")
 manifest = json.loads((source/"manifest.json").read_text())
-manifest["version"] = "1.3.0.3"
-manifest["version_name"] = "1.3.0-alpha.3"
+manifest["version"] = "1.3.0.4"
+manifest["version_name"] = "1.3.0-alpha.4"
 manifest["name"] = "ImmuneMesh — Local incident handoff"
 csp = manifest["content_security_policy"]
 csp["extension_pages"] = csp["extension_pages"].replace("connect-src 'none'", "connect-src ws://127.0.0.1:8767")
@@ -25,7 +25,7 @@ anchor = "    renderReport(report,Object.freeze({...audit,reasoning}));"
 assert src.count(anchor) == 1
 popup.write_text("import { attachHandoff } from './handoff.js';\n" +
                  src.replace(anchor,anchor+"\n    attachHandoff(report,audit);"))
-with zipfile.ZipFile(dest.parent/"ImmuneMesh-9.3-Extension.zip","w",zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(dest.parent/"ImmuneMesh-9.4-Extension.zip","w",zipfile.ZIP_DEFLATED) as z:
     for name in sorted([*files,"handoff.js","manifest.json"]):
         info = zipfile.ZipInfo(name)
         info.compress_type = zipfile.ZIP_DEFLATED

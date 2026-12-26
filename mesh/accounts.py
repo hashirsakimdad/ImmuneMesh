@@ -9,6 +9,7 @@ import threading
 
 import pyotp
 from . import mfa
+from .audit import HISTORY_LIMIT
 
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 from .protocol import check, matches, integer
@@ -57,8 +58,8 @@ def validate_accounts(db, tables, version, migrate):
                 raise ValueError("Invalid authenticator record")
     if "console_audit" in tables:
         for i, (at, actor, event, subject) in enumerate(db.execute(
-                "SELECT at,actor,event,subject FROM console_audit LIMIT 201")):
-            if not (i < 200 and integer(at) and event in EVENTS and matches(subject, NAME)
+                "SELECT at,actor,event,subject FROM console_audit LIMIT ?", (HISTORY_LIMIT + 1,))):
+            if not (i < HISTORY_LIMIT and integer(at) and event in EVENTS and matches(subject, NAME)
                     and (matches(actor, NAME) or actor in ("@terminal", "@unknown"))):
                 raise ValueError("Invalid access history")
 
@@ -116,7 +117,8 @@ class Accounts:
     def record(self, actor, event, subject):
         self.db.execute("INSERT INTO console_audit(at,actor,event,subject) VALUES(?,?,?,?)",
                         (int(self.mesh.clock()), actor, event, subject))
-        self.db.execute("DELETE FROM console_audit WHERE serial <= (SELECT max(serial)-200 FROM console_audit)")
+        self.db.execute("DELETE FROM console_audit WHERE serial <= (SELECT max(serial)-? FROM console_audit)",
+                        (HISTORY_LIMIT,))
 
     def expire(self):
         now = self.mesh.clock()
@@ -202,7 +204,7 @@ class Accounts:
                 check(code, "factor_required", 401)
                 step, backups = self.prove(name, factor, code)
                 if step is None and backups is None:
-                    self.record(name, "mfa_denied", name)
+                    self.record("@unknown", "mfa_denied", name)
                     check(False, "access_denied", 403)
                 self.db.execute("BEGIN IMMEDIATE")
                 try:

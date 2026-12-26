@@ -26,6 +26,6 @@ The authenticated `GET /console/api/trust?explain=1` adds per-vote traces and sc
 
 ## Offline preview and verification
 
-Run `python scripts/build-dashboard-preview.py` to create `artifacts/ImmuneMesh-9.3.html`. Open the file in a browser. The standalone preview uses simulated events, embedded lab results and local review buttons. It has no credentials or server connection. Resetting or reloading clears review labels.
+Run `python scripts/build-dashboard-preview.py` to create `artifacts/ImmuneMesh-9.4.html`. Open the file in a browser. The standalone preview uses simulated events, embedded lab results and local review buttons. It has no credentials or server connection. Resetting or reloading clears review labels.
 
 Run `npm run release:check` for the automated suite including the HTTP and WebSocket checks. With Playwright and Chromium installed, run `npm run test:console:browser` separately for browser acceptance.

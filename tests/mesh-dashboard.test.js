@@ -7,10 +7,12 @@ import { test } from 'node:test';
 import {Element} from './support/console-dom.js';
 import vm from 'node:vm';
 import { createDesk } from '../mesh/dashboard/incidents.js';
+import { createAudit } from '../mesh/dashboard/audit.js';
 import { createReports } from '../mesh/dashboard/reports.js';
 import {createDecisionInspector, guidance} from '../mesh/dashboard/decisions.js';
 
 const source = readFileSync(new URL('../mesh/dashboard/dashboard.js', import.meta.url), 'utf8')
+  .replace("import { createAudit } from './audit.js';",'')
   .replace("import { createReports } from './reports.js';",'')
   .replace("import { createDesk } from './incidents.js';",'')
   .replace("import { createDecisionInspector, guidance } from './decisions.js';",'');
@@ -52,7 +54,7 @@ function harness({reduced=false,mobile=false} = {}) {
     addEventListener(){},
   };
   vm.runInNewContext(source, {
-    window, createReports, createDesk, createDecisionInspector, guidance, location:{hash:''},
+    window, createAudit, createReports, createDesk, createDecisionInspector, guidance, location:{hash:''},
     requestAnimationFrame:fn => { frames.set(++ticket,fn); return ticket; },
     cancelAnimationFrame:id => frames.delete(id),
     document:{getElementById:$,createElement:tag=>new Element(tag),documentElement:root,
@@ -649,4 +651,46 @@ test('recovery code is cleared on lock and never submitted in a URL',async()=>{
   assert.equal($('reset-password').value,'');
   assert.equal($('login-name').value,'alex');
   assert.equal($('workspace').hidden,true);
+});
+
+test('audit request stays separate from ordinary snapshots and cannot repopulate a locked tab',async()=>{
+  const h=harness(), $=h.$;
+  h.setResponse({...empty,role:'admin'});
+  await h.unlock(token);
+  assert.equal($('audit-panel').hidden,false);
+  let finish;
+  h.pending(()=>new Promise(resolve=>{finish=resolve;}));
+  $('audit-panel').open=true;
+  const pending=$('audit-panel').fire('toggle');
+  const request=h.calls.at(-1);
+  assert.equal(request.url,'/console/api/audit');
+  assert.equal(request.options.cache,'no-store');
+  $('lock-btn').fire('click');
+  assert.ok(request.options.signal.aborted);
+  finish({ok:true,status:200,json:async()=>{throw Error('must ignore');}});
+  await pending;
+  assert.equal($('audit-panel').hidden,true);
+  assert.equal($('audit-status').textContent,'');
+  assert.equal($('audit-json').disabled,true);
+});
+
+test('audit view clears private rows on failure and permits a fresh poll',async()=>{
+  const h=harness(), $=h.$;
+  h.setResponse({...empty,role:'admin'});
+  await h.unlock(token);
+  const report={asOf:100,historyLimit:200,accounts:[],sessions:[],events:[],alerts:[],
+    summary:{accepted:0,rejected:0,enabled:0,protected:0}};
+  h.setResponse(report);
+  $('audit-panel').open=true;
+  await $('audit-panel').fire('toggle');
+  assert.equal($('audit-content').hidden,false);
+  h.fail(true);
+  await $('audit-refresh').onclick();
+  assert.equal($('audit-content').hidden,true);
+  assert.equal($('audit-json').disabled,true);
+  assert.equal($('audit-bars').children.length,0);
+  assert.equal($('workspace').hidden,false);
+  h.fail(false);
+  await $('audit-refresh').onclick();
+  assert.equal($('audit-content').hidden,false);
 });

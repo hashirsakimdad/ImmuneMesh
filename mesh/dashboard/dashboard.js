@@ -1,3 +1,4 @@
+import { createAudit } from './audit.js';
 import { createReports } from './reports.js';
 import { createDesk } from './incidents.js';
 import { createDecisionInspector, guidance } from './decisions.js';
@@ -54,6 +55,11 @@ function controls() {
   const role=snapshot?.role||'admin';
   const admin=role==='admin';
   $('access-panel').hidden=!snapshot || !admin;
+  $('audit-panel').hidden=snapshot?.role!=='admin';
+  if($('audit-panel').hidden && $('audit-panel').open){
+    $('audit-panel').open=false;
+    clearAudit();
+  }
   $('issue-token').disabled=$('revoke-token').disabled=$('access-role').disabled=busy||!online||!admin;
   $('demo').hidden=!admin;
   $('purge').hidden=!admin;
@@ -982,6 +988,48 @@ function sessionEvent(action) {
     .then(r=>{if(r.status===403 && session===token && action==='activity')lock('Session expired.',true);})
     .catch(()=>{ /* The server also enforces session expiry. */ });
 }
+const auditView=createAudit(document);
+let auditRequest=null;
+function clearAudit(){
+  auditRequest?.abort();
+  auditRequest=null;
+  auditView.clear();
+  $('audit-refresh').disabled=false;
+}
+async function refreshAudit(){
+  if(!token || snapshot?.role!=='admin' || !$('audit-panel').open || auditRequest)return;
+  const controller=new AbortController();
+  auditRequest=controller;
+  $('audit-refresh').disabled=true;
+  if($('audit-content').hidden)$('audit-status').textContent='Loading account activity…';
+  const timeout=setTimeout(()=>controller.abort(),8000);
+  try{
+    const response=await fetch('/console/api/audit',{headers:{'X-Admin-Token':token},
+      credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal});
+    if(controller!==auditRequest)return;
+    if(response.status===403||response.status===401){
+      lock('Access expired. Sign in again.',true);
+      return;
+    }
+    if(!response.ok)throw Error('Audit unavailable');
+    const report=await response.json();
+    if(controller===auditRequest && $('audit-panel').open)auditView.render(report);
+  }catch{
+    if(controller===auditRequest){
+      auditView.clear();
+      $('audit-status').textContent='Activity unavailable. Retrying automatically.';
+    }
+  }finally{
+    clearTimeout(timeout);
+    if(controller===auditRequest){
+      auditRequest=null;
+      $('audit-refresh').disabled=false;
+    }
+  }
+}
+$('audit-panel').addEventListener('toggle',()=>$('audit-panel').open?refreshAudit():clearAudit());
+$('audit-refresh').onclick=refreshAudit;
+
 let recoveryTimer;
 const recoveryFields=['reset-code','reset-password','reset-confirm'];
 const changeFields=['current-password','next-password','confirm-password'];
@@ -1273,6 +1321,8 @@ function lock(message='Console locked.', error=false) {
   $('operator-list').replaceChildren();
   $('operator-status').textContent='';
   $('access-panel').open=false;
+  $('audit-panel').open=false;
+  clearAudit();
   generation++;
   desk.clear();
   reports.clear();
@@ -1300,7 +1350,7 @@ function lock(message='Console locked.', error=false) {
   $('memory-empty').hidden = false;
 
   for (const id of ['metric-registered','metric-publishing','metric-consented','metric-revoked','mesh-id','updated','metric-capacity','storage-label']) $(id).textContent = '—';
-  $('updated').textContent = 'Local mesh · Stage 9.3';
+  $('updated').textContent = 'Local mesh · Stage 9.4';
   $('authorize-demo').checked = false;
   if ($('revoke-dialog').open) $('revoke-dialog').close('cancel');
   if ($('purge-dialog').open) $('purge-dialog').close('cancel');
@@ -1539,6 +1589,7 @@ $('purge-dialog').addEventListener('close', async () => {
 });
 setInterval(() => {
   if(token && Date.now()-lastInteraction>=900000){lock('Locked after 15 minutes of inactivity.');return;}
+  if(!document.hidden)refreshAudit();
   if (!token || !snapshot || busy || $('revoke-dialog').open || $('purge-dialog').open) return;
   if (stream && Date.now() - lastFrame > 15000) stopStream();
   if (!stream || !online) operate('/console/api/snapshot');

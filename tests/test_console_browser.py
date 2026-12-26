@@ -219,6 +219,39 @@ class ConsoleBrowserTests(unittest.TestCase):
         self.page.locator("#lock-btn").click()
         expect(self.page.locator("#memory-results")).to_be_hidden()
 
+    def test_security_monitor_live_filters_exports_and_lock(self):
+        self.unlock()
+        find = self.page.locator
+        find("#audit-panel > summary").click()
+        expect(find("#audit-content")).to_be_visible()
+        expect(find("#audit-total")).to_have_text("0")
+        # Real requests in a separate test client trigger the next dashboard poll.
+        for _ in range(3):
+            r=self.context.request.post(self.origin+"/console/api/login",
+                                        data={"name":"sample.user","password":"local test password"})
+            self.assertEqual(r.status,403)
+        expect(find("#audit-total")).to_have_text("1",timeout=15000)
+        find("#audit-alerts button").click()
+        expect(find("#audit-subject")).to_have_value("sample.user")
+        expect(find("#audit-kind")).to_have_value("rejected")
+        expect(find("#audit-events .audit-line")).to_have_count(3)
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.assertTrue(find("#audit-panel").evaluate("el=>el.scrollWidth<=el.clientWidth+1"))
+        with self.page.expect_download() as download:
+            find("#audit-csv").click()
+        csv=download.value.path().read_text()
+        self.assertEqual(len(csv.splitlines()),4)
+        self.assertIn("'@unknown",csv)
+        with self.page.expect_download() as download:
+            find("#audit-json").click()
+        report=json.loads(download.value.path().read_text())
+        self.assertEqual(report["summary"]["rejected"],3)
+        self.assertNotIn(TOKEN,str(report))
+        find("#lock-btn").click()
+        expect(find("#audit-events")).to_be_empty()
+        expect(find("#audit-accounts")).to_be_empty()
+        expect(find("#audit-panel")).to_be_hidden()
+
     def test_operator_login_and_lock(self):
         self.unlock()
         find = self.page.locator
@@ -233,6 +266,7 @@ class ConsoleBrowserTests(unittest.TestCase):
         find("#login-btn").click()
         expect(find("#workspace")).to_be_visible()
         expect(find("#access-panel")).to_be_hidden()
+        expect(find("#audit-panel")).to_be_hidden()
         expect(find("#pair")).to_be_hidden()
         find("#lock-btn").click()
         expect(find("#operator-list")).to_be_empty()

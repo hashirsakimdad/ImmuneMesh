@@ -1,24 +1,28 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**v1.2.0-rc.1 (Stage 8 local release candidate)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**v1.3.0-alpha.1 (Stage 9.1)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The browser agent is intentionally deterministic and bounded. It is not an autonomous vulnerability scanner and cannot confirm that a website is secure or vulnerable.
 
 ## Quick start
 
-### Stage 8
+### Stage 9.1
+
+[PostgreSQL setup, verified SQLite import and health checks](docs/STAGE_9.md). SQLite is still the default. Use a fresh PostgreSQL target for migration and keep your original registry as a backup.
+
+### Operator dashboard
 
 [Start the dashboard and review the release checklist](docs/STAGE_8.md). Create named operators, investigate related cases, give the local model feedback and drill into the priority chart. Email and Slack delivery require server configuration and an explicit confirmation for each message.
 
 ### Browser acceptance and upgrade
 
-[Run the guided toolbar check or back up an existing registry](docs/ACCEPTANCE_AND_RECOVERY.md). This version introduces registry schema 3. Stop the dashboard and back up any existing registry before its first launch. Use `npm run test:toolbar` for a separate in-memory console and local fixture. The full Chromium and toolbar checks are still pending in the build environment.
+[Run the guided toolbar check or back up an existing registry](docs/ACCEPTANCE_AND_RECOVERY.md). The SQLite registry uses schema 3. Stop the dashboard and back up any existing registry before its first launch. Use `npm run test:toolbar` for a separate in-memory console and local fixture. The manual toolbar procedure is separate from automated Chromium tests.
 
 ### Connected incident dashboard
 
 [Start here for installation, access roles, the optional local extension and reporting](docs/STAGE_7.md). The default extension keeps network access disabled. A separately built edition can send approved page indicator codes once to the local incident desk. The signed mesh and the trust lab remain synthetic.
 
-For a quick offline walkthrough use `npm run test:preview` after installing the mesh requirements. Open `artifacts/ImmuneMesh-Stage-8.html`, choose **Simulate report** and click the notification. The preview works with sample data. Verify browser behavior separately with Chromium.
+For a quick offline walkthrough use `npm run test:preview` after installing the mesh requirements. Open `artifacts/ImmuneMesh-9.1.html`, choose **Simulate report** and click the notification. The preview works with sample data. Verify browser behavior separately with Chromium.
 
 ### Open Agentic Web Challenge demo
 

@@ -4,7 +4,7 @@ import time
 
 from fastapi import WebSocket, WebSocketDisconnect
 
-from .protocol import check, unique_json, ProtocolError
+from .protocol import StorageUnavailable, check, unique_json, ProtocolError
 
 
 def install_streams(app, mesh, access, resources):
@@ -44,6 +44,9 @@ def install_streams(app, mesh, access, resources):
             previous = None
             heartbeat = 0
             while True:
+                if mesh.storage == "postgresql" and not await asyncio.to_thread(mesh.ready):
+                    await ws.close(1011)
+                    return
                 with mesh.lock:
                     now = int(mesh.clock())
                     if operator:
@@ -67,6 +70,8 @@ def install_streams(app, mesh, access, resources):
                 if extra["type"] == "websocket.disconnect":
                     return
                 raise ProtocolError("read_only")
+        except StorageUnavailable:
+            await ws.close(1011)
         except (ProtocolError, TimeoutError):
             await ws.close(1008)
         except (WebSocketDisconnect, OSError):

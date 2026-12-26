@@ -1,7 +1,7 @@
 """Single-report, write-only WebSocket for the optional loopback extension."""
 import asyncio
 from fastapi import WebSocket, WebSocketDisconnect
-from .protocol import check, unique_json, ProtocolError, matches
+from .protocol import StorageUnavailable, check, unique_json, ProtocolError, matches
 
 
 async def message(ws):
@@ -26,6 +26,9 @@ def install_bridge(app, mesh, resources):
             await ws.accept()
             try:
                 auth = await message(ws)
+                if mesh.storage == "postgresql" and not await asyncio.to_thread(mesh.ready):
+                    await ws.close(1011)
+                    return
                 with mesh.lock:
                     deadline = mesh.incidents.redeem(auth, int(mesh.clock()))
                 await ws.send_json({"ready":True})
@@ -36,6 +39,8 @@ def install_bridge(app, mesh, resources):
                     mesh.incidents.receive(report, now)
                 await ws.send_json({"accepted":True})
                 await ws.close()
+            except StorageUnavailable:
+                await ws.close(1011)
             except (TimeoutError, ProtocolError) as exc:
                 await ws.close(1011 if getattr(exc, "status", 0) == 503 else 1008)
             except (WebSocketDisconnect, OSError):

@@ -792,7 +792,7 @@ function render(s) {
   $('metric-publishing').textContent = s.activePublishingAgents;
   $('metric-consented').textContent = s.consentedAgents;
   $('metric-revoked').textContent = s.revokedAgents;
-  $('storage-label').textContent = s.storage === 'sqlite' ? 'SQLite registry' : 'In-memory registry';
+  $('storage-label').textContent = s.storage === 'postgresql' ? 'PostgreSQL registry' : s.storage === 'sqlite' ? 'SQLite registry' : 'In-memory registry';
   $('capacity').textContent = $('metric-capacity').textContent;
   renderRegistry();
   syncFlow();
@@ -1080,7 +1080,7 @@ function lock(message='Console locked.', error=false) {
   $('memory-empty').hidden = false;
 
   for (const id of ['metric-registered','metric-publishing','metric-consented','metric-revoked','mesh-id','updated','metric-capacity','storage-label']) $(id).textContent = '—';
-  $('updated').textContent = 'Local mesh · Stage 8 RC';
+  $('updated').textContent = 'Local mesh · Stage 9.1';
   $('authorize-demo').checked = false;
   if ($('revoke-dialog').open) $('revoke-dialog').close('cancel');
   if ($('purge-dialog').open) $('purge-dialog').close('cancel');

@@ -24,6 +24,10 @@ PAYLOAD = {
 }
 
 
+class StorageUnavailable(RuntimeError):
+    """Safe storage error without connection details or query parameters."""
+
+
 class ProtocolError(Exception):
     def __init__(self, code, status=400):
         self.code, self.status = code, status

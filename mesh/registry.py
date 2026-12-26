@@ -9,8 +9,6 @@ from pathlib import Path
 
 from .protocol import agent_id, integer
 from .incidents import Incidents
-
-
 from .accounts import TABLES, validate_accounts
 
 SCHEMA_VERSION = 3
@@ -61,6 +59,15 @@ def load_registry(db, max_agents, *, migrate=False):
     if "console_incidents" not in tables and migrate:
         db.execute(INCIDENTS_SQL)
     validate_accounts(db, tables, version, migrate)
+    agents = load_agents(db, max_agents)
+    incidents = Incidents.load(db) if migrate or "console_incidents" in tables else {}
+    if migrate and version < SCHEMA_VERSION:
+        db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
+    return agents, incidents
+
+
+def load_agents(db, max_agents):
+    """Apply the same identity and consent checks to every storage backend."""
     rows = db.execute("""
         SELECT agent_id, public_key, seq, consent_seq, publish, read, consent_until, revoked
         FROM agents ORDER BY agent_id LIMIT ?
@@ -76,13 +83,15 @@ def load_registry(db, max_agents, *, migrate=False):
             or ((pub or read) and (not consent_seq or not until))):
             raise ValueError("Invalid stored agent metadata")
         agents[name] = (key, seq, consent_seq, bool(pub), bool(read), until, bool(rev))
-    incidents = Incidents.load(db) if migrate or "console_incidents" in tables else {}
-    if migrate and version < SCHEMA_VERSION:
-        db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
-    return agents, incidents
+    return agents
 
 
 class Registry:
+    backend = "sqlite"
+
+    def ready(self):
+        return self.connection is not None and self.connection.execute("SELECT 1").fetchone() == (1,)
+
     def __init__(self, path, max_agents):
         target = Path(path)
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)

@@ -4,7 +4,7 @@ import json
 import secrets
 import sqlite3
 
-from .protocol import check, integer, matches, ProtocolError, unique_json
+from .protocol import check, integer, matches, ProtocolError, StorageUnavailable, unique_json
 
 DOM_CODES = frozenset(f"IM-{i:03}" for i in range(1, 11))
 TRANSITIONS = {"open": ("investigating",), "investigating": ("resolved",), "resolved": ("open",)}
@@ -80,7 +80,7 @@ class Incidents:
                 self.db.execute("""INSERT INTO console_incidents(id,data) VALUES (?,?)
                     ON CONFLICT(id) DO UPDATE SET data=excluded.data""", (key, json.dumps(row)))
                 self.db.commit()
-            except sqlite3.Error:
+            except (sqlite3.Error, StorageUnavailable):
                 self.db.rollback()
                 raise ProtocolError("incident_write_failed", 503) from None
         if remove:

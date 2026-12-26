@@ -20,7 +20,7 @@ import zipfile
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
-ZIP = ROOT / 'artifacts' / 'ImmuneMesh-Stage-8-Extension.zip'
+ZIP = ROOT / 'artifacts' / 'ImmuneMesh-9.1-Extension.zip'
 ORIGIN = 'http://127.0.0.1:8767'
 
 

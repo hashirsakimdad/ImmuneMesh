@@ -18,7 +18,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, FileResponse, RedirectResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .protocol import ProtocolError, agent_id, check, decode, matches, signed_bytes, unique_json, validate, verify
+from .protocol import StorageUnavailable, ProtocolError, agent_id, check, decode, matches, signed_bytes, unique_json, validate, verify
 from .registry import Registry
 from .incidents import Incidents
 from .bridge import install_bridge
@@ -48,14 +48,21 @@ class Agent:
 
 
 class Mesh:
-    def __init__(self, clock, database=None):
+    def __init__(self, clock, database=None, *, postgres_dsn=None):
         self.clock = clock
         self.mesh_id = secrets.token_hex(16)
         self.lock = threading.RLock()
         # Purged identities stay barred until restart, when a new mesh ID
         # invalidates every command they signed.
         self.purged = set()
-        self.registry = Registry(database, MAX_AGENTS) if database is not None else None
+        if postgres_dsn is not None:
+            if database is not None:
+                raise ValueError("Select exactly one persistent backend")
+            from .postgres import PostgresRegistry
+            self.registry = PostgresRegistry(postgres_dsn, MAX_AGENTS)
+        else:
+            self.registry = Registry(database, MAX_AGENTS) if database is not None else None
+        self.storage = self.registry.backend if self.registry else "memory"
         self.agents = {name: Agent(*row) for name, row in self.registry.rows.items()} if self.registry else {}
         try:
             self.incidents = Incidents(self.registry)
@@ -68,6 +75,13 @@ class Mesh:
         with self.lock:
             if self.registry:
                 self.registry.close()
+
+    def ready(self):
+        with self.lock:
+            try:
+                return self.registry is None or self.registry.ready()
+            except (sqlite3.Error, StorageUnavailable):
+                return False
 
     def _save(self, name, a, new=False):
         if self.registry:
@@ -171,7 +185,7 @@ class Mesh:
                     "lastSequence": a.seq,
                 })
             return self._aggregate(now) | self.incidents.snapshot(now) | {
-                "role":role, "meshId": self.mesh_id, "storage": "sqlite" if self.registry else "memory",
+                "role":role, "meshId": self.mesh_id, "storage": self.storage,
                 "serverTime": now, "maxAgents": MAX_AGENTS,
                 "registeredAgents": len(rows),
                 "revokedAgents": sum(r["revoked"] for r in rows),
@@ -244,10 +258,10 @@ class Mesh:
             return self.snapshot()
 
 
-def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stream_limit=16):
+def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stream_limit=16, postgres_dsn=None):
     if not matches(admin_token, r"[!-~]{32,256}"):
         raise ValueError("A fresh, randomly generated visible ASCII admin token (32–256 characters) is required")
-    mesh = Mesh(clock, database)
+    mesh = Mesh(clock, database, postgres_dsn=postgres_dsn)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -271,6 +285,20 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
     async def protocol_error(request, exc):
         return JSONResponse({"error": exc.code}, status_code=exc.status)
 
+    @app.exception_handler(StorageUnavailable)
+    @app.exception_handler(sqlite3.Error)
+    async def database_error(request, exc):
+        return JSONResponse({"error":"storage_unavailable"}, status_code=503)
+
+    @app.get("/health/live")
+    def live():
+        return {"live":True}
+
+    @app.get("/health/ready")
+    def ready():
+        ok = mesh.ready()
+        return JSONResponse({"ready":ok}, status_code=200 if ok else 503)
+
     @app.middleware("http")
     async def local_only(request, call_next):
         # Signed peer endpoints remain browser-inaccessible. Only the operator
@@ -288,7 +316,11 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
         with resources.slot("http") as accepted:
             if not accepted:
                 return JSONResponse({"error": "capacity_exceeded"}, status_code=503, headers={"Retry-After": "1", "Cache-Control": "no-store"})
-            response = await call_next(request)
+            if (mesh.storage == "postgresql" and request.url.path.startswith(("/v1/", "/console/api/"))
+                    and not await asyncio.to_thread(mesh.ready)):
+                response = JSONResponse({"error":"storage_unavailable"}, status_code=503)
+            else:
+                response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
@@ -523,11 +555,11 @@ def bind_loopback(sock, port):
     sock.bind(("127.0.0.1", port))
 
 
-def main():
+def main(*, postgres_dsn=None):
     import uvicorn
     # The test simulator omits a database so each run remains disposable.
     database = os.environ.get("IMMUNEMESH_DB") or None
-    app = make_app(os.environ.get("IMMUNEMESH_ADMIN_TOKEN"), database=database)
+    app = make_app(os.environ.get("IMMUNEMESH_ADMIN_TOKEN"), database=database, postgres_dsn=postgres_dsn)
     port = int(os.environ.get("IMMUNEMESH_PORT", "8767"))
     with socket.socket() as sock:
         bind_loopback(sock, port)

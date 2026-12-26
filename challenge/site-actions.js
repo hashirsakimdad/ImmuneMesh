@@ -15,6 +15,18 @@ function observeFixture(fixture) {
   return observeDocument(template.content, fixture.url);
 }
 
+// Derived from the same inert fixture that the agents assess, for display only.
+export function describeExample(id) {
+  if (!Object.hasOwn(FIXTURES, id)) throw Error('Unknown example');
+  const {url, html} = FIXTURES[id];
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const form = template.content.querySelector('form');
+  const source = tag => template.content.querySelector(tag+'[src]')?.getAttribute('src') ?? null;
+  return {url, method:(form.getAttribute('method')||'get').toUpperCase(),
+    action:new URL(form.getAttribute('action')||url, url).href, script:source('script'), image:source('img')};
+}
+
 export async function inspectExample(id, extra, observe = observeFixture) {
   if (!Object.hasOwn(FIXTURES, id) || typeof extra !== 'boolean') throw Error('Unknown example');
   const fixture = FIXTURES[id];

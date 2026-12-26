@@ -75,6 +75,32 @@ class ChallengeBrowserTests(unittest.TestCase):
         self.run_review(2)
         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
+    def test_patch_flow_uses_the_real_findings(self):
+        page = self.page
+        self.run_review(6)
+        eyes = page.locator("#eyes button")
+        expect(eyes).to_have_count(6)
+        expect(page.locator("#watching")).to_have_text("Six eyes watching")
+        expect(page.locator("#request")).to_contain_text("GET http://identity.example.test/signin?password=")
+        eyes.nth(1).click()
+        expect(page.locator("#fix-title")).to_have_text("Password form can use GET")
+        expect(page.locator("#fix-after pre")).to_contain_text('method="post"')
+        page.locator("#patch").click()
+        expect(page.locator("#watching")).to_have_text("Five eyes watching")
+        expect(eyes.nth(1)).to_have_accessible_name("Password form can use GET, high, patched. Open the fix")
+        for _ in range(5):
+            page.locator("#next-eye").click()
+            page.locator("#patch").click()
+        expect(page.locator("#done-title")).to_have_text("Same road. Now it has a shield.")
+        expect(page.locator("#request-after")).to_have_text("POST https://example.test/signin")
+        page.locator('[value="healthy"]').check()
+        self.run_review(0)
+        expect(page.locator("#done-title")).to_have_text("No holes in this one.")
+        page.locator('[value="risky"]').check()
+        page.locator("#extra").check()
+        self.run_review(18)
+        expect(eyes).to_have_count(18)
+
     def test_peer_requires_permission_and_runs_locally(self):
         page = self.page
         self.run_review(6)

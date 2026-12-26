@@ -28,6 +28,10 @@ export function renderReport(container,report) {
     const tile=element('div','metric '+key);
     tile.append(element('strong',null,String(report.summary[key])),element('span',null,labels[key]));metrics.append(tile);
   }
+  const ids=new Set(report.findings.map(f=>f.id)),total=report.findings.length;
+  const danger=ids.has('IM-002')||ids.has('IM-003');
+  container.append(element('h2','verdict'+(danger?' danger':total?'':' clear'),danger?'This page can expose the password':
+    total?`${total} ${total===1?'hole':'holes'} to look at`:'No holes found in these checks'));
   container.append(metrics,element('p','muted',`${report.snapshot.counts.forms} forms inspected · ${report.snapshot.counts.externalScripts} cross-origin scripts · ${report.snapshot.counts.iframes} frames`));
   if(report.rulePack){
     const pack=report.rulePack;

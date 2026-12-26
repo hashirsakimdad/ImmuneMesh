@@ -50,3 +50,32 @@ class PreflightTests(unittest.TestCase):
         self.key.chmod(0o644)
         with self.assertRaises(ValueError):
             configuration(self.env)
+
+    def test_sidecar_alias_and_indirect_parent_rejected(self):
+        self.key.write_bytes(os.urandom(32))
+        self.key.chmod(0o600)
+        other=self.root/"db.sqlite3-wal"
+        os.link(self.key,other)
+        with self.assertRaisesRegex(ValueError,"sidecar"):
+            configuration(self.env)
+        other.unlink()
+        if os.name=="posix":
+            folder=self.root/"alias"
+            folder.symlink_to(self.root, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError,"symbolic"):
+                configuration(self.env | {"IMMUNEMESH_DB":str(folder/"db")})
+
+    def test_reserved_key_even_without_enrollment(self):
+        from mesh.recovery import seal, publish
+        Registry(self.db,64).close()
+        publish(self.key,os.urandom(32))
+        destination=self.root/"archive"
+        with self.assertRaisesRegex(ValueError,"separate backup key"):
+            seal(destination,self.key,source=self.db,mfa_file=self.key)
+        self.assertFalse(destination.exists())
+
+    def test_isolated_drill(self):
+        from mesh.drill import run as drill
+        with patch.dict(os.environ,self.env):
+            drill()
+        self.assertEqual(list(self.root.iterdir()),[])

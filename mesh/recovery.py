@@ -62,6 +62,9 @@ def validate(db,key,mfa_file):
     if inspect(db)["schema"]!=SCHEMA_VERSION:
         raise ValueError("Unexpected backup schema")
     vault=Vault(db,True,mfa_file)
+    # An existing factor key stays reserved even if every user disabled MFA.
+    if vault.key_digest is None and mfa_file and os.path.lexists(Path(mfa_file).expanduser()):
+        vault.prepare(create=False)
     if vault.key_digest and hmac.compare_digest(vault.key_digest,hashlib.sha256(key).digest()):
         raise ValueError("Use a separate backup key")
 

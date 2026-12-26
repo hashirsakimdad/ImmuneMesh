@@ -2,7 +2,7 @@
 
 ## Before upgrading
 
-These maintenance copies are plaintext. Use the [protected backup guide](RELEASE_RC1.md#protected-backups) for authenticated archives on the current schema.
+These maintenance copies are plaintext. Use the [protected backup guide](RELEASE_RC2.md#protected-backups) for authenticated archives on the current schema.
 
 The release candidate handles registry versions 1 through 5. The service checks the registry and the retained incident history in one transaction when it starts. It upgrades version 1–4 databases to version 5, including older databases created before the incident desk existed. A failed check rolls back changes.
 

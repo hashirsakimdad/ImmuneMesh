@@ -24,4 +24,4 @@ ImmuneMesh has ten major numbered stages. Stages 9.5 through 9.9 are subdivision
 | 9.9 | Automated regression, extension, keyboard, mobile, load, migration and rollback checks | Real toolbar gesture and a physical authenticator |
 | 10.0 | Release candidate, source, offline preview, extension, checksums and operator guide | Owner sign-off and stable publication |
 
-Follow the [release checklist](RELEASE_RC1.md#release-checklist). The supported scope is one trusted machine. Public deployment and automatic intervention require separate design and review.
+Follow the [release checklist](RELEASE_RC2.md#release-checklist). The supported scope is one trusted machine. Public deployment and automatic intervention require separate design and review.

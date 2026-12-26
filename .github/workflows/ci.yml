@@ -107,3 +107,33 @@ jobs:
       - run: npm run test:postgres
         env:
           IMMUNEMESH_TEST_POSTGRES_DSN: host=127.0.0.1 dbname=mesh_test user=mesh_ci password=ci-disposable-only
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate setup and recovery on disposable Windows storage
+        shell: pwsh
+        run: |
+          $root = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString()))
+          $env:IMMUNEMESH_DB = Join-Path $root 'registry.sqlite3'
+          $env:IMMUNEMESH_MFA_KEY_FILE = Join-Path $root 'mfa.key'
+          $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          & icacls $root /inheritance:r /grant:r "*${user}:(OI)(CI)F"
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot isolate Windows test data.' }
+          ./scripts/windows.ps1 -Mode Setup
+          ./scripts/windows.ps1 -Mode Check
+          ./.venv/Scripts/python.exe -m unittest discover -s tests -p test_mesh_preflight.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Preflight regression.' }
+          & icacls $root /grant '*S-1-1-0:(OI)(CI)R'
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot stage broad permissions.' }
+          try { ./scripts/windows.ps1 -Mode Check; throw 'Broad access was accepted.' }
+          catch { if ($_.Exception.Message -notlike 'Broad access detected*') { throw } }

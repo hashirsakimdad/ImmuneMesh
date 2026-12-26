@@ -63,7 +63,7 @@ This milestone adds a bounded isolated fixture evaluation only. Fixed synthetic 
 
 The temporal evaluation is bounded, read-only with respect to live state, and uses the existing admin-only loopback console route. The offline fixture adjudicator is the only source of correctness feedback, after each prediction; absent labels never train the trust model. Repeated/conflicting reports cannot create extra evidence. Discounted evidence, finite rolling slots and the fixture error-alert/recovery rule illustrate adaptation and expiry, not a production adversarial trust guarantee. Errors before feedback remain possible; ordinary noise creates alerts and unavailable feedback causes abstentions. The indicator memory tracks category labels only, resets per experiment, and does not imply real incidents or feed automatic decisions. Live data ingestion, durable online learning, real label trust/identity independence, delayed adjudication, actual enforcement and public deployment remain out of scope. See [adaptive memory design](PHASE_4_MEMORY.md).
 
-## Stage 10 RC1 · Local account security
+## Stage 10 RC2 · Local account security
 
 The supported boundary is one trusted machine, a loopback server and one process per registry. Administrators (including the terminal capability) can view account names, change alert policy and retain investigation evidence. Analysts and viewers cannot access those records. Alert counts include unauthenticated names, can be affected by typos or intentional noise and can undercount after retention trimming. They are prompts for human review. Automated enforcement and external alert delivery are outside this policy.
 

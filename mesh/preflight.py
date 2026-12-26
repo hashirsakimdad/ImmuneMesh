@@ -41,7 +41,7 @@ def dependencies(postgres):
 def private_path(path):
     # Resolve only after rejecting a final symlink, including a dangling one.
     path=Path(path).expanduser().absolute()
-    if path.is_symlink():
+    if path.is_symlink() or path.is_junction():
         raise ValueError("Refusing a symbolic link for private state")
     if path.exists():
         info=path.stat()
@@ -50,6 +50,8 @@ def private_path(path):
         if os.name=="posix" and (info.st_mode & 0o077 or info.st_uid!=os.getuid()):
             raise ValueError("Use an owner-only registry and private keys (mode 0600)")
     parent=path.parent
+    if parent.is_symlink() or parent.is_junction():
+        raise ValueError("Use a private directory without symbolic links or junctions")
     while not parent.exists() and parent!=parent.parent:
         parent=parent.parent
     if not parent.is_dir() or not os.access(parent,os.W_OK|os.X_OK):
@@ -79,8 +81,13 @@ def configuration(env,postgres=False):
         raise ValueError("Registry and key must be separate")
     for suffix in ("-wal","-shm","-journal"):
         sidecar=Path(str(db)+suffix)
-        if key==sidecar or sidecar.is_symlink():
+        if (key==sidecar or sidecar.is_symlink() or sidecar.is_junction()
+                or (sidecar.exists() and key.exists() and key.samefile(sidecar))):
             raise ValueError("Unsafe SQLite sidecar path")
+        if sidecar.exists():
+            private_path(sidecar)
+            if sidecar.stat().st_nlink!=1:
+                raise ValueError("Refusing linked SQLite sidecar")
     return db,key
 
 

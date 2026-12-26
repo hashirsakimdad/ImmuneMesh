@@ -12,7 +12,7 @@ This milestone adds optional PostgreSQL 16 storage to the local ImmuneMesh dashb
 
 The PostgreSQL launcher rejects a missing connection string or a simultaneous SQLite path. It never falls back to an empty SQLite registry. The database choice appears in **Agent registry**. The disconnected HTML walkthrough uses simulated data.
 
-Stage 10 RC1 upgrades existing PostgreSQL schemas 1 and 2 to 3. Back up the database before startup. The role needs permission to add the new table. For enrolled operators, restore the matching [MFA key file](ACCOUNT_SECURITY.md#protect-the-registry-key) before launching the target. Database import does not transfer that file.
+Stage 10 RC2 upgrades existing PostgreSQL schemas 1 and 2 to 3. Back up the database before startup. The role needs permission to add the new table. For enrolled operators, restore the matching [MFA key file](ACCOUNT_SECURITY.md#protect-the-registry-key) before launching the target. Database import does not transfer that file.
 
 ## Start a new PostgreSQL registry
 

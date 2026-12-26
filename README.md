@@ -1,6 +1,6 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**v1.3.0-rc.1 (Stage 10 release candidate)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**v1.3.0-rc.2 (Stage 10 release candidate)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The browser agent is intentionally deterministic and bounded. It is not an autonomous vulnerability scanner and cannot confirm that a website is secure or vulnerable.
 
@@ -8,7 +8,9 @@ The browser agent is intentionally deterministic and bounded. It is not an auton
 
 ### Stage 10 release candidate
 
-Start with the [operator and recovery guide](docs/RELEASE_RC1.md). This build adds configurable sign-in alerts, administrator investigations, encrypted cross-database backups and preflight checks. Back up the old registry and separate MFA key before upgrading. The roadmap has ten major stages. Physical acceptance and release sign-off remain separate from automated tests.
+On Windows, see [setup and permissions](docs/RELEASE_RC2.md#windows-quick-start). Run `npm run mesh:drill` after installing dependencies to test recovery with a disposable account.
+
+Start with the [operator and recovery guide](docs/RELEASE_RC2.md). This build adds configurable sign-in alerts, administrator investigations, encrypted cross-database backups and preflight checks. Back up the old registry and separate MFA key before upgrading. The roadmap has ten major stages. Physical acceptance and release sign-off remain separate from automated tests.
 
 ### Stage 9.4
 
@@ -38,7 +40,7 @@ Open **Security monitor** as an administrator to inspect sign-in activity, repea
 
 [Start here for installation, access roles, the optional local extension and reporting](docs/STAGE_7.md). The default extension keeps network access disabled. A separately built edition can send approved page indicator codes once to the local incident desk. The signed mesh and the trust lab remain synthetic.
 
-For a quick offline walkthrough use `npm run test:preview` after installing the mesh requirements. Open `artifacts/ImmuneMesh-10-RC1.html`, choose **Simulate report** and click the notification. The preview works with sample data. Verify browser behavior separately with Chromium.
+For a quick offline walkthrough use `npm run test:preview` after installing the mesh requirements. Open `artifacts/ImmuneMesh-10-RC2.html`, choose **Simulate report** and click the notification. The preview works with sample data. Verify browser behavior separately with Chromium.
 
 ### Open Agentic Web Challenge demo
 

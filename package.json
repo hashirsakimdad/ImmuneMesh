@@ -1,6 +1,6 @@
 {
   "name": "immunemesh",
-  "version": "1.2.0-alpha.2",
+  "version": "1.2.0-rc.1",
   "private": true,
   "type": "module",
   "description": "Local-first, user-triggered passive browser security agent",
@@ -16,13 +16,19 @@
     "mesh:simulate": "node scripts/simulate-mesh.mjs",
     "mesh:serve": "python -m mesh.server",
     "mesh:dashboard": "python -m mesh.dashboard_cli",
+    "test:toolbar": "npm run build:connected && python -m mesh.acceptance",
+    "test:extension:browser": "npm run build:connected && python -m unittest discover -s tests -p 'test_extension_browser.py' -v",
     "test:console:browser": "python -m unittest discover -s tests -p 'test_console_browser.py' -v",
     "mesh:check-console": "python scripts/check-console.py",
     "trust:benchmark": "python -m mesh.trust_lab",
     "memory:benchmark": "python -m mesh.memory_lab",
     "mesh:benchmark": "python -m mesh.performance_lab",
     "mesh:check-load": "python scripts/check-load.py",
-    "release:check": "npm test && npm run test:demo-server && npm run evaluate && npm run benchmark && npm run test:mesh && npm run mesh:simulate && npm run mesh:check-console && npm run mesh:check-load && npm run mesh:benchmark && npm run trust:benchmark && npm run memory:benchmark && npm run collaborate:demo && npm run feedback:benchmark && npm run knowledge:benchmark && npm run hybrid:benchmark && npm run rag:benchmark",
+    "build:connected": "python scripts/build-connected.py",
+    "test:handoff": "npm run build:connected && node tests/handoff.integration.mjs",
+    "test:package": "npm run build:connected && node tests/package.integration.mjs",
+    "test:preview": "python scripts/build-dashboard-preview.py && node tests/preview.integration.mjs",
+    "release:check": "npm test && npm run test:demo-server && npm run evaluate && npm run benchmark && npm run test:mesh && npm run mesh:simulate && npm run mesh:check-console && npm run mesh:check-load && npm run mesh:benchmark && npm run trust:benchmark && npm run memory:benchmark && npm run collaborate:demo && npm run feedback:benchmark && npm run knowledge:benchmark && npm run hybrid:benchmark && npm run rag:benchmark && npm run challenge:check && npm run test:preview && npm run test:package && node tests/handoff.integration.mjs",
     "test:demo-server": "python -m unittest discover -s tests -p 'test_demo_server.py' -v",
     "collaborate": "node scripts/collaborate.mjs",
     "collaborate:demo": "node scripts/collaboration-demo.mjs",
@@ -33,7 +39,11 @@
     "knowledge:search": "node scripts/hybrid-search.mjs",
     "hybrid:benchmark": "node scripts/hybrid-benchmark.mjs",
     "rag": "node scripts/rag.mjs",
-    "rag:benchmark": "node scripts/rag-benchmark.mjs"
+    "rag:benchmark": "node scripts/rag-benchmark.mjs",
+    "challenge:build": "node scripts/build-challenge.mjs",
+    "challenge:preview": "npm run challenge:build && python scripts/serve-challenge.py",
+    "challenge:check": "npm run challenge:build && node --test tests/challenge.integration.mjs",
+    "test:challenge:browser": "npm run challenge:build && python -m unittest discover -s tests -p 'test_challenge_browser.py' -v"
   },
   "engines": {
     "node": ">=22.4"

@@ -8,6 +8,8 @@ import time
 import unittest
 from urllib.request import urlopen
 
+import json
+from websockets.sync.client import connect
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +27,7 @@ class ConsoleBrowserTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        env = os.environ | {"IMMUNEMESH_ADMIN_TOKEN":TOKEN,"IMMUNEMESH_PORT":"0",
+        env = os.environ | {"IMMUNEMESH_NOTIFICATIONS":"off","IMMUNEMESH_ADMIN_TOKEN":TOKEN,"IMMUNEMESH_PORT":"0",
                             "IMMUNEMESH_DB":str(Path(tmp.name)/"registry.sqlite3")}
         self.server = subprocess.Popen([sys.executable,"-m","mesh.server"],cwd=ROOT,env=env,
                                        stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
@@ -104,6 +106,71 @@ class ConsoleBrowserTests(unittest.TestCase):
         expect(self.page.locator("#metric-publishing")).to_have_text("1")
         expect(self.page.locator("#metric-revoked")).to_have_text("1")
 
+    def test_signal_playback_layout_and_registry(self):
+        self.unlock()
+        expect(self.page.locator("#layout")).to_have_value("signal")
+        expect(self.page.locator("#play")).to_be_disabled()
+        self.seed()
+        self.page.locator("#guide-mode").click()
+        self.page.locator("#node1").press("Enter")
+        expect(self.page.locator("#picked")).to_have_text("Publisher 1")
+        self.page.locator("#step1").click()
+        expect(self.page.locator("#run-state")).to_have_text("Paused")
+        position = self.page.locator("#scrub").input_value()
+        for layout in ("canvas", "orbit", "signal"):
+            self.page.locator("#layout").select_option(layout)
+            expect(self.page.locator("#picked")).to_have_text("Publisher 1")
+            expect(self.page.locator("#scrub")).to_have_value(position)
+            self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
+        self.page.locator("#to-agent").click()
+        expect(self.page.locator("#agent-rows tr")).to_have_count(1)
+        self.page.locator("#lock-btn").click()
+        expect(self.page.locator("#diagram")).to_be_empty()
+        expect(self.page.locator("#find")).to_have_value("")
+
+    def test_operator_events_replay_and_zoom(self):
+        self.unlock()
+        self.seed()
+        expect(self.page.locator("#event-list button")).to_have_count(9)
+        self.page.locator("#event-list button").first.click()
+        expect(self.page.locator("#event-kind")).to_have_text("Summary read")
+        expect(self.page.locator("#run-state")).to_have_text("Paused")
+        self.page.locator("#zoom-in").click()
+        expect(self.page.locator("#zoom-fit")).to_have_text("125%")
+        self.page.locator("#diagram").press("Home")
+        expect(self.page.locator("#zoom-fit")).to_have_text("100%")
+        self.page.locator("#event-filter").select_option("data")
+        expect(self.page.locator("#event-list button")).to_have_count(3)
+        self.page.locator("#replay-all").click()
+        expect(self.page.locator("#run-state")).to_have_text("Replay")
+        self.page.locator("#live-mode").click()
+        expect(self.page.locator("#run-state")).to_have_text("Live")
+        self.page.locator("#lock-btn").click()
+        expect(self.page.locator("#event-list")).to_be_empty()
+
+    def test_operator_decisions_and_reviews(self):
+        self.unlock()
+        self.seed()
+        find = self.page.locator
+        find("#event-list button").first.click()
+        expect(find("#decision-title")).to_have_text("Summary read")
+        expect(find("#decision-evidence")).to_contain_text("Consent #2")
+        find("#event-flagged").click()
+        expect(find("#event-review-status")).to_have_text("Flagged")
+        find("#event-clear").click()
+        expect(find("#event-review-status")).to_have_text("Unreviewed")
+        find("#run-trust").click()
+        expect(find("#case-verdict")).to_have_text("Absent")
+        expect(find("#case-steps")).to_contain_text("17/9")
+        find("#case-reviewed").click()
+        expect(find("#case-review-status")).to_have_text("Reviewed")
+        find("#trust-scenario").select_option("sparse-history")
+        expect(find("#case-verdict")).to_have_text("Abstained")
+        expect(find("#case-review-status")).to_have_text("Unreviewed")
+        find("#lock-btn").click()
+        expect(find("#decision-evidence")).to_be_empty()
+        expect(find("#case-steps")).to_be_empty()
+
     def test_remove_revoked_identities(self):
         self.unlock()
         self.seed()
@@ -149,6 +216,62 @@ class ConsoleBrowserTests(unittest.TestCase):
         expect(self.page.locator("#metric-registered")).to_have_text("0")
         self.page.locator("#lock-btn").click()
         expect(self.page.locator("#memory-results")).to_be_hidden()
+
+    def test_operator_login_and_lock(self):
+        self.unlock()
+        find = self.page.locator
+        find("#access-panel > summary").click()
+        find("#operator-name").fill("viewer01")
+        find("#operator-password").fill("Browser test only 123!")
+        find("#operator-submit").click()
+        expect(find("#operator-list")).to_contain_text("viewer01")
+        find("#lock-btn").click()
+        find("#login-name").fill("viewer01")
+        find("#login-password").fill("Browser test only 123!")
+        find("#login-btn").click()
+        expect(find("#workspace")).to_be_visible()
+        expect(find("#access-panel")).to_be_hidden()
+        expect(find("#pair")).to_be_hidden()
+        find("#lock-btn").click()
+        expect(find("#operator-list")).to_be_empty()
+
+    def test_local_handoff_and_export(self):
+        self.unlock()
+        find = self.page.locator
+        find("#pair").click()
+        expect(find("#pair-box")).to_be_visible()
+        code = find("#pair-code").input_value()
+        with connect(self.origin.replace("http:", "ws:")+"/console/handoff",
+                     origin="chrome-extension://"+"a"*32,proxy=None) as ws:
+            ws.send(json.dumps({"code":code}))
+            self.assertEqual(json.loads(ws.recv(timeout=3)),{"ready":True})
+            ws.send(json.dumps({"authorized":True,"codes":["IM-003"]}))
+            self.assertEqual(json.loads(ws.recv(timeout=3)),{"accepted":True})
+        expect(find("#received")).to_have_text("1")
+        expect(find("#pair-box")).to_be_hidden()
+        find("#desk-alert").click()
+        find("#label-urgent").click()
+        expect(find("#assigned")).to_contain_text("urgent")
+        find("#review-matrix button.urgent").first.click()
+        find("#matrix-results button").first.click()
+        find("#send-panel summary").click()
+        find("#preview-message").click()
+        expect(find("#message-text")).to_contain_text("Preview only")
+        expect(find("#send-message")).to_be_hidden()
+        find("#advance").click()
+        expect(find("#advance")).to_have_text("Resolve")
+        find("#advance").click()
+        expect(find("#closed")).to_have_text("1 / 1")
+        with self.page.expect_download() as download:
+            find("#export-json").click()
+        report = json.loads(download.value.path().read_text())
+        self.assertEqual(report["incidents"][0]["status"],"resolved")
+        self.assertNotIn(code, str(report))
+        self.page.set_viewport_size({"width":390,"height":844})
+        find("#period").select_option("30")
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
+        find("#lock-btn").click()
+        expect(find("#incident-list")).to_be_empty()
 
     def test_mobile_layout_and_reload_locked(self):
         self.page.set_viewport_size({"width":390,"height":844})

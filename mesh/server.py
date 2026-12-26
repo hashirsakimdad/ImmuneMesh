@@ -1,7 +1,6 @@
-"""Loopback-only synthetic mesh HTTP service and operator console."""
+"""Loopback mesh service, operator console and opt-in local incident register."""
 import asyncio
 import base64
-import hmac
 import os
 import secrets
 import socket
@@ -21,9 +20,14 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .protocol import ProtocolError, agent_id, check, decode, matches, signed_bytes, unique_json, validate, verify
 from .registry import Registry
+from .incidents import Incidents
+from .bridge import install_bridge
+from .access import Access
+from .notifications import Notifications
+from .activity import Activity
 from .streams import install_streams
 from .resources import Resources
-from .trust_lab import run_lab
+from .trust_lab import REVIEW_CASES, run_lab
 from .memory_lab import run_memory_lab
 
 MAX_BODY = 4096
@@ -53,6 +57,12 @@ class Mesh:
         self.purged = set()
         self.registry = Registry(database, MAX_AGENTS) if database is not None else None
         self.agents = {name: Agent(*row) for name, row in self.registry.rows.items()} if self.registry else {}
+        try:
+            self.incidents = Incidents(self.registry)
+        except Exception:
+            self.close()
+            raise
+        self.activity = Activity(self.agents, int(clock()))
 
     def close(self):
         with self.lock:
@@ -92,6 +102,7 @@ class Mesh:
                 check(a is None and name not in self.purged, "identity_already_registered", 409)
                 check(len(self.agents) < MAX_AGENTS, "registry_full", 429)
                 self._save(name, Agent(key, seq), new=True)
+                self.activity.committed(name, kind, now, self.agents[name])
                 return {"status": "registered", "agentId": name}
             check(a is not None and not a.revoked, "unknown_or_revoked_agent", 403)
             verify(c, a.key)
@@ -115,6 +126,7 @@ class Mesh:
                     check(a.read, "read_consent_required", 403)
                     result = self._aggregate(now)
             self._save(name, a)
+            self.activity.committed(name, kind, now, a)
             return result
 
     def revoke(self, name):
@@ -124,6 +136,8 @@ class Mesh:
             check(a is not None, "unknown_agent", 404)
             self._save(name, replace(a, revoked=True, publish=False, read=False, until=0,
                                      indicators=(), publication_until=0))
+            if not a.revoked:
+                self.activity.committed(name, "revoke", int(self.clock()), self.agents[name])
             return {"status": "revoked"}
 
     def purge_revoked(self):
@@ -140,10 +154,11 @@ class Mesh:
             self.purged.update(names)
             return self.snapshot()
 
-    def snapshot(self):
-        """Administrator-only view; no raw keys or per-agent indicator content."""
+    def snapshot(self, role="admin"):
+        """Authorized console view; no raw keys or per-agent indicator content."""
         with self.lock:
             now = int(self.clock())
+            self.activity.expire(now)
             rows = []
             for name, a in sorted(self.agents.items()):
                 live = not a.revoked and now < a.until
@@ -155,14 +170,35 @@ class Mesh:
                     "publishing": active, "publicationUntil": a.publication_until if active else None,
                     "lastSequence": a.seq,
                 })
-            return self._aggregate(now) | {
-                "meshId": self.mesh_id, "storage": "sqlite" if self.registry else "memory",
+            return self._aggregate(now) | self.incidents.snapshot(now) | {
+                "role":role, "meshId": self.mesh_id, "storage": "sqlite" if self.registry else "memory",
                 "serverTime": now, "maxAgents": MAX_AGENTS,
                 "registeredAgents": len(rows),
                 "revokedAgents": sum(r["revoked"] for r in rows),
                 "consentedAgents": sum(r["publishConsent"] or r["readConsent"] for r in rows),
                 "agents": rows,
+                "events": [event.copy() for event in self.activity.events],
+                "decisionEvidence": {k: v.copy() for k, v in self.activity.evidence.items()},
+                "reviews": self.activity.reviews.copy(),
+                "agentStatus": {r["agentId"]: self.activity.status(r) for r in rows},
             }
+
+    def review(self, data, role="admin"):
+        """Bounded operator annotations, kept separate from commands and votes."""
+        check(type(data) is dict and set(data) == {"meshId", "target", "status"}
+              and all(type(v) is str for v in data.values())
+              and data["status"] in ("reviewed", "flagged", "clear"), "invalid_review")
+        with self.lock:
+            self.activity.expire(int(self.clock()))
+            target = data["target"]
+            check(data["meshId"] == self.mesh_id and
+                  (target in REVIEW_CASES or any(target == f"event:{e['id']}" for e in self.activity.events)),
+                  "review_target_unavailable", 409)
+            if data["status"] == "clear":
+                self.activity.reviews.pop(target, None)
+            else:
+                self.activity.reviews[target] = data["status"]
+            return self.snapshot(role)
 
     def seed_demo(self):
         """Explicit administrator-triggered synthetic peers; private keys discarded."""
@@ -201,6 +237,10 @@ class Mesh:
                 except (sqlite3.Error, RuntimeError):
                     raise ProtocolError("registry_write_failed", 503) from None
             self.agents.update(new_agents)
+            for event in staged.activity.events:
+                name = event["agentId"]
+                self.activity.committed(name, event["kind"], event["at"], new_agents[name],
+                                        captured=staged.activity.evidence.get(str(event["id"])))
             return self.snapshot()
 
 
@@ -214,6 +254,7 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
         try:
             yield
         finally:
+            access.accounts.close()
             mesh.close()
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
@@ -221,7 +262,10 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
     app.state.mesh = mesh
     resources = Resources(http_limit, stream_limit)
     app.state.resources = resources
-    install_streams(app, mesh, admin_token, resources)
+    access = Access(admin_token, mesh)
+    notifications = Notifications(mesh, access)
+    install_streams(app, mesh, access, resources)
+    install_bridge(app, mesh, resources)
 
     @app.exception_handler(ProtocolError)
     async def protocol_error(request, exc):
@@ -232,6 +276,8 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
         # Signed peer endpoints remain browser-inaccessible. Only the operator
         # console accepts an exact same-origin browser request, and still needs
         # the explicit admin header. Never enable CORS.
+        if any(len(request.headers.getlist(h)) > 1 for h in ("origin","host","sec-fetch-site")):
+            return JSONResponse({"error":"ambiguous_request"}, status_code=400)
         origin = request.headers.get("origin")
         console = request.url.path.startswith("/console/")
         expected = "http://" + request.headers.get("host", "")
@@ -253,10 +299,46 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
         )
         return response
 
-    def admin(request):
-        # ASCII bytes avoid exceptions from user-controlled header characters.
-        supplied = request.headers.get("x-admin-token", "").encode("latin-1")
-        check(hmac.compare_digest(supplied, admin_token.encode("ascii")), "admin_required", 403)
+    readers = ("admin", "analyst", "viewer")
+    reviewers = ("admin", "analyst")
+
+    def authorize(request, roles=("admin",)):
+        supplied = request.headers.getlist("x-admin-token")
+        check(len(supplied) == 1, "admin_required", 403)
+        return access.authorize(supplied[0], roles)
+
+    @app.post("/console/api/login")
+    async def login(request: Request):
+        check(not request.query_params, "invalid_login")
+        return await asyncio.to_thread(access.accounts.login, await body(request))
+
+    @app.post("/console/api/logout")
+    @app.post("/console/api/activity")
+    def session(request: Request):
+        authorize(request, readers)
+        check(not request.query_params, "invalid_session")
+        return access.accounts.interact(request.headers["x-admin-token"],
+                                        request.url.path.endswith("/logout"))
+
+    @app.get("/console/api/operators")
+    @app.post("/console/api/operators")
+    async def operators(request: Request):
+        authorize(request)
+        check(not request.query_params, "invalid_operator")
+        data = None
+        if request.method == "POST":
+            data = await body(request)
+            check(type(data) is dict, "invalid_operator")
+        return await asyncio.to_thread(access.accounts.manage, data,
+                                       request.headers["x-admin-token"], access.authorize)
+
+    @app.post("/console/api/access")
+    async def delegate(request: Request):
+        authorize(request)
+        check(not request.query_params, "invalid_delegation")
+        check(secrets.compare_digest(request.headers["x-admin-token"], access.admin),
+              "terminal_required", 403)
+        return access.manage(await body(request))
 
     async def body(request):
         check(request.headers.get("content-type", "").lower() == "application/json", "json_required", 415)
@@ -278,8 +360,11 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
 
     @app.post("/v1/register")
     async def register(request: Request):
-        admin(request)
-        return mesh.command("register", await body(request))
+        authorize(request)
+        data = await body(request)
+        with mesh.lock:
+            authorize(request)
+            return mesh.command("register", data)
 
     @app.post("/v1/consent")
     async def consent(request: Request):
@@ -295,8 +380,9 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
 
     @app.delete("/v1/agents/{agent_id}")
     def revoke(agent_id: str, request: Request):
-        admin(request)
-        return mesh.revoke(agent_id)
+        with mesh.lock:
+            authorize(request)
+            return mesh.revoke(agent_id)
 
     @app.get("/")
     def home():
@@ -316,50 +402,115 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
     def dashboard_js():
         return FileResponse(assets / "dashboard.js", media_type="text/javascript")
 
+    @app.get("/console/decisions.js")
+    def decisions_js():
+        return FileResponse(assets / "decisions.js", media_type="text/javascript")
+
+    @app.get("/console/reports.js")
+    def reports_js():
+        return FileResponse(assets / "reports.js", media_type="text/javascript")
+
+    @app.get("/console/incidents.js")
+    def incidents_js():
+        return FileResponse(assets / "incidents.js", media_type="text/javascript")
+
+    @app.post("/console/api/pair")
+    async def pair(request: Request):
+        authorize(request)
+        data = await body(request)
+        check(not request.query_params and type(data) is dict and set(data) == {"enable"}
+              and type(data["enable"]) is bool, "invalid_pairing")
+        with mesh.lock:
+            authorize(request)
+            if data["enable"]:
+                return mesh.incidents.pair(int(clock()))
+            mesh.incidents.pending = None
+            return {"code":None,"expires":None}
+
+    @app.post("/console/api/incidents")
+    async def change_incident(request: Request):
+        authorize(request, reviewers)
+        check(not request.query_params, "invalid_transition")
+        data = await body(request)
+        with mesh.lock:
+            role = authorize(request, reviewers)
+            mesh.incidents.update(data, int(clock()), role)
+            return mesh.snapshot(role)
+
+    @app.post("/console/api/notify")
+    async def notify(request: Request):
+        authorize(request)
+        check(not request.query_params, "invalid_notification")
+        data = await body(request)
+        return await asyncio.to_thread(notifications.handle, data, request.headers["x-admin-token"])
+
+    @app.post("/console/api/priority")
+    async def label_incident(request: Request):
+        authorize(request, reviewers)
+        check(not request.query_params, "invalid_priority")
+        data = await body(request)
+        with mesh.lock:
+            role = authorize(request, reviewers)
+            mesh.incidents.label(data, int(clock()), role)
+            return mesh.snapshot(role)
+
+    @app.post("/console/api/reviews")
+    async def review(request: Request):
+        authorize(request, reviewers)
+        check(not request.query_params, "invalid_review")
+        data = await body(request)
+        with mesh.lock:
+            return mesh.review(data, authorize(request, reviewers))
+
     @app.get("/console/api/snapshot")
     def console_snapshot(request: Request):
-        admin(request)
-        return mesh.snapshot()
+        return mesh.snapshot(authorize(request, readers))
 
     @app.get("/console/api/resources")
     def console_resources(request: Request):
-        admin(request)
+        authorize(request)
         return resources.snapshot()
 
     @app.get("/console/api/trust")
     def console_trust(request: Request):
-        admin(request)
+        authorize(request, readers)
         # Pure bounded experiment; never reads or writes live mesh state.
-        check(not request.query_params, "unsupported_trust_input", 400)
-        return run_lab()
+        params = request.query_params.multi_items()
+        check(not params or params == [("explain", "1")], "unsupported_trust_input", 400)
+        return run_lab(explain=bool(params))
 
     @app.get("/console/api/memory")
     def console_memory(request: Request):
-        admin(request)
+        authorize(request, readers)
         check(not request.query_params, "unsupported_memory_input", 400)
         return run_memory_lab()
 
     @app.post("/console/api/demo")
     async def console_demo(request: Request):
-        admin(request)
+        authorize(request)
         data = await body(request)
         check(type(data) is dict and set(data) == {"userAuthorized"} and data["userAuthorized"] is True,
               "explicit_synthetic_authorization_required", 400)
-        return mesh.seed_demo()
+        with mesh.lock:
+            authorize(request)
+            return mesh.seed_demo()
 
     @app.post("/console/api/purge-revoked")
     async def console_purge(request: Request):
-        admin(request)
+        authorize(request)
         data = await body(request)
         check(type(data) is dict and set(data) == {"userAuthorized"} and data["userAuthorized"] is True,
               "explicit_purge_authorization_required", 400)
-        return mesh.purge_revoked()
+        with mesh.lock:
+            authorize(request)
+            return mesh.purge_revoked()
 
     @app.delete("/console/api/agents/{agent_id}")
     def console_revoke(agent_id: str, request: Request):
-        admin(request)
-        mesh.revoke(agent_id)
-        return mesh.snapshot()
+        with mesh.lock:
+            authorize(request)
+            mesh.revoke(agent_id)
+            return mesh.snapshot()
 
     return app
 

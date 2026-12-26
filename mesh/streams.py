@@ -1,6 +1,5 @@
 """Read-only local streams with separate operator and peer authorization."""
 import asyncio
-import hmac
 import time
 
 from fastapi import WebSocket, WebSocketDisconnect
@@ -8,7 +7,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from .protocol import check, unique_json, ProtocolError
 
 
-def install_streams(app, mesh, secret, resources):
+def install_streams(app, mesh, access, resources):
     @app.websocket("/console/stream")
     @app.websocket("/v1/stream")
     async def stream(ws: WebSocket):
@@ -27,6 +26,7 @@ def install_streams(app, mesh, secret, resources):
 
     async def serve(ws, operator):
         await ws.accept()
+        name = None
         try:
             message = await asyncio.wait_for(ws.receive(), 5)
             if message["type"] == "websocket.disconnect":
@@ -35,9 +35,8 @@ def install_streams(app, mesh, secret, resources):
             check(raw is not None and len(raw.encode()) <= 4096)
             auth = unique_json(raw.encode())
             if operator:
-                check(type(auth) is dict and set(auth) == {"token"}
-                      and type(auth["token"]) is str and auth["token"].isascii()
-                      and hmac.compare_digest(auth["token"], secret))
+                check(type(auth) is dict and set(auth) == {"token"})
+                access.authorize(auth["token"], ("admin","analyst","viewer"))
             else:
                 mesh.command("subscribe", auth)
                 name = auth["agentId"]
@@ -48,7 +47,8 @@ def install_streams(app, mesh, secret, resources):
                 with mesh.lock:
                     now = int(mesh.clock())
                     if operator:
-                        data = mesh.snapshot()
+                        role = access.authorize(auth["token"], ("admin","analyst","viewer"))
+                        data = mesh.snapshot(role)
                         state = data.copy()
                         state.pop("serverTime")
                     else:
@@ -71,3 +71,7 @@ def install_streams(app, mesh, secret, resources):
             await ws.close(1008)
         except (WebSocketDisconnect, OSError):
             return
+        finally:
+            if name is not None:
+                with mesh.lock:
+                    mesh.activity.disconnect(name, int(mesh.clock()))

@@ -1,0 +1,74 @@
+{
+  "brand": "ImmuneMesh",
+  "networks": [
+    {
+      "name": "immunemesh",
+      "front_man": "coordinator",
+      "hocon": "./immunemesh.network.json",
+      "description": "Review synthetic sign-in indicators and compare guided fixes in the browser.",
+      "tags": [
+        "security-review",
+        "synthetic",
+        "browser"
+      ],
+      "sample_queries": [
+        "Which findings need attention first?",
+        "Which checks changed between the two sign-in examples?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "byok_router": "https://api.openai.com/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "No automatic peer links. A visitor can approve an exact read-only network for one comparison."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "immunemesh",
+    "front_man": "coordinator",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#006955"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "immunemesh",
+        "front_man": "coordinator",
+        "aliases": [
+          "immunemesh",
+          "coordinator"
+        ],
+        "url": "immunemesh"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "agentTools": [
+      "read_review"
+    ]
+  }
+}

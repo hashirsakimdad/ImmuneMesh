@@ -6,6 +6,12 @@ Package **1.3.0-rc.2** targets a single trusted workstation. The project milesto
 
 Open the standalone HTML file in a browser. The demo and connected console use the same light Signal layout. Select a publisher to inspect its status, use **Replay** to step through events, or choose **Guide** to watch the exchange. Choose **Demo** to return to sample events. **Reset preview** restores the sample data.
 
+## Find the next incident
+
+In **Incidents**, search for an incident ID, indicator code or description. Combine status with an assigned priority. Choose **Review order** to see active cases first, with a short reason beside each entry. The order is urgent assignments, partial reports, credential concerns, urgent suggestions from similar cases, remaining unassigned work, routine assignments, then resolved cases. Earlier reports come first within each group. Coverage and credential concerns can move a routine case forward without changing its label.
+
+The suggestion uses the existing nearest-neighbor model and all retained cases, even if search hides them. Search stays in memory and clears on lock. Filtering does not change report exports. **Clear filters** restores the newest reports first. No case changes automatically.
+
 ## Windows quick start
 
 From an extracted, trusted source folder in PowerShell, use an ordinary Windows account with Python 3.12 and Node.js 22.4 or later installed.

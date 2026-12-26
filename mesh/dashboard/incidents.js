@@ -42,6 +42,34 @@ export function investigate(item,rows,guidance){
   return {evidence,related,vote,recommendation};
 }
 
+// Filters affect the queue, never the context used to explain a recommendation.
+export function reviewQueue(rows, guidance, {query='', status='all', priority='all', order='recent'}={}){
+  const needle=query.trim().toLowerCase().replace(/^#/,'');
+  const shown=rows.filter(row=>{
+    if(status!=='all' && row.status!==status)return false;
+    const label=row.priority?.label;
+    const assigned=label && label!=='clear'?label:'unassigned';
+    if(priority!=='all' && priority!==assigned)return false;
+    return !needle || String(row.id).toLowerCase().includes(needle) ||
+      row.codes.some(code=>[code,guidance[code][0]].some(text=>text.toLowerCase().includes(needle)));
+  });
+  if(order!=='review')return shown.map(row=>({row}));
+  function rank(row){
+    if(row.status==='resolved')return [6,'Resolved'];
+    if(row.priority?.label==='urgent')return [0,'Marked urgent'];
+    const {evidence,vote}=investigate(row,rows,guidance);
+    if(evidence.incomplete)return [1,'Partial report'];
+    if(evidence.sensitive)return [2,'Credential handling'];
+    if(row.priority?.label==='routine')return [5,'Marked routine'];
+    if(vote.label==='urgent')return [3,'Similar cases suggest urgent review'];
+    return [4,'Awaiting review'];
+  }
+  return shown.map(row=>{
+    const [group,reason]=rank(row);
+    return {row,group,reason};
+  }).sort((a,b)=>a.group-b.group || a.row.created-b.row.created || String(a.row.id).localeCompare(String(b.row.id)));
+}
+
 // Local incident desk. Keep the browser inbox independent of the synthetic registry.
 const statusLabels={open:'Open',investigating:'Investigating',resolved:'Resolved'};
 const transition={open:['Investigate','investigating'],investigating:['Resolve','resolved'],resolved:['Reopen','open']};
@@ -128,10 +156,13 @@ export function createDesk(doc,{guidance,operate}){
   $('cancel-pair').onclick=()=>operate('/console/api/pair','POST',{enable:false});
   $('pair-code').onclick=()=>$('pair-code').select();
   function draw(){
-    const filter=$('incident-filter').value||'all';
     const rows=state.incidents||[];
-    const shown=rows.filter(r=>filter==='all'||r.status===filter);
-    const item=shown.find(r=>r.id===selected)||shown[0];
+    const shown=reviewQueue(rows,guidance,{
+      query:$('desk-search').value, status:$('incident-filter').value||'all',
+      priority:$('desk-priority').value||'all',order:$('desk-order').value
+    });
+    $('desk-matches').textContent=shown.length+' of '+rows.length+' shown';
+    const item=(shown.find(entry=>entry.row.id===selected)||shown[0])?.row;
     selected=item?.id||null;
     $('desk-count').textContent=rows.filter(r=>r.status!=='resolved').length+' active · '+rows.length+' / 128 retained';
     $('desk-limit').hidden=rows.length<128;
@@ -142,18 +173,29 @@ export function createDesk(doc,{guidance,operate}){
     $('incident-detail').hidden=!item;
     $('incident-empty').hidden=!!item;
     $('incident-empty').textContent=rows.length?'No incidents match this filter.':'No browser reports yet. Pair the local extension after an authorized inspection.';
-    for(const row of shown){
+    for(const [position,{row,reason}] of shown.entries()){
       const btn=node('button','','incident-row');
       btn.setAttribute('aria-pressed',String(row.id===selected));
       btn.append(node('small','#'+row.id.slice(-6)+' · '+stamp(row.created)),
         node('strong',guidance[row.codes[0]][0]+(row.codes.length>1?' +'+(row.codes.length-1):'')),
         node('span',statusLabels[row.status],'badge '+row.status));
-      if(row.priority && row.priority.label!=='clear')btn.append(node('small',row.priority.label,'review-'+row.priority.label));
-      btn.onclick=()=>{selected=row.id;draw();};
+      if(row.priority && row.priority.label!=='clear' && !reason?.startsWith('Marked ')){
+        btn.append(node('small',row.priority.label,'review-'+row.priority.label));
+      }
+      if(reason && row.status!=='resolved')btn.append(node('small',reason,'order-reason'));
+      btn.onclick=()=>{
+        selected=row.id;
+        draw();
+        $('incident-list').querySelectorAll('button')[position]?.focus?.({preventScroll:true});
+      };
       $('incident-list').append(btn);
     }
     controls(ready);
-    if(!item)return;
+    if(!item){
+      clearMessage();
+      $('advance').onclick=$('preview-message').onclick=null;
+      return;
+    }
     prepareMessage(item);
     showAdvice(item,rows);
     $('incident-title').textContent='#'+item.id.slice(-6)+' · '+statusLabels[item.status];
@@ -176,7 +218,16 @@ export function createDesk(doc,{guidance,operate}){
     $('advance').textContent=label;
     $('advance').onclick=()=>operate('/console/api/incidents','POST',{id:item.id,revision:item.revision,status});
   }
-  $('incident-filter').onchange=()=>{if(state)draw();};
+  function resetFilters(){
+    $('incident-filter').value='all';
+    $('desk-priority').value='all';
+    $('desk-search').value='';
+    $('desk-order').value='recent';
+  }
+  const refilter=()=>{if(state)draw();};
+  $('incident-filter').onchange=$('desk-priority').onchange=$('desk-search').oninput=refilter;
+  $('desk-order').onchange=()=>{selected=null;refilter();};
+  $('desk-reset').onclick=()=>{resetFilters();selected=null;refilter();};
   function render(s){
     const first=!state||s.meshId!==state.meshId;
     const newest=s.incidents?.[0]?.id;
@@ -202,12 +253,13 @@ export function createDesk(doc,{guidance,operate}){
     for(const label of labels)$('label-'+label).onclick=null;
     $('assist-related').replaceChildren();
     for(const id of ['assist-title','assist-action','assist-matches','assist-vote','assigned'])$(id).textContent='';
-    $('incident-filter').value='all';
+    resetFilters();
+    $('desk-matches').textContent='';
     for(const name of ['incident-list','incident-evidence','incident-history','incident-path'])$(name).replaceChildren();
     for(const name of ['incident-title','incident-meta','desk-count','desk-alert'])$(name).textContent='';
   }
   function openIncident(id){
-    $('incident-filter').value='all';
+    resetFilters();
     selected=id;
     draw();
     $('desk-alert').hidden=true;

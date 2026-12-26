@@ -323,6 +323,18 @@
      <button id="pair">Pair browser</button>
     </div>
    </div>
+   <div class="desk-tools">
+    <input id="desk-search" type="search" aria-label="Search incident ID, code or finding" placeholder="Search ID, code or finding" autocomplete="off" spellcheck="false" maxlength="80">
+    <select id="desk-priority" aria-label="Filter assigned priority">
+     <option value="all">All priorities</option><option value="urgent">Urgent</option>
+     <option value="routine">Routine</option><option value="unassigned">Unassigned</option>
+    </select>
+    <select id="desk-order" aria-label="Sort incidents">
+     <option value="recent">Newest first</option><option value="review">Review order</option>
+    </select>
+    <button id="desk-reset" class="secondary">Clear filters</button>
+    <span id="desk-matches" role="status"></span>
+   </div>
    <p id="desk-limit" class="empty" role="status" hidden></p>
    <div id="pair-box" hidden>
     <strong id="pair-ttl"></strong>

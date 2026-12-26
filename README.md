@@ -34,7 +34,7 @@ Open **Security monitor** as an administrator to inspect sign-in activity, repea
 
 [Start here for installation, access roles, the optional local extension and reporting](docs/STAGE_7.md). The default extension keeps network access disabled. A separately built edition can send approved page indicator codes once to the local incident desk. The signed mesh and the trust lab remain synthetic.
 
-For a quick offline walkthrough use `npm run test:preview` after installing the mesh requirements. Open `artifacts/ImmuneMesh-9.4.html`, choose **Simulate report** and click the notification. The preview works with sample data. Verify browser behavior separately with Chromium.
+For a quick offline walkthrough use `npm run test:preview` after installing the mesh requirements. Open `artifacts/ImmuneMesh-10-RC1.html`, choose **Simulate report** and click the notification. The preview works with sample data. Verify browser behavior separately with Chromium.
 
 ### Open Agentic Web Challenge demo
 

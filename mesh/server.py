@@ -395,6 +395,12 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
         return access.accounts.interact(request.headers["x-admin-token"],
                                         request.url.path.endswith("/logout"))
 
+    @app.post("/console/api/audit/policy")
+    async def alert_policy(request: Request):
+        authorize(request)
+        check(not request.query_params, "invalid_policy")
+        return await asyncio.to_thread(audit.configure, access, request.headers["x-admin-token"], await body(request))
+
     @app.get("/console/api/audit")
     def security_monitor(request: Request):
         authorize(request)

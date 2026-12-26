@@ -33,7 +33,7 @@
 </aside>
 <main id="overview">
  <header>
-  <div><h1>Network overview</h1><p id="updated">Local mesh · Stage 9.4</p></div>
+  <div><h1>Network overview</h1><p id="updated">Local mesh · Stage 10 RC1</p></div>
   <div class="actions">
    <select id="layout" aria-label="Dashboard layout">
     <option value="signal">Signal</option><option value="canvas">Canvas</option><option value="orbit">Orbit</option>
@@ -189,6 +189,25 @@
    </div>
   </div>
   <div id="audit-content" hidden>
+   <details class="audit-box" id="audit-settings">
+    <summary>Alert settings &amp; retention</summary>
+    <form id="audit-form">
+     <div class="audit-fields">
+      <label>Rejected attempts<input id="audit-threshold" type="number" min="2" max="10" required></label>
+      <label>Time window<select id="audit-window"><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label>
+      <label>Retained events<select id="audit-retention"><option>100</option><option>200</option><option>500</option></select></label>
+     </div>
+     <label><input id="audit-announce" type="checkbox"> Announce changes in alert count to screen readers</label>
+     <p id="audit-example"></p>
+     <label id="audit-confirmation" hidden><input id="audit-trim" type="checkbox"> I understand that lowering retention permanently removes the oldest excess events.</label>
+     <div class="actions">
+      <button id="audit-save">Save settings</button>
+      <button id="audit-defaults" class="secondary" type="button">Use defaults</button>
+      <button id="audit-revert" class="secondary" type="button">Discard edits</button>
+     </div>
+     <p id="audit-result" role="status"></p>
+    </form>
+   </details>
    <div class="audit-stats">
     <div><span>Successful sign-ins</span><strong id="audit-accepted"></strong><small>Last hour</small></div>
     <div><span>Rejected sign-ins</span><strong id="audit-rejected"></strong><small>Last hour</small></div>
@@ -523,7 +542,7 @@
         </div>
       </section>
     </div>
-    <footer><strong>ImmuneMesh</strong><span>Stage 9.4 · Local</span>
+    <footer><strong>ImmuneMesh</strong><span>Stage 10 RC1 · Local</span>
       <a href="http://127.0.0.1:8765/workspace/">Research workspace</a><a href="#overview">Back to top ↑</a></footer>
   </main>
   <dialog id="purge-dialog" aria-labelledby="purge-title">

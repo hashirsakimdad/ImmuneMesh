@@ -988,16 +988,45 @@ function sessionEvent(action) {
     .then(r=>{if(r.status===403 && session===token && action==='activity')lock('Session expired.',true);})
     .catch(()=>{ /* The server also enforces session expiry. */ });
 }
-const auditView=createAudit(document);
+let auditWrite=null;
+async function changeAudit(resource,payload){
+  if(!token||snapshot?.role!=='admin'||!$('audit-panel').open||auditWrite)return;
+  const controller=new AbortController();
+  auditWrite=controller;
+  auditRequest?.abort();
+  auditRequest=null;
+  const timer=setTimeout(()=>controller.abort(),8000);
+  try{
+    const response=await fetch('/console/api/audit/'+resource,{method:'POST',
+      headers:{'X-Admin-Token':token,'Content-Type':'application/json'},body:JSON.stringify(payload),
+      credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal});
+    if(controller!==auditWrite)return;
+    if(response.status===403||response.status===401){lock('Access expired. Sign in again.',true);return;}
+    if(!response.ok)return {message:response.status===409?'This record changed or is unavailable. Refresh and review it.':
+      'Could not save. Check your selections and retry.'};
+    return {ok:true,value:await response.json()};
+  }catch{
+    return {message:'Could not confirm the change. Check the current record before retrying.'};
+  }finally{
+    clearTimeout(timer);
+    if(controller===auditWrite){
+      auditWrite=null;
+      refreshAudit();
+    }
+  }
+}
+const auditView=createAudit(document,{submit:changeAudit});
 let auditRequest=null;
 function clearAudit(){
+  auditWrite?.abort();
+  auditWrite=null;
   auditRequest?.abort();
   auditRequest=null;
   auditView.clear();
   $('audit-refresh').disabled=false;
 }
 async function refreshAudit(){
-  if(!token || snapshot?.role!=='admin' || !$('audit-panel').open || auditRequest)return;
+  if(!token || snapshot?.role!=='admin' || !$('audit-panel').open || auditRequest || auditWrite)return;
   const controller=new AbortController();
   auditRequest=controller;
   $('audit-refresh').disabled=true;
@@ -1350,7 +1379,7 @@ function lock(message='Console locked.', error=false) {
   $('memory-empty').hidden = false;
 
   for (const id of ['metric-registered','metric-publishing','metric-consented','metric-revoked','mesh-id','updated','metric-capacity','storage-label']) $(id).textContent = '—';
-  $('updated').textContent = 'Local mesh · Stage 9.4';
+  $('updated').textContent = 'Local mesh · Stage 10 RC1';
   $('authorize-demo').checked = false;
   if ($('revoke-dialog').open) $('revoke-dialog').close('cancel');
   if ($('purge-dialog').open) $('purge-dialog').close('cancel');

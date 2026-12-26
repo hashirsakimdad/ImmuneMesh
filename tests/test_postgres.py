@@ -161,6 +161,8 @@ class PostgresTests(unittest.TestCase):
         with self.client() as c:
             old, previous = self.fixture(c)
             db = c.app.state.mesh.registry.connection
+            db.execute("DROP TABLE console_cases")
+            db.execute("DROP TABLE console_policy")
             db.execute("DROP TABLE console_factors")
             db.execute("UPDATE metadata SET version=1")
         self.check_recovery(old, previous)

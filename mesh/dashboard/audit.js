@@ -23,7 +23,7 @@ export function auditCSV(report,events){
       report.historyLimit,report.atCapacity].map(cell).join(','))].join('\r\n')+'\r\n';
 }
 
-export function createAudit(doc,{demo=false}={}){
+export function createAudit(doc,{demo=false,submit}={}){
   const $=id=>doc.getElementById('audit-'+id);
   const text=(id,value)=>{$(id).textContent=value;};
   const label=(tag,value,cls='')=>{
@@ -40,6 +40,70 @@ export function createAudit(doc,{demo=false}={}){
   };
   const list=(id,items,empty)=>$(id).replaceChildren(...(items.length?items:[label('p',empty)]));
   let data=null, filtered=[], subjectsKey=null;
+  let draft=null,dirty=false;
+  function values(){
+    return {threshold:Number($('threshold').value),windowSeconds:Number($('window').value),
+      historyLimit:Number($('retention').value),announce:$('announce').checked,revision:draft.revision};
+  }
+  function preview(){
+    const v=values();
+    const count=[1,3,4,8,12,20].filter(age=>age*60<v.windowSeconds).length;
+    const valid=Number.isInteger(v.threshold)&&v.threshold>=2&&v.threshold<=10;
+    text('example',valid?'Sample rejections 1, 3, 4, 8, 12 and 20 minutes ago. '+count+' in this window · '+
+      (count>=v.threshold?'Would alert':'Below threshold')+'.':'Choose a whole number from 2 to 10.');
+    $('confirmation').hidden=v.historyLimit>=draft.historyLimit;
+    $('trim').required=!$('confirmation').hidden;
+  }
+  function fill(v){
+    $('threshold').value=String(v.threshold);
+    $('window').value=String(v.windowSeconds);
+    $('retention').value=String(v.historyLimit);
+    $('announce').checked=v.announce;
+    $('trim').checked=false;
+    text('result','');
+    preview();
+  }
+  function setPolicy(v){
+    if(!v)return;
+    if(!draft || (!dirty&&v.revision!==draft.revision)){
+      draft=v;
+      dirty=false;
+      fill(v);
+    }
+    if(v.revision!==draft.revision)text('result','Another administrator updated settings. Discard edits to reload.');
+    $('total').setAttribute('aria-live',v.announce?'polite':'off');
+    $('save').hidden=demo;
+    $('save').disabled=v.revision!==draft.revision;
+  }
+  $('form').oninput=()=>{
+    if(!draft)return;
+    dirty=true;
+    text('result','');
+    preview();
+  };
+  $('defaults').onclick=()=>{
+    dirty=true;
+    fill({threshold:3,windowSeconds:300,historyLimit:200,announce:true});
+    text('result',demo?'Sample defaults loaded.':'Review and save to apply defaults.');
+  };
+  $('revert').onclick=()=>{
+    draft=null;
+    setPolicy(data.policy);
+  };
+  $('form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!draft||demo)return;
+    const pending=draft;
+    $('save').disabled=true;
+    const result=await submit('policy',{policy:values(),confirmTrim:$('trim').checked});
+    if(pending!==draft)return;
+    if(result?.ok){
+      draft=null;
+      setPolicy(result.value);
+      text('result','Settings saved.');
+    }else if(result)text('result',result.message);
+    $('save').disabled=false;
+  });
   function filter(){
     if(!data)return;
     const name=$('subject').value, kind=$('kind').value;
@@ -57,6 +121,7 @@ export function createAudit(doc,{demo=false}={}){
   $('subject').onchange=$('kind').onchange=filter;
   function render(report){
     data=report;
+    setPolicy(data.policy);
     const s=data.summary;
     $('content').hidden=false;
     $('json').disabled=false;
@@ -66,7 +131,7 @@ export function createAudit(doc,{demo=false}={}){
     text('count',data.sessions.length);
     text('status',demo?'Simulated account activity · Offline sample':
       'Updated '+time(data.asOf)+' · Refreshes every 5 seconds while open');
-    text('total',data.alerts.length);
+    if(String($('total').textContent)!==String(data.alerts.length))text('total',data.alerts.length);
     $('total').classList.toggle('warn',!!data.alerts.length);
     text('rule',data.threshold+' or more rejections per username in '+data.windowSeconds/60+' minutes. Select an alert to review rejections.');
     const names=[...new Set([...data.accounts.map(a=>a.name),...data.events.map(e=>e.subject)])].sort();
@@ -117,7 +182,13 @@ export function createAudit(doc,{demo=false}={}){
     filter();
   }
   function clear(){
-    data=subjectsKey=null;
+    data=subjectsKey=draft=null;
+    dirty=false;
+    $('settings').open=false;
+    $('trim').checked=$('announce').checked=false;
+    for(const id of ['window','retention','threshold'])$(id).value='';
+    text('example','');
+    text('result','');
     filtered=[];
     $('json').disabled=$('csv').disabled=$('content').hidden=true;
     for(const id of ['bars','subject','sessions','alerts','accounts','events'])$(id).replaceChildren();

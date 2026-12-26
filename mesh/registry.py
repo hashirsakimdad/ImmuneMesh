@@ -11,7 +11,7 @@ from .protocol import agent_id, integer
 from .incidents import Incidents
 from .accounts import TABLES, validate_accounts
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 AGENTS_SQL = """CREATE TABLE agents (
     agent_id TEXT PRIMARY KEY,
     public_key BLOB NOT NULL CHECK(length(public_key)=32),
@@ -29,7 +29,7 @@ INCIDENTS_SQL = """CREATE TABLE console_incidents (
 
 def schema_version(db):
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version not in (0, 1, 2, 3, SCHEMA_VERSION):
+    if version not in (0, 1, 2, 3, 4, SCHEMA_VERSION):
         raise ValueError("Unsupported registry schema")
     return version
 

@@ -771,3 +771,11 @@ footer a+a{margin-left:6px}
  .audit-stats,.audit-columns{gap:8px}
 }
 @media print{#audit-panel{display:none}}
+.audit-box{margin:15px 0;padding:15px;border-radius:13px;border:1px solid var(--line);background:var(--soft)}
+.audit-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:12px;margin:14px 0}
+.audit-box label{font-size:13px;color:var(--sub)}
+.audit-fields label{display:grid;gap:6px;min-width:0}
+.audit-fields input,.audit-fields select{height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);width:100%}
+.audit-box .actions{margin-top:14px}
+#audit-box input[type=checkbox],#audit-form input[type=checkbox]{accent-color:var(--primary)}
+#audit-panel #audit-confirmation{color:var(--red)}

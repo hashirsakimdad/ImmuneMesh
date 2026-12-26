@@ -17,6 +17,7 @@
     "mesh:postgres": "python -m mesh.dashboard_cli --postgres",
     "mesh:simulate": "node scripts/simulate-mesh.mjs",
     "mesh:serve": "python -m mesh.server",
+    "mesh:preflight": "python -m mesh.preflight",
     "mesh:dashboard": "python -m mesh.dashboard_cli",
     "test:toolbar": "npm run build:connected && python -m mesh.acceptance",
     "test:extension:browser": "npm run build:connected && python -m unittest discover -s tests -p 'test_extension_browser.py' -v",

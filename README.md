@@ -1,10 +1,14 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**v1.3.0-alpha.1 (Stage 9.1)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**v1.3.0-alpha.2 (Stage 9.2)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The browser agent is intentionally deterministic and bounded. It is not an autonomous vulnerability scanner and cannot confirm that a website is secure or vulnerable.
 
 ## Quick start
+
+### Stage 9.2
+
+[Manage passwords, sessions and account recovery](docs/ACCOUNT_SECURITY.md). A named operator can open **Account security** to inspect their sessions, sign out other sessions and update their password. Recovery requires a one-time code from the terminal administrator. Back up an existing registry before upgrading.
 
 ### Stage 9.1
 
@@ -22,7 +26,7 @@ The browser agent is intentionally deterministic and bounded. It is not an auton
 
 [Start here for installation, access roles, the optional local extension and reporting](docs/STAGE_7.md). The default extension keeps network access disabled. A separately built edition can send approved page indicator codes once to the local incident desk. The signed mesh and the trust lab remain synthetic.
 
-For a quick offline walkthrough use `npm run test:preview` after installing the mesh requirements. Open `artifacts/ImmuneMesh-9.1.html`, choose **Simulate report** and click the notification. The preview works with sample data. Verify browser behavior separately with Chromium.
+For a quick offline walkthrough use `npm run test:preview` after installing the mesh requirements. Open `artifacts/ImmuneMesh-9.2.html`, choose **Simulate report** and click the notification. The preview works with sample data. Verify browser behavior separately with Chromium.
 
 ### Open Agentic Web Challenge demo
 

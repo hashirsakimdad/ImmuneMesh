@@ -33,7 +33,7 @@
 </aside>
 <main id="overview">
  <header>
-  <div><h1>Network overview</h1><p id="updated">Local mesh · Stage 9.1</p></div>
+  <div><h1>Network overview</h1><p id="updated">Local mesh · Stage 9.2</p></div>
   <div class="actions">
    <select id="layout" aria-label="Dashboard layout">
     <option value="signal">Signal</option><option value="canvas">Canvas</option><option value="orbit">Orbit</option>
@@ -53,8 +53,21 @@
         <form id="login-form" class="identity-form">
           <label>Username<input id="login-name" required autocomplete="username" autocapitalize="off" maxlength="32" pattern="[a-z][a-z0-9._\-]{2,31}" placeholder="e.g. analyst01"></label>
           <label>Password<input id="login-password" type="password" required minlength="12" maxlength="128" autocomplete="current-password"></label>
+          <label class="session-choice"><input id="keep-others" type="checkbox" autocomplete="off">Keep my other sessions open</label>
           <button id="login-btn" type="submit">Sign in</button>
         </form>
+        <details id="reset-panel">
+          <summary>Forgot your password?</summary>
+          <p>Ask the terminal administrator for a one-time recovery code. A reset signs you out everywhere.</p>
+          <form class="password-fields" id="reset-form" autocomplete="off">
+            <label>Username<input id="reset-name" autocomplete="username" autocapitalize="off" maxlength="32" required></label>
+            <label>Recovery code<input id="reset-code" type="password" autocomplete="off" required minlength="64" maxlength="64" spellcheck="false"></label>
+            <label>New password<input id="reset-password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+            <label>Confirm new password<input id="reset-confirm" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+            <button id="reset-submit">Reset password</button>
+          </form>
+          <p id="reset-status" role="status"></p>
+        </details>
         <p class="or-line">First visit? Use the token from your terminal, then open Operator access to create an account.</p>
         <form id="unlock-form" autocomplete="off">
           <label for="token">Operator token</label>
@@ -90,6 +103,15 @@
   <div id="operator-list"></div>
   <details><summary>Recent account activity</summary><ol id="operator-events"></ol></details>
   <div id="terminal-grants">
+  <h3>Account recovery</h3>
+  <p>Load accounts to select an enabled user. Verify their identity before sharing the code privately. Issuing a new code cancels the previous one.</p>
+  <div class="actions recovery-actions">
+    <select id="recovery-user" aria-label="Account to recover"><option value="">Load accounts first</option></select>
+    <button id="recovery-issue" disabled>Issue one-time code</button>
+    <button id="recovery-cancel" class="secondary" disabled>Cancel code</button>
+  </div>
+  <input id="recovery-code" readonly autocomplete="off" aria-label="Single-use account recovery code" hidden>
+  <p id="recovery-status" role="status"></p>
   <h3>Temporary access</h3>
   <p>Issue one local token per role for an hour. Replacing or revoking it disconnects that role. Viewers can read and export the console. Analysts can also review and manage incidents. Only administrators can pair browsers and change the mesh.</p>
   <div class="actions">
@@ -99,6 +121,32 @@
   <input id="issued-token" readonly autocomplete="off" aria-label="New access token" hidden>
   <p id="access-result" role="status"></p>
   </div>
+ </details>
+ <details id="security-panel" class="panel" hidden>
+  <summary>Account security <span id="security-name"></span></summary>
+  <div class="security-columns">
+    <section>
+      <h3>Active sessions</h3>
+      <p>Idle sessions expire after 15 minutes. Every session ends after eight hours.</p>
+      <div id="security-sessions"></div>
+      <div class="actions">
+       <button id="load-sessions" class="secondary">Refresh sessions</button>
+       <button id="end-others" class="secondary" hidden>Sign out other sessions</button>
+      </div>
+      <details id="history-panel"><summary>Recent account activity</summary><ol id="security-history"></ol></details>
+    </section>
+    <section>
+      <h3>Change password</h3>
+      <p>Use a unique password of 12–128 characters. This signs you out everywhere and cancels any recovery code.</p>
+      <form class="password-fields" id="change-form">
+        <label>Current password<input id="current-password" type="password" required minlength="12" maxlength="128" autocomplete="current-password"></label>
+        <label>New password<input id="next-password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+        <label>Confirm new password<input id="confirm-password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+        <button id="change-submit">Change password and sign out</button>
+      </form>
+    </section>
+  </div>
+  <p id="security-status" role="status"></p>
  </details>
  <div class="visuals">
   <section class="map panel" id="flow" aria-label="Animated agent flow">
@@ -395,7 +443,7 @@
         </div>
       </section>
     </div>
-    <footer><strong>ImmuneMesh</strong><span>Stage 9.1 · Local</span>
+    <footer><strong>ImmuneMesh</strong><span>Stage 9.2 · Local</span>
       <a href="http://127.0.0.1:8765/workspace/">Research workspace</a><a href="#overview">Back to top ↑</a></footer>
   </main>
   <dialog id="purge-dialog" aria-labelledby="purge-title">

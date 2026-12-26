@@ -344,6 +344,37 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
         check(not request.query_params, "invalid_login")
         return await asyncio.to_thread(access.accounts.login, await body(request))
 
+    @app.post("/console/api/recovery")
+    async def recovery(request: Request):
+        authorize(request)
+        check(secrets.compare_digest(request.headers["x-admin-token"], access.admin),
+              "terminal_required", 403)
+        check(not request.query_params, "invalid_recovery")
+        return access.accounts.recovery(await body(request))
+
+    @app.post("/console/api/reset-password")
+    async def reset_password(request: Request):
+        check(not request.query_params, "invalid_recovery")
+        return await asyncio.to_thread(access.accounts.rotate, await body(request))
+
+    @app.post("/console/api/change-password")
+    async def change_password(request: Request):
+        authorize(request, readers)
+        check(not request.query_params, "invalid_change")
+        return await asyncio.to_thread(access.accounts.rotate, await body(request),
+                                       request.headers["x-admin-token"])
+
+    @app.get("/console/api/security")
+    @app.post("/console/api/security")
+    async def security(request: Request):
+        authorize(request, readers)
+        check(not request.query_params, "invalid_session")
+        data = None
+        if request.method == "POST":
+            data = await body(request)
+            check(type(data) is dict, "invalid_session")
+        return access.accounts.security(request.headers["x-admin-token"], data)
+
     @app.post("/console/api/logout")
     @app.post("/console/api/activity")
     def session(request: Request):

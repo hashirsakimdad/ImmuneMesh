@@ -180,3 +180,26 @@ class PostgresTests(unittest.TestCase):
             with self.assertRaises((StorageUnavailable,ValueError)) as error:
                 connect(dsn)
             self.assertNotIn("secret",str(error.exception))
+
+    def test_password_rotation_and_recovery_persist_across_restarts(self):
+        updated = CREDENTIALS | {"password":"PostgreSQL replacement password"}
+        final = CREDENTIALS | {"password":"PostgreSQL recovered password"}
+        with self.client() as c:
+            old, _ = self.fixture(c)
+            result = c.post(API+"change-password",headers=old,json={
+                "current":CREDENTIALS["password"],"password":updated["password"]})
+            self.assertEqual(result.status_code,200)
+            self.assertEqual(c.get(API+"security",headers=old).status_code,403)
+        with self.client() as c:
+            current = {"X-Admin-Token":c.post(API+"login",json=updated).json()["token"]}
+            code = c.post(API+"recovery",headers=AUTH,json={"name":"analyst","action":"issue"}).json()["code"]
+            result = c.post(API+"reset-password",json=final|{"code":code})
+            self.assertEqual(result.status_code,200)
+            self.assertEqual(c.get(API+"snapshot",headers=current).status_code,403)
+        with self.client() as c:
+            auth = {"X-Admin-Token":c.post(API+"login",json=final).json()["token"]}
+            history = c.get(API+"security",headers=auth)
+            self.assertIn("password_reset",history.text)
+            self.assertIn("password_changed",history.text)
+            self.assertNotIn(code,history.text)
+            self.assertEqual(c.post(API+"login",json=updated).status_code,403)

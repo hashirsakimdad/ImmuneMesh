@@ -64,6 +64,11 @@ function controls() {
   $('login-btn').disabled=$('unlock-btn').disabled=busy;
   $('operator-submit').disabled=$('load-operators').disabled=busy||!online||!admin;
   $('terminal-grants').hidden=Boolean(signedIn);
+  $('security-panel').hidden=!snapshot||!signedIn;
+  $('reset-submit').disabled=busy;
+  for(const id of ['change-submit','load-sessions','end-others'])$(id).disabled=busy||!online||!signedIn;
+  $('recovery-user').disabled=busy||!online;
+  $('recovery-issue').disabled=$('recovery-cancel').disabled=busy||!online||!$('recovery-user').value;
   for (const id of ['refresh','new-group']) $(id).hidden = !snapshot;
   $('new-group').hidden=!snapshot||!admin;
   if (!online && members.length) run(false);
@@ -977,20 +982,150 @@ function sessionEvent(action) {
     .then(r=>{if(r.status===403 && session===token && action==='activity')lock('Session expired.',true);})
     .catch(()=>{ /* The server also enforces session expiry. */ });
 }
+let recoveryTimer;
+const recoveryFields=['reset-code','reset-password','reset-confirm'];
+const changeFields=['current-password','next-password','confirm-password'];
+function wipe(ids) {
+  for(const id of ids)$(id).value='';
+}
+function clearRecovery(){
+  clearTimeout(recoveryTimer);
+  $('recovery-code').value='';
+  $('recovery-code').hidden=true;
+  $('recovery-status').textContent='';
+}
+function clearSecurity(){
+  clearRecovery();
+  wipe([...recoveryFields,...changeFields,'reset-name']);
+  $('keep-others').checked=false;
+  for(const id of ['security-panel','reset-panel','history-panel'])$(id).open=false;
+  for(const id of ['security-sessions','security-history','recovery-user'])$(id).replaceChildren();
+  for(const id of ['security-name','security-status','reset-status'])$(id).textContent='';
+}
+const localDate=seconds=>new Date(seconds*1000).toLocaleString();
+function renderSecurity(info){
+  const element=(tag,text,cls='')=>{
+    const el=document.createElement(tag);
+    el.textContent=text;
+    el.className=cls;
+    return el;
+  };
+  $('security-name').textContent=info.name+' · '+info.role;
+  $('security-sessions').replaceChildren(...info.sessions.map(session=>{
+    const row=element('div','','login-session');
+    const details=element('div','');
+    details.append(element('strong',session.current?'This session':'Session '+session.id.slice(-6)),
+      element('p','Signed in '+localDate(session.started)),
+      element('p','Last active '+localDate(session.lastActive)+' · Expires '+localDate(session.expires)));
+    row.append(details);
+    if(session.current)row.append(element('span','Current','state active'));
+    else {
+      const end=element('button','Sign out','secondary');
+      end.setAttribute('aria-label','Sign out session '+session.id.slice(-6));
+      end.onclick=()=>operate('/console/api/security','POST',{end:session.id});
+      row.append(end);
+    }
+    return row;
+  }));
+  $('security-history').replaceChildren(...info.events.map(event=>
+    element('li',localDate(event.at)+' · '+event.event.replaceAll('_',' '))));
+  $('end-others').hidden=info.sessions.length<2;
+  $('security-status').textContent=info.sessions.length+' / 4 active sessions · Updated '+new Date().toLocaleTimeString();
+}
+$('load-sessions').onclick=()=>operate('/console/api/security');
+$('end-others').onclick=()=>operate('/console/api/security','POST',{end:'others'});
+$('security-panel').addEventListener('toggle',()=>{
+  if($('security-panel').open && signedIn && online && !busy)operate('/console/api/security');
+  else if(!$('security-panel').open)wipe(changeFields);
+});
+$('change-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  if(busy||!signedIn||!online)return;
+  const current=$('current-password').value,password=$('next-password').value;
+  const matches=password===$('confirm-password').value;
+  wipe(changeFields);
+  if(!matches || password===current){
+    $('security-status').textContent=matches?'Choose a different password.':'The new passwords did not match.';
+    return;
+  }
+  return operate('/console/api/change-password','POST',{current,password});
+});
+$('recovery-code').onclick=()=>$('recovery-code').select();
+$('recovery-user').onchange=()=>{clearRecovery();controls();};
+$('access-panel').addEventListener('toggle',()=>{
+  if(!$('access-panel').open)clearRecovery();
+});
+for(const action of ['issue','cancel']){
+  $('recovery-'+action).onclick=()=>{
+    const name=$('recovery-user').value;
+    clearRecovery();
+    if(name)return operate('/console/api/recovery','POST',{action,name});
+  };
+}
+$('reset-panel').addEventListener('toggle',()=>{
+  if(!$('reset-panel').open)wipe(recoveryFields);
+});
+$('reset-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(token||busy)return;
+  const data={name:$('reset-name').value,code:$('reset-code').value.trim(),password:$('reset-password').value};
+  const matches=data.password===$('reset-confirm').value;
+  wipe(recoveryFields);
+  if(!matches){
+    $('reset-status').textContent='The new passwords did not match.';
+    return;
+  }
+  const current=generation;
+  const controller=new AbortController();
+  requestController=controller;
+  busy=true;
+  controls();
+  const timeout=setTimeout(()=>controller.abort(),10000);
+  try {
+    const response=await fetch('/console/api/reset-password',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(data),cache:'no-store',redirect:'error',credentials:'omit',signal:controller.signal});
+    if(current!==generation)return;
+    if(!response.ok){
+      $('reset-status').textContent=response.status===429?'Too many attempts. Wait a minute and request a new code.':
+        'Reset failed. Check the username and code and choose a different password of 12–128 characters.';
+      return;
+    }
+    clearSecurity();
+    $('login-name').value=data.name;
+    $('login-password').value='';
+    notice('Password reset. All sessions ended. Sign in with your new password.');
+  } catch {
+    if(current===generation)$('reset-status').textContent='Reset unconfirmed. Try signing in before requesting a new code.';
+  } finally {
+    clearTimeout(timeout);
+    if(current===generation){busy=false;requestController=null;controls();}
+  }
+});
+
 function renderAccounts(data) {
   const line = (tag,text) => {
     const el=document.createElement(tag);
     el.textContent=text;
     return el;
   };
+  clearRecovery();
+  $('recovery-user').replaceChildren();
+  const placeholder=line('option','Select an account');
+  placeholder.value='';
+  $('recovery-user').append(placeholder);
   $('operator-list').replaceChildren();
   for (const user of data.users) {
     const row = document.createElement('div');
-    const state = !user.enabled?'Disabled':user.active?'Signed in':'Offline';
+    if(user.enabled && !signedIn){
+      const option=line('option',user.name+' · '+user.role);
+      option.value=user.name;
+      $('recovery-user').append(option);
+    }
+    const state = !user.enabled?'Disabled':user.active?(user.sessions||1)+' active':'Offline';
     row.append(line('strong',user.name+' · '+user.role+' · '+state));
     if(user.name!==data.actor) {
       for(const action of [user.enabled?'disable':'enable',...(user.active?['revoke']:[])]) {
-        const button=line('button',action==='revoke'?'End session':action==='disable'?'Disable':'Enable');
+        const button=line('button',action==='revoke'?'End all sessions':action==='disable'?'Disable':'Enable');
         button.className='secondary';
         button.onclick=()=>operate('/console/api/operators','POST',{name:user.name,action});
         row.append(button);
@@ -1005,7 +1140,8 @@ function renderAccounts(data) {
 $('login-form').addEventListener('submit',async event=>{
   event.preventDefault();
   if(busy||token)return;
-  const data={name:$('login-name').value,password:$('login-password').value};
+  const data={name:$('login-name').value,password:$('login-password').value,keepOthers:$('keep-others').checked};
+  clearSecurity();
   $('login-password').value=$('token').value='';
   const current=generation;
   const controller=new AbortController();
@@ -1018,7 +1154,9 @@ $('login-form').addEventListener('submit',async event=>{
       body:JSON.stringify(data),cache:'no-store',redirect:'error',credentials:'omit',signal:controller.signal});
     if(current!==generation)return;
     if(!response.ok){
-      notice(response.status===429?'Too many attempts. Wait a minute before trying again.':'Sign-in failed. Check your username and password.',true);
+      notice(response.status===429?'Too many attempts. Wait a minute before trying again.':
+        response.status===409?'Four sessions are open. Leave “Keep my other sessions open” unchecked to replace them.':
+        'Sign-in failed. Check your username and password.',true);
       return;
     }
     const result=await response.json();
@@ -1047,6 +1185,7 @@ $('create-operator').addEventListener('submit',event=>{
 function lock(message='Console locked.', error=false) {
   if(signedIn && token)sessionEvent('logout');
   signedIn='';
+  clearSecurity();
   for(const id of ['operator-name','operator-password','login-name','login-password'])$(id).value='';
   $('operator-role').value='viewer';
   $('operator-events').replaceChildren();
@@ -1080,7 +1219,7 @@ function lock(message='Console locked.', error=false) {
   $('memory-empty').hidden = false;
 
   for (const id of ['metric-registered','metric-publishing','metric-consented','metric-revoked','mesh-id','updated','metric-capacity','storage-label']) $(id).textContent = '—';
-  $('updated').textContent = 'Local mesh · Stage 9.1';
+  $('updated').textContent = 'Local mesh · Stage 9.2';
   $('authorize-demo').checked = false;
   if ($('revoke-dialog').open) $('revoke-dialog').close('cancel');
   if ($('purge-dialog').open) $('purge-dialog').close('cancel');
@@ -1107,6 +1246,16 @@ async function operate(path, method='GET', data, success='') {
     if (generation !== current) return false;
     if (response.status === 401 || response.status === 403) {
       lock('Access denied. Check the local operator token and try again.', true);
+      return false;
+    }
+    if(!response.ok && (path==='/console/api/security'||path==='/console/api/change-password')){
+      $('security-status').textContent=response.status===429?'Wait one minute before trying again.':
+        path==='/console/api/security'?'Session unavailable. Refresh the list.':
+        'Change failed. Check the current password and choose a different password of 12–128 characters.';
+      return false;
+    }
+    if(!response.ok && path==='/console/api/recovery'){
+      $('recovery-status').textContent='Recovery request failed. Reload accounts and retry.';
       return false;
     }
     if (path === '/console/api/pair' && response.status === 409) {
@@ -1143,6 +1292,24 @@ async function operate(path, method='GET', data, success='') {
     }
     const s = await response.json();
     if (generation !== current) return false;
+    if(path==='/console/api/change-password'){
+      signedIn='';
+      lock('Password changed. All sessions ended. Sign in with your new password.');
+      return true;
+    }
+    if(path==='/console/api/security'){
+      renderSecurity(s);
+      return true;
+    }
+    if(path==='/console/api/recovery'){
+      clearRecovery();
+      if(!$('access-panel').open || $('recovery-user').value!==s.name)return true;
+      $('recovery-code').hidden=!s.code;
+      $('recovery-code').value=s.code||'';
+      $('recovery-status').textContent=s.code?s.name+' · Expires '+formatTime(s.expires)+' · Copy now. This field clears in 60 seconds.':'Recovery code cancelled.';
+      if(s.code)recoveryTimer=setTimeout(clearRecovery,60000);
+      return true;
+    }
     if(path==='/console/api/notify'){
       desk.notification(data,s);
       return true;
@@ -1236,6 +1403,7 @@ $('unlock-form').addEventListener('submit', async event => {
   }
   lastInteraction=Date.now();
   $('login-password').value='';
+  clearSecurity();
   token = input;
   await operate('/console/api/snapshot', 'GET', undefined, 'Console unlocked.');
 });

@@ -596,3 +596,57 @@ test('named login keeps password out of snapshots and locks the server session',
   assert.equal($('operator-list').children.length,0);
   assert.equal($('operator-events').children.length,0);
 });
+
+test('session list uses opaque references, scoped sign out, and clears on lock', async()=>{
+  const h=harness(), $=h.$;
+  h.pending(async()=>{
+    h.pending(null);
+    return {ok:true,status:200,json:async()=>({name:'viewer01',token})};
+  });
+  $('login-name').value='viewer01';
+  $('login-password').value='test credential only';
+  $('keep-others').checked=true;
+  await $('login-form').fire('submit');
+  assert.equal(JSON.parse(h.calls[0].options.body).keepOthers,true);
+  assert.equal($('security-panel').hidden,false);
+  const sess={started:100,lastActive:200,expires:1100};
+  const security={name:'viewer01',role:'viewer',events:[{at:100,event:'login'}],
+    sessions:[{...sess,id:'a'.repeat(24),current:true},{...sess,id:'b'.repeat(24),current:false}]};
+  h.setResponse(security);
+  await $('load-sessions').onclick();
+  assert.equal($('security-sessions').children.length,2);
+  h.setResponse({...security,sessions:security.sessions.slice(0,1)});
+  await $('security-sessions').querySelectorAll('button')[0].onclick();
+  assert.deepEqual(JSON.parse(h.calls.at(-1).options.body),{end:'b'.repeat(24)});
+  assert.equal($('end-others').hidden,true);
+  $('current-password').value='sensitive password';
+  $('lock-btn').fire('click');
+  assert.equal($('security-sessions').children.length,0);
+  assert.equal($('security-history').children.length,0);
+  assert.equal($('current-password').value,'');
+});
+
+test('recovery code is cleared on lock and never submitted in a URL',async()=>{
+  const h=harness(), $=h.$;
+  await h.unlock(token);
+  $('access-panel').open=true;
+  $('recovery-user').value='alex';
+  h.setResponse({name:'alex',code:'a'.repeat(64),expires:1800000600});
+  await $('recovery-issue').onclick();
+  assert.equal($('recovery-code').value,'a'.repeat(64));
+  $('lock-btn').fire('click');
+  assert.equal($('recovery-code').value,'');
+  $('reset-name').value='alex';
+  $('reset-code').value='a'.repeat(64);
+  $('reset-password').value=$('reset-confirm').value='updated credential';
+  h.pending(async()=>({ok:true,status:200}));
+  await $('reset-form').fire('submit');
+  const call=h.calls.at(-1);
+  assert.equal(call.url,'/console/api/reset-password');
+  assert.equal(call.options.method,'POST');
+  assert.equal(call.options.headers['X-Admin-Token'],undefined);
+  assert.equal($('reset-code').value,'');
+  assert.equal($('reset-password').value,'');
+  assert.equal($('login-name').value,'alex');
+  assert.equal($('workspace').hidden,true);
+});

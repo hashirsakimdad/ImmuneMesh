@@ -13,11 +13,11 @@ python -m pip install -r requirements-mesh.txt
 npm run mesh:dashboard
 ```
 
-Open the URL printed in the terminal, normally http://127.0.0.1:8767/console/. Use the terminal token once to get started. Keep the terminal private. To receive a report from a browser, follow the [connected extension setup](STAGE_7.md). The default extension remains offline. To explore with sample cases, run `npm run test:preview` and open `artifacts/ImmuneMesh-9.1.html`. The offline file omits authentication and has no network access. Reset or reload clears changes.
+Open the URL printed in the terminal, normally http://127.0.0.1:8767/console/. Use the terminal token once to get started. Keep the terminal private. To receive a report from a browser, follow the [connected extension setup](STAGE_7.md). The default extension remains offline. To explore with sample cases, run `npm run test:preview` and open `artifacts/ImmuneMesh-9.2.html`. The offline file omits authentication and has no network access. Reset or reload clears changes.
 
 ## 7.4 · Accounts
 
-Open **Operator access**, create a local user and choose the least privileged role needed. Lock the console and sign in with the new username and password. **Load accounts and history** refreshes account states and up to 200 recent access events. Disable blocks login and ends the current session. End session allows a fresh login. A named administrator cannot disable their own account. For a forgotten password or role change, disable the old account and issue a new identity. The current implementation supports up to 64 accounts including disabled ones.
+Open **Operator access**, create a local user and choose the least privileged role needed. Lock the console and sign in with the new username and password. **Load accounts and history** refreshes account states and up to 200 recent access events. Disable blocks login and ends all sessions. End all sessions allows a fresh login. A named administrator cannot disable their own account. For forgotten passwords, follow the [account recovery guide](ACCOUNT_SECURITY.md). To change roles, disable the old account and issue a new identity. The current implementation supports up to 64 accounts including disabled ones.
 
 | Access | Capabilities |
 | --- | --- |
@@ -26,7 +26,7 @@ Open **Operator access**, create a local user and choose the least privileged ro
 | Admin | Analyst access plus local accounts, browser pairing, notifications, registry and lab administration |
 | Terminal token | Admin access plus issuing and revoking one temporary viewer and analyst token each |
 
-Passwords use Argon2id with a random 16-byte salt, 19 MiB of memory, two iterations and one lane. Only two derivations may run concurrently. The service allows five login attempts per username and 30 overall per minute. A new login replaces the previous session for that name. Named sessions expire after 15 minutes of inactivity or eight hours total. The UI reports interactions up to once every 30 seconds. Polling and WebSocket updates never renew access. Locking sends a logout request. If the network fails, server expiration still applies. Restart invalidates all named and temporary sessions.
+Passwords use Argon2id with a random 16-byte salt, 19 MiB of memory, two iterations and one lane. Only two derivations may run concurrently. The service allows five login attempts per username and 30 overall per minute. By default a new login replaces all previous sessions for that name. Stage 9.2 adds optional concurrent sessions. Named sessions expire after 15 minutes of inactivity or eight hours total. The UI reports interactions up to once every 30 seconds. Polling and WebSocket updates never renew access. Locking sends a logout request. If the network fails, server expiration still applies. Restart invalidates all named and temporary sessions.
 
 Protect the database and its backups as sensitive files. SQLite holds operator names, roles, password verifiers, account events, incident records, human priority labels and the original agent registry. The database has no application-level encryption. The access history is a local aid, not an independent audit service. Backups can re-enable accounts and restore previous passwords. Administrator tokens, session secrets, pairing codes and notification settings stay out of the database.
 

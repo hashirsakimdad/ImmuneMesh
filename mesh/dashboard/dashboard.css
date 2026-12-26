@@ -681,3 +681,27 @@ footer a+a{margin-left:6px}
 @media(prefers-reduced-motion:no-preference){#review-matrix button:enabled:hover{transform:translateY(-2px)}#matrix-results button{animation:arrival .22s ease-out}}
 @media(max-width:950px){.matrix-section{grid-template-columns:1fr}}
 @media(max-width:760px){#incident-list{max-height:220px}.matrix-section{padding:14px}#review-matrix{gap:3px}#review-matrix span,#review-matrix strong{font-size:11px}#incident-detail{max-height:none;padding:14px}}
+
+/* Personal account security */
+#login-form .session-choice{display:flex;order:3;align-items:center;flex:1 1 100%;gap:8px;color:var(--sub);font-weight:500}
+#login-form .session-choice input{width:16px;height:16px;margin:0;accent-color:var(--primary)}
+#security-panel{padding:18px 22px;margin-bottom:18px}
+#security-panel summary,#reset-panel summary{cursor:pointer;font-weight:650}
+#security-name{font-size:13px;color:var(--muted);margin-left:8px;overflow-wrap:anywhere}
+#security-panel p,#reset-panel p{font-size:13px;color:var(--muted);margin:8px 0;line-height:1.5}
+#security-panel h3{margin:0}
+.security-columns{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;margin:22px 0}
+.security-columns section{min-width:0;padding:18px;border-radius:14px;background:var(--soft);border:1px solid var(--line)}
+#reset-panel{margin:14px 0;font-size:14px;color:var(--primary)}
+.password-fields{display:grid;gap:14px;margin-top:18px}
+.password-fields label{display:grid;gap:6px;font-size:13px;color:var(--text);min-width:0}
+.password-fields input,#recovery-code{background:var(--panel);border:1px solid var(--line);border-radius:9px;width:100%;height:42px;padding:10px;color:var(--text)}
+.password-fields button{background:var(--action);color:var(--ink);white-space:normal;height:auto;min-height:42px;padding:10px}
+#recovery-code{margin-top:14px;max-width:660px;font:13px monospace}
+.login-session{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding:14px 0}
+#security-panel .login-session p{margin:2px 0;font-size:12px}
+#security-panel .actions,.recovery-actions{flex-wrap:wrap}
+#history-panel{margin-top:18px}
+#security-history{max-height:220px;overflow:auto;color:var(--sub);font-size:13px;line-height:1.8}
+#recovery-user{max-width:100%}
+@media(max-width:920px){.security-columns{grid-template-columns:1fr}#security-panel{padding:14px}.security-columns section{padding:12px}}

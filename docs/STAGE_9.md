@@ -49,4 +49,4 @@ Both probes expose a single boolean and use the existing loopback host, origin a
 
 Run `npm run release:check` for the default suite. Run `npm run test:postgres` separately with IMMUNEMESH_TEST_POSTGRES_DSN pointing to a disposable local test service. Unlike the application role, the test role must be able to create databases. Each test uses a uniquely named database and removes only that test database. CI runs the tests on a dedicated PostgreSQL 16 service. Browser tests use the default SQLite launcher.
 
-This alpha does not include multi-node coordination, public hosting, automatic failover or an independent security assessment. The role and session controls from [Stage 8](STAGE_8.md) remain in effect. Stage 9.2 will focus on credential rotation and session management.
+This alpha does not include multi-node coordination, public hosting, automatic failover or an independent security assessment. See [Stage 9.2 account security](ACCOUNT_SECURITY.md) for password rotation, recovery and session controls on both backends.

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-mode="signal" class="night">
+<html lang="en" data-mode="signal">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <title>ImmuneMesh · Operator console</title>
   <link rel="stylesheet" href="/console/dashboard.css">
   <script src="/console/dashboard.js" type="module"></script>
@@ -11,11 +11,9 @@
 <body>
 <aside class="sidebar">
  <a class="brand" href="#overview"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 64 64">
- <defs><linearGradient id="brand" x1="0" y1="0" x2=".87" y2=".85"><stop stop-color="#43f5ee"/><stop offset=".48" stop-color="#619cff"/><stop offset="1" stop-color="#a17aff"/></linearGradient></defs>
- <path fill="url(#brand)" d="M32 1 59 12v18Q58 50 32 63 6 50 5 30V12Z"/>
- <path fill="#171c46" d="M32 8 53 16v14q-1 16-21 26Q12 46 11 30V16Z"/>
- <path d="M19 36V21l13 12 13-12v15L32 47Z" stroke="url(#brand)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
- <g fill="#77f3ff"><circle cx="19" cy="21" r="3.6"/><circle cx="45" cy="21" r="3.6"/></g><circle cx="32" cy="33" r="4" fill="white"/>
+ <path fill="#0b706c" d="M32 1 59 12v18Q58 50 32 63 6 50 5 30V12Z"/>
+ <path d="M19 36V21l13 12 13-12v15L32 47Z" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ <g fill="#b4f2e2"><circle cx="19" cy="21" r="3.6"/><circle cx="45" cy="21" r="3.6"/></g><circle cx="32" cy="33" r="4" fill="white"/>
  </svg><span>Immune<b>Mesh</b></span></a>
  <nav aria-label="Dashboard">
   <small>Workspace</small>
@@ -35,10 +33,6 @@
  <header>
   <div><h1>Network overview</h1><p id="updated">Local mesh · Stage 10 RC1</p></div>
   <div class="actions">
-   <select id="layout" aria-label="Dashboard layout">
-    <option value="signal">Signal</option><option value="canvas">Canvas</option><option value="orbit">Orbit</option>
-   </select>
-   <button class="secondary" id="theme" aria-label="Use light theme"></button>
    <button class="secondary" id="refresh" hidden>Refresh</button>
    <button class="secondary" id="lock-btn" hidden>Lock console</button>
    <a class="action" id="new-group" href="#demo" hidden>+ Add agents</a>
@@ -76,12 +70,10 @@
         </form>
       </div>
       <div class="unlock-visual" aria-hidden="true">
-        <div class="orbit-mark"><svg aria-hidden="true" width="72" height="72" viewBox="0 0 64 64">
- <defs><linearGradient id="unlock-gradient" x1="0" y1="0" x2=".87" y2=".85"><stop stop-color="#43f5ee"/><stop offset=".48" stop-color="#619cff"/><stop offset="1" stop-color="#a17aff"/></linearGradient></defs>
- <path fill="url(#unlock-gradient)" d="M32 1 59 12v18Q58 50 32 63 6 50 5 30V12Z"/>
- <path fill="#171c46" d="M32 8 53 16v14q-1 16-21 26Q12 46 11 30V16Z"/>
- <path d="M19 36V21l13 12 13-12v15L32 47Z" stroke="url(#unlock-gradient)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
- <g fill="#77f3ff"><circle cx="19" cy="21" r="3.6"/><circle cx="45" cy="21" r="3.6"/></g><circle cx="32" cy="33" r="4" fill="white"/>
+        <div class="brand-mark"><svg aria-hidden="true" width="72" height="72" viewBox="0 0 64 64">
+ <path fill="#0b706c" d="M32 1 59 12v18Q58 50 32 63 6 50 5 30V12Z"/>
+ <path d="M19 36V21l13 12 13-12v15L32 47Z" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ <g fill="#b4f2e2"><circle cx="19" cy="21" r="3.6"/><circle cx="45" cy="21" r="3.6"/></g><circle cx="32" cy="33" r="4" fill="white"/>
  </svg></div>
         Signed identities · Scoped consent
       </div>

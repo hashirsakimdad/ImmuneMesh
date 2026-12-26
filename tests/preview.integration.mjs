@@ -7,6 +7,8 @@ import { Element } from './support/console-dom.js';
 const html=readFileSync('artifacts/ImmuneMesh-10-RC1.html','utf8');
 const src=html.split('<script>')[1].split('</script>')[0];
 assert.doesNotMatch(html,/fetch\(|WebSocket|X-Admin-Token|\/console\//);
+assert.match(html,/data-mode="signal"/);
+assert.doesNotMatch(html,/id="(?:layout|theme)"|applyTheme|nightMode|data-mode=orbit/);
 const ids=new Set(Array.from(html.split('<script>')[0].matchAll(/ id="([^"]+)"/g),x=>x[1]));
 const elements=new Map();
 const $=id=>{
@@ -65,8 +67,7 @@ $('refresh').onclick();
 assert.equal(snapshot.incidents.length,initialIncidents);
 assert.equal(snapshot.activePublishingAgents,2);
 assert.equal($('event-list').children.length,9);
-for(const layout of ['signal','canvas','orbit']){
- $('layout').value=layout;$('layout').onchange();
+{
  for(const mobile of [false,true]){
   assert.doesNotMatch(makeScene(members,mobile),/NaN|undefined|Infinity/);
   for(let i=0;i<144;i++)frame(members,mobile,i/144,3,(id,k,v)=>assert(!/NaN|undefined|Infinity/.test(v)));
@@ -122,5 +123,5 @@ $('refresh').onclick();
 assert.equal($('event-review-status').textContent,'Unreviewed');
 assert.equal($('case-review-status').textContent,'Unreviewed');
 assert.equal($('memory-rounds').children.length,24);assert.equal($('trust-rows').children.length,11);
-console.log('Offline HTML: 864 frames, all layouts, live, replay, filtering, revoke, reset, seeding, trust and memory passed');
+console.log('Offline HTML: 288 frames, Signal desktop and mobile, live, replay, filtering, revoke, reset, seeding, trust and memory passed');
 `,context);

@@ -110,7 +110,9 @@ class ConsoleBrowserTests(unittest.TestCase):
 
     def test_signal_playback_layout_and_registry(self):
         self.unlock()
-        expect(self.page.locator("#layout")).to_have_value("signal")
+        expect(self.page.locator("html")).to_have_attribute("data-mode","signal")
+        expect(self.page.locator("#layout, #theme")).to_have_count(0)
+        self.assertEqual(self.page.evaluate("getComputedStyle(document.documentElement).colorScheme"),"light")
         expect(self.page.locator("#play")).to_be_disabled()
         self.seed()
         self.page.locator("#guide-mode").click()
@@ -119,8 +121,8 @@ class ConsoleBrowserTests(unittest.TestCase):
         self.page.locator("#step1").click()
         expect(self.page.locator("#run-state")).to_have_text("Paused")
         position = self.page.locator("#scrub").input_value()
-        for layout in ("canvas", "orbit", "signal"):
-            self.page.locator("#layout").select_option(layout)
+        for width in (1280, 390, 1024):
+            self.page.set_viewport_size({"width":width,"height":900})
             expect(self.page.locator("#picked")).to_have_text("Publisher 1")
             expect(self.page.locator("#scrub")).to_have_value(position)
             self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))

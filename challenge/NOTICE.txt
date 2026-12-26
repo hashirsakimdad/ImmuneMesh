@@ -9,3 +9,4 @@ with its Apache 2.0 license. The runtime subset uses the manual runner. Optional
 UI and LangChain bundles are omitted. ImmuneMesh modified runtime/llm.js to explicitly
 omit browser credentials, refuse redirects and limit model stream sizes.
 The license for these dependencies applies only to their respective components.
+Fonts: Baloo 2 and Atkinson Hyperlegible Mono, SIL Open Font License 1.1. See extension/FONT-LICENSE.txt.

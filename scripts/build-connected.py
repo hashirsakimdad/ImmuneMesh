@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 dest = ROOT / "artifacts" / "connected-extension"
 dest.mkdir(parents=True, exist_ok=True)
 source = ROOT / "extension"
-files = [p.name for p in source.iterdir() if p.suffix in (".js",".html",".css")]
+files = [p.name for p in source.iterdir() if p.suffix in (".js",".html",".css",".woff2",".txt")]
 for name in files:
     shutil.copyfile(source / name, dest / name)
 shutil.copyfile(ROOT / "scripts" / "handoff.js",dest / "handoff.js")

@@ -1,5 +1,6 @@
 import {discover, executeGraph} from './runtime.js';
-import {inspectExample} from './site-actions.js';
+import {inspectExample, describeExample} from './site-actions.js';
+import {drawOrbit, drawPatchGlobe, drawCloseUp, drawRoad, followPointer} from './globe.js';
 
 const $ = id => document.getElementById(id);
 const create = (tag, text) => {
@@ -24,8 +25,109 @@ function lock(value) {
   for (const id of ['visit','compare','export']) $(id).disabled=value || !review;
   $('compare').disabled ||= review?.id==='healthy';
 }
+const words=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'];
+const patched=new Set();
+let open=null, page=null, lastPatched=null;
+function scene(name,focus=true) {
+  $('stage').dataset.scene=name;
+  for(const node of document.querySelectorAll('.scene')) node.hidden=node.dataset.for!==name;
+  if(!focus) return;
+  document.querySelector('.scene:not([hidden]) h1').focus({preventScroll:true});
+  const top=$('stage').getBoundingClientRect().top;
+  if(top<0 || top>innerHeight/3) $('stage').scrollIntoView();
+}
+const requestLine=p=>p.method+' '+p.action+(p.method==='GET'?'?password=••••••••':'');
+const currentPage=()=>describeExample(document.querySelector('input[name=scenario]:checked').value);
+const says={
+  'IM-001':'This whole page reaches me in plain text.','IM-002':'No lock on this road. I can read everything.',
+  'IM-003':'I can read the password right in the address bar.','IM-004':'Are you sure that server is yours?',
+  'IM-005':'I can swap this script on its way in.','IM-006':'I can swap this picture on its way in.',
+  'IM-007':'If this script changes, nobody will notice.'
+};
+const voice=id=>says[id]||(id.startsWith('IM-H')?'The headers left a gap for me.':id.startsWith('IM-C')?'That cookie looks easy to take.':
+  id.startsWith('IM-T')?'This connection has a weak spot.':'I found a way to look in.');
+// Starting points for the bundled samples. null means the advice has no single code change.
+function codeFix(id) {
+  const secure=url=>url?.replace(/^http:/,'https:');
+  const script=page.script&&'<script src="'+page.script+'"></'+'script>';
+  return ({
+    'IM-001':[page.url,secure(page.url)],
+    'IM-002':[page.action,secure(page.action)],
+    'IM-003':['<form method="get" …>','<form method="post" …>'],
+    'IM-004':['action="'+page.action+'"','action="'+new URL(page.action).pathname+'"'],
+    'IM-005':script&&[script,script.replace('"http:','"https:')],
+    'IM-006':page.image&&['<img src="'+page.image+'">','<img src="'+secure(page.image)+'">'],
+    'IM-007':script&&[script,'<script src="'+secure(page.script)+'" integrity="sha384-…" crossorigin="anonymous"></'+'script>'],
+    'IM-H002':[null,'Strict-Transport-Security: max-age=31536000'],
+    'IM-H003':[null,'X-Content-Type-Options: nosniff'],
+    'IM-H004':[null,"Content-Security-Policy: frame-ancestors 'none'"],
+    'IM-H005':[null,'Referrer-Policy: strict-origin-when-cross-origin'],
+    'IM-C001':[null,'Set-Cookie: …; Secure'],'IM-C002':[null,'Set-Cookie: …; HttpOnly'],
+    'IM-C003':[null,'Set-Cookie: …; SameSite=Lax'],'IM-C004':[null,'Set-Cookie: …; SameSite=None; Secure']
+  })[id]||null;
+}
+function renderGlobe() {
+  const queue=review.team.queue, left=queue.length-patched.size;
+  $('watching').textContent=(words[left]??left)+(left===1?' eye watching':' eyes watching');
+  $('note-title').textContent=lastPatched?'Patched':'Tap an eye';
+  $('note-text').textContent=lastPatched?lastPatched.title+'. '+(left?'Pick the next one.':''):'Each eye found a hole in this sample page. Open one to see the problem and its fix.';
+  $('request').textContent=requestLine(page);
+  const speech=!left?['Finally,','some privacy!']:left<=queue.length/2?['Getting','better…']:['Who left','these open?'];
+  const spots=drawPatchGlobe($('globe').querySelector('svg'),queue.length,i=>patched.has(queue[i].findingId),speech);
+  $('eyes').replaceChildren(...spots.map((spot,i)=>{
+    const row=queue[i], button=create('button');
+    button.type='button';
+    button.setAttribute('aria-label',row.title+', '+row.severity+(patched.has(row.findingId)?', patched':'')+'. Open the fix');
+    button.style.left=spot.x/7.2+'%';button.style.top=spot.y/7.2+'%';
+    button.onclick=()=>openEye(row.findingId);
+    return button;
+  }));
+}
+function openEye(id) {
+  open=id;
+  const queue=review.team.queue, index=queue.findIndex(r=>r.findingId===id), row=queue[index];
+  const finding=review.audit.findings.find(f=>f.id===id), code=codeFix(id);
+  const refs=review.guidance.entries.find(g=>g.findingId===id).references;
+  $('eye-says').textContent=voice(id);
+  $('fix-level').textContent=row.severity;$('fix-level').dataset.level=row.severity;
+  $('fix-count').textContent='Eye '+(index+1)+' of '+queue.length;
+  $('fix-title').textContent=row.title;
+  $('fix-evidence').textContent=finding.evidence;
+  $('fix-advice').textContent=row.recommendation;
+  $('fix-source').textContent=id+', '+refs.map(ref=>ref.knowledgeId+' '+ref.title).join(', ');
+  $('fix-before').hidden=!code?.[0];$('fix-after').hidden=$('copy').hidden=!code;
+  if(code) {
+    $('fix-before').querySelector('pre').textContent=code[0]??'';
+    $('fix-after').querySelector('pre').textContent=code[1];
+  }
+  $('fix-after').querySelector('h2').textContent=code?.[0]?'To this':'Add this';
+  $('copy').textContent='Copy the fix';
+  $('patch').disabled=patched.has(id);
+  $('patch').textContent=patched.has(id)?'Already patched':'Patch this hole';
+  scene('fix');
+}
+function markPatched(id) {
+  patched.add(id);
+  lastPatched=review.team.queue.find(r=>r.findingId===id);
+  renderQueue();
+}
+function finish() {
+  const count=review.team.queue.length;
+  $('done-title').textContent=count?'Same road. Now it has a shield.':'No holes in this one.';
+  $('done-text').textContent=count
+    ?'Every hole in this sample is patched. Nothing on a real site has changed, so make the same edits in your own code.'
+    :'These checks found no indicators in this sample. That does not prove a real site is secure.';
+  $('request-after').textContent=requestLine(describeExample('healthy'));
+  scene('done');
+}
+function backToGlobe() {
+  if(patched.size===review.team.queue.length) return finish();
+  renderGlobe();scene('patch');
+}
 function reset() {
-  review=null;
+  review=null;open=lastPatched=null;patched.clear();
+  page=currentPage();
+  scene('start',false);
   $('log').replaceChildren();
   $('calls').textContent='';
   for(const node of nodes.values()) node.classList.remove('done');
@@ -43,13 +145,19 @@ function renderQueue() {
   const rows=review.team.queue.filter(r=>$('filter').value==='all'||r.severity===$('filter').value);
   if (!rows.length) list.append(create('p',review.team.queue.length?'No findings match this filter.':'No indicators appeared in the selected checks.'));
   for (const row of rows) {
-    const detail=create('details'), heading=create('summary'),severity=create('span',row.severity);
+    const detail=create('details'), body=create('div'), heading=create('summary'),severity=create('span',row.severity);
     severity.dataset.level=row.severity;
     heading.append(severity,create('b',row.title));
     const finding=review.audit.findings.find(f=>f.id===row.findingId);
     const guidance=review.guidance.entries.find(g=>g.findingId===row.findingId);
-    detail.append(heading,create('p',finding.evidence),create('p',row.recommendation),
-      create('small',[finding.id, ...guidance.references.map(ref=>ref.knowledgeId+' · '+ref.title)].join('  /  ')));
+    body.className='detail';
+    const fix=create('p');
+    fix.append(create('strong','Fix: '),row.recommendation);
+    body.append(create('p',finding.evidence),fix,
+      create('small',[finding.id, ...guidance.references.map(ref=>ref.knowledgeId+' '+ref.title)].join(', ')));
+    detail.append(heading,body);
+    detail.dataset.finding=finding.id;
+    if(patched.has(finding.id)) heading.append(create('em','Patched'));
     detail.open=list.childElementCount===0;
     list.append(detail);
   }
@@ -61,6 +169,7 @@ function renderReport() {
   for(const [level,count] of Object.entries(review.audit.summary)){
     const item=create('div');
     item.dataset.level=level;
+    if(!count) item.className='zero';
     item.append(create('strong',String(count)),create('span',level[0].toUpperCase()+level.slice(1)));
     $('metrics').append(item);
   }
@@ -86,6 +195,7 @@ async function run() {
     const id=document.querySelector('input[name=scenario]:checked').value;
     review=await inspectExample(id,$('extra').checked);
     renderReport();
+    backToGlobe();
     const result=await executeGraph(site,review,options());
     const agents=new Set(result.steps.filter(s=>s.kind==='agent').map(s=>s.name));
     const reads=result.steps.filter(s=>s.name==='website_read_review').length;
@@ -107,8 +217,17 @@ $('router').onchange=()=>{
   const live=$('router').value==='live';
   $('credentials').hidden=!live;
   if(!live) $('key').value='';
-  $('mode').textContent=live?'OpenAI API · approval per request':'Browser mock · no key required';
+  $('mode').textContent=live?'OpenAI API, approval per request':'Browser mock, no key required';
   if(site) reset();
+};
+$('next-eye').onclick=()=>openEye(review.team.queue.find(r=>!patched.has(r.findingId)).findingId);
+$('patch-all').onclick=()=>{for(const row of review.team.queue) patched.add(row.findingId);renderQueue();finish();};
+$('patch').onclick=()=>{markPatched(open);backToGlobe();};
+$('back').onclick=backToGlobe;
+$('again').onclick=()=>{reset();$('run').focus();};
+$('copy').onclick=async()=>{
+  try {await navigator.clipboard.writeText($('fix-after').querySelector('pre').textContent);$('copy').textContent='Copied';}
+  catch {$('copy').textContent='Select the text to copy';}
 };
 $('forget').onclick=()=>{$('key').value='';status('Provider key cleared.');};
 $('compare').onclick=async()=>{
@@ -148,6 +267,8 @@ $('visit').onclick=async()=>{
     status(known.includes(error.message)?error.message:'Peer unavailable. Check the exact network URL, CORS, graph and execution limits.',true,'peer-status');
   } finally {lock(false);}
 };
+drawOrbit($('orbit'));drawCloseUp($('closeup'));drawRoad($('road'));
+followPointer($('stage'));
 try {
   site=await discover(new URL('immunemesh',caller),{caller});
   for (const agent of site.network.config.tools) {

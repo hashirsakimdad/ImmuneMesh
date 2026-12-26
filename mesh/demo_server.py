@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = {"/" + str(p.relative_to(ROOT)).replace("\\", "/")
           for folder in ("demo", "extension")
           for p in (ROOT / folder).glob("*")
-          if p.is_file() and not p.is_symlink() and p.suffix in {".js", ".css", ".html"}}
+          if p.is_file() and not p.is_symlink() and p.suffix in {".js", ".css", ".html", ".woff2"}}
 FEEDBACK_PATH = "/demo/api/feedback"
 
 

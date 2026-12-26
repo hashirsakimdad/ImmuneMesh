@@ -1,23 +1,24 @@
-:root{color-scheme:light;--ink:#182e34;--muted:#52676e;--line:#d8e3e1;--brand:#116b58;--bg:#f6f9f8;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+@font-face{font-family:"Baloo 2";src:url(baloo-2.woff2) format("woff2");font-weight:400 800;font-display:swap}
+:root{color-scheme:light;--ink:#141414;--muted:#4c4c4c;--line:#141414;--brand:#141414;--bg:#fff;font-family:"Baloo 2",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
 *{box-sizing:border-box}
 body{margin:0}h1,h2,h3,p{margin:0}button,select,input{font:inherit}
 .brand{display:flex;align-items:center;gap:12px;padding:18px 20px;background:#fff;border-bottom:1px solid var(--line)}
-.brand-mark{display:grid;place-items:center;width:40px;height:40px;background:var(--brand);color:#fff;border-radius:12px;font-weight:800;letter-spacing:-1px}
+.brand-mark{color:#c4161e;flex:none}
 .brand h1{font-size:20px;letter-spacing:-.6px}.brand p{font-size:12px;color:var(--muted)}
 .popup{width:380px;min-height:300px}.popup main{padding:18px 20px}.intro{font-size:13px;line-height:1.6;margin-bottom:14px}
 .consent{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;margin-bottom:14px}.consent input{accent-color:var(--brand)}
-button{border:0;border-radius:8px;font-weight:650;background:var(--brand);color:#fff;padding:12px 16px;cursor:pointer}button:disabled{background:#a4b6b0;cursor:not-allowed}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #41b5a0;outline-offset:3px}.popup button{width:100%}
+button{border:0;border-radius:8px;font-weight:650;background:var(--brand);color:#fff;padding:12px 16px;cursor:pointer}button:disabled{background:#a79fbd;cursor:not-allowed}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #c4161e;outline-offset:3px}.popup button{width:100%}
 .muted{font-size:12px;color:var(--muted);line-height:1.5}.popup #status{margin:12px 0}
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
 .metric{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .metric strong{font-size:24px;line-height:1}.metric span{font-size:11px}
-.high{color:#a12e38}.medium{color:#9a5811}.low{color:#346665}.info{color:#5a6795}
+.high{color:#c4161e}.medium{color:#8a4b00}.low{color:#1d5c96}.info{color:#4c4c4c}
 .finding{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}
 .finding-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.severity{background:#f3f7f6;border-radius:5px;padding:4px 7px;font-size:11px;font-weight:700}
+.severity{background:#fff;border-radius:5px;padding:4px 7px;font-size:11px;font-weight:700}
 .finding h3{font-size:14px;margin-bottom:6px;line-height:1.4}
 .finding p{font-size:12px;line-height:1.6}.recommendation{color:var(--muted);margin-top:5px}
-.disclaimer{margin-top:14px}.empty{padding:18px 14px;background:#e8f4ef;border-radius:8px;margin:12px 0;font-size:14px;line-height:1.5}
+.disclaimer{margin-top:14px}.empty{padding:18px 14px;background:#e3f3ef;border-radius:8px;margin:12px 0;font-size:14px;line-height:1.5}
 footer{padding:12px 20px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);background:#fff}
 
 .profile-label{display:block;font-size:13px;font-weight:700;margin:12px 0 8px}.profile-select{width:100%;padding:10px;margin-bottom:12px;border:1px solid var(--line);border-radius:7px;color:var(--ink);background:var(--bg)}.pack-provenance{padding:9px 11px;border:1px solid var(--line);border-radius:8px;margin:12px 0;color:var(--brand);font-size:12px;line-height:1.5}
@@ -29,3 +30,13 @@ footer{padding:12px 20px;border-top:1px solid var(--line);font-size:11px;color:v
 .audit-integrity{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.report-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.filter-control{min-width:0;display:flex;flex-direction:column;gap:4px}.filter-control label{font-size:12px;color:var(--muted);font-weight:600}.report-select{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:7px;padding:7px 6px;width:100%;background:var(--bg);color:var(--ink)}.finding .filter-control{margin-top:9px;max-width:260px}.review-counts{font-weight:650;margin:8px 0}.evidence-assurance{margin-top:6px}.review-decision{color:var(--brand);font-weight:600}.finding[hidden],[hidden]{display:none!important}
 .specialist-team{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px}.specialist-team summary{font-size:14px;font-weight:700;cursor:pointer}.specialist-team>p{margin-top:8px}.specialist-row{padding:9px 0;border-bottom:1px solid var(--line)}.specialist-row h3{font-size:13px;margin-bottom:3px}.specialist-row p{margin:3px 0}
 .knowledge-panel{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}.knowledge-panel summary{font-size:14px;font-weight:700;cursor:pointer}.knowledge-panel>p{margin-top:8px}.knowledge-panel .specialist-row p{font-size:12px;line-height:1.5}
+
+/* Comic look: ink borders, square corners, one red action. */
+.brand{background:#ffd21f;border-bottom:4px solid var(--ink)}.brand h1{font-size:23px;font-weight:800;line-height:1.1}.brand p{color:var(--ink);font-size:14px}
+button{background:#d81e26;border:3px solid var(--ink);border-radius:0;font-weight:700;font-size:17px}button:disabled{background:#e4e4e4;color:#5c5c5c;border-color:#8a8a8a}
+.export-actions .secondary{border:2px solid var(--ink);border-radius:0;font-size:14px}.export-actions .secondary:hover{background:#ffd21f}
+.profile-select,.report-select,.evidence-controls,.metric,.finding,.triage,.coverage-item,.pack-provenance,.reasoning-plan,.specialist-team,.knowledge-panel{border-width:2px;border-radius:0}
+.finding{border-width:3px}.finding h3{font-size:17px;line-height:1.25}.finding p,.consent,.intro,.muted,.recommendation{font-size:14px}.severity{border:2px solid currentColor;border-radius:0;padding:1px 8px;font-size:13px}
+.empty{background:#d3f0cf;border:3px solid var(--ink);border-radius:0}.recommendation,footer{color:var(--ink)}footer{border-top:3px solid var(--ink);font-size:13px}
+.verdict{margin:4px 0 12px;padding:14px 16px;border:3px solid var(--ink);background:#ffd21f;font-size:24px;line-height:1.1;font-weight:800;letter-spacing:-.02em}.verdict.danger{background:#c4161e;color:#fff}.verdict.clear{background:#d3f0cf}
+.reasoning-plan summary,.specialist-team summary,.knowledge-panel summary,.evidence-controls summary{font-size:16px}.specialist-row,.remediation-list li{border-bottom-width:1px}

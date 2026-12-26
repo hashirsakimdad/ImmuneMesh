@@ -14,13 +14,14 @@ const files=[
   'runtime/generated/validation.gen.mjs','runtime/generated/graph.gen.mjs',
   ...'action-transport actions cruse discovered-actions engine execution-stream form-actions hocon kernel llm mcp model remote runner sandbox trace turn-control web-crypto'.split(' ').map(s=>'runtime/'+s+'.js'),
   ...'agent audit-integrity audit-report bundled-packs collaboration evidence knowledge observe reasoning review rule-pack'.split(' ').map(s=>'extension/'+s+'.js'),
+  'globe.js','extension/baloo-2.woff2','extension/atkinson-mono.woff2','extension/FONT-LICENSE.txt',
   'demo/fixtures.js','demo/evidence-fixtures.js'
 ];
 await rm(out,{recursive:true,force:true});
 for (const path of files) {
   const source=resolve(root,/^(extension|demo)\//.test(path)?path:'challenge/'+path);
   if (!(await lstat(source)).isFile()) throw Error('Expected file: '+path);
-  let text=await readFile(source,'utf8');
+  let text=await readFile(source,path.endsWith('.woff2')?null:'utf8');
   if(path==='site-actions.js') text=text.replaceAll("from '../","from './");
   const dest=resolve(out,path);
   await mkdir(dirname(dest),{recursive:true});

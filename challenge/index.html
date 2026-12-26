@@ -4,75 +4,102 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
-<title>ImmuneMesh · Sign-in review</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>ImmuneMesh sign-in review</title>
 <link rel="stylesheet" href="./site.css">
 <link rel="alternate" type="application/json" href="./agent-manifest.json" title="Agent manifest">
 <script type="module" src="./app.js"></script>
 </head>
 <body>
-<header><div class="wrap bar">
-  <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>ImmuneMesh</a>
-  <nav><a href="./agent-manifest.json">Manifest</a><a href="./immunemesh.network.json">Network JSON</a><a href="./runtime.js">Runtime</a></nav>
-</div></header>
-<main class="wrap">
-  <div class="intro">
-    <div><p class="overline">Browser security lab</p><h1>Sign-in review</h1>
-    <p>Compare synthetic sign-in pages and see which changes address each indicator.</p></div>
-    <button class="outline" id="compare" disabled>Compare with HTTPS POST</button>
-  </div>
-  <fieldset id="scope" disabled>
-    <legend>Choose a sign-in example</legend>
-    <div class="options">
-      <label><input type="radio" name="scenario" value="risky" checked><span><b>Risky sign-in</b>GET form · mixed resources</span></label>
-      <label><input type="radio" name="scenario" value="healthy"><span><b>HTTPS POST</b>Same-origin submission</span></label>
-      <label><input type="radio" name="scenario" value="http"><span><b>HTTP page</b>Unencrypted connection</span></label>
+<header class="wrap bar">
+  <a class="brand" href="./">ImmuneMesh</a>
+  <nav aria-label="Published files"><a href="./agent-manifest.json">Manifest</a><a href="./immunemesh.network.json">Network JSON</a><a href="./runtime.js">Runtime</a></nav>
+</header>
+<main>
+  <section class="stage" id="stage" data-scene="start" aria-label="Sign-in review">
+    <div class="scene" data-for="start">
+      <h1 tabindex="-1">Three agents circle your sign-in page</h1>
+      <svg id="orbit" viewBox="0 0 1200 580" aria-hidden="true"></svg>
+      <ul class="crew"><li><b>Coordinator</b> splits the work</li><li><b>Evidence</b> finds the holes</li><li><b>Guidance</b> picks the patch</li></ul>
     </div>
-    <div class="controls"><label><input type="checkbox" id="extra"> Include sample headers, cookie attributes and TLS</label>
-    <button id="run">Run review <span aria-hidden="true">→</span></button></div>
-  </fieldset>
-  <p id="status" role="status">Loading the agent network…</p>
-  <div class="grid">
-    <section class="panel">
-      <div class="row"><h2>Review findings</h2><button class="link" id="export" disabled>Export JSON</button></div>
-      <p id="empty">Choose an example and run a review to see the evidence and suggested fixes.</p>
+    <div class="scene wrap split" data-for="patch" hidden>
+      <div class="words">
+        <h1 tabindex="-1" id="watching"></h1>
+        <div class="note"><b id="note-title">Tap an eye</b><p id="note-text"></p></div>
+        <div class="buttons"><button id="next-eye">Open the next eye</button><button class="plain" id="patch-all">Patch them all</button></div>
+        <p class="sent">Pressing Sign in sends <code id="request"></code></p>
+      </div>
+      <div class="globe" id="globe"><svg viewBox="0 0 720 720" aria-hidden="true"></svg><div id="eyes"></div></div>
+    </div>
+    <div class="scene split" data-for="fix" hidden>
+      <div class="peek"><svg id="closeup" viewBox="60 120 640 660" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><p id="eye-says"></p></div>
+      <article class="fix">
+        <div class="row"><span id="fix-level"></span><span id="fix-count"></span></div>
+        <h1 tabindex="-1" id="fix-title"></h1>
+        <p id="fix-evidence"></p>
+        <div id="fix-before"><h2>Change this</h2><pre></pre></div>
+        <div id="fix-after"><h2>To this</h2><pre></pre></div>
+        <p id="fix-advice"></p><p class="small" id="fix-source"></p>
+        <div class="buttons"><button id="patch">Patch this hole</button><button class="plain" id="copy">Copy the fix</button><button class="plain" id="back">Back to the globe</button></div>
+      </article>
+    </div>
+    <div class="scene" data-for="done" hidden>
+      <div class="wrap ending"><h1 tabindex="-1" id="done-title"></h1><div><p id="done-text"></p><p class="sent">Pressing Sign in sends <code id="request-after"></code></p><button class="plain" id="again">Review again</button></div></div>
+      <svg id="road" viewBox="0 0 1280 440" preserveAspectRatio="xMidYMax meet" overflow="visible" aria-hidden="true"></svg>
+    </div>
+  </section>
+
+  <div class="panelbar"><div class="wrap">
+    <fieldset id="scope" disabled>
+      <legend>Choose a sign-in example</legend>
+      <div class="tabs">
+        <label><input type="radio" name="scenario" value="risky" checked><span>Risky sign-in</span></label>
+        <label><input type="radio" name="scenario" value="healthy"><span>HTTPS POST</span></label>
+        <label><input type="radio" name="scenario" value="http"><span>HTTP page</span></label>
+      </div>
+      <label class="extra"><input type="checkbox" id="extra"> Include sample headers, cookies and TLS</label>
+      <button id="run">Run review</button>
+    </fieldset>
+    <p id="status" role="status">Loading the agent network…</p>
+  </div></div>
+
+  <div class="wrap grid">
+    <section class="results">
+      <div class="row"><h2>All findings</h2><div class="actions"><button class="link" id="compare" disabled>Compare with HTTPS POST</button><button class="link" id="export" disabled>Export JSON</button></div></div>
+      <p id="empty">Nothing reviewed yet. Run a review and every finding appears here with its evidence.</p>
       <div id="report" hidden>
-        <div id="metrics" class="metrics"></div>
-        <p id="difference" hidden></p>
-        <div class="row"><h3>Review queue</h3>
+        <div class="row tally"><div id="metrics" class="metrics"></div>
           <select aria-label="Filter findings by severity" id="filter">
             <option value="all">All severities</option><option value="high">High</option>
             <option value="medium">Medium</option><option value="low">Low</option><option value="info">Info</option>
           </select></div>
+        <p id="difference" hidden></p>
         <div id="findings"></div>
       </div>
+      <section id="commentary" hidden><h2>Model commentary</h2><p>Unverified output. Use the measured findings above for decisions.</p><div id="answer"></div></section>
     </section>
     <aside>
-      <section class="panel"><div class="row"><h2>Agent network</h2><span id="count"></span></div>
-        <p id="mode">Browser mock · no key required</p>
-        <ol id="graph"></ol>
-        <p id="calls"></p>
-        <details><summary>Execution log</summary><ol id="log"></ol></details>
-      </section>
-      <section class="panel advanced">
-        <details><summary>Model settings</summary>
-          <p>Local rules calculate findings. Optional model commentary sends synthetic summaries and agent instructions to the selected provider. Usage may incur charges.</p>
-          <label>Inference route<select id="router"><option value="local">Browser mock</option><option value="live">OpenAI API · api.openai.com</option></select></label>
-          <div id="credentials" hidden><label>Model<input id="model" value="gpt-4.1-mini" maxlength="80"></label>
-          <label>Provider key<input type="password" autocomplete="off" id="key" maxlength="512"></label>
-          <button id="forget" class="link">Clear key</button>
-          <p>The key stays in this tab until cleared or reloaded. Each model request requires approval.</p></div>
-        </details>
-        <details><summary>Run a peer network</summary>
-          <p>Run a compatible, data-only graph in this browser with the current route and synthetic counts. Each remote file requires approval. Peer instructions are untrusted.</p>
-          <label>Published network URL<input id="peer" type="url" maxlength="500" placeholder="https://site.example/network"></label>
-          <button id="visit" class="outline" disabled>Run peer on these counts</button>
-          <p id="peer-status" role="status"></p>
-        </details>
-      </section>
-      <section class="panel" id="commentary" hidden><h2>Model commentary</h2><p>Unverified output. Refer to the measured findings for decisions.</p><div id="answer"></div></section>
+      <div class="row"><h2>Agent network</h2><span id="count"></span></div>
+      <ol id="graph"></ol>
+      <p id="calls"></p>
+      <p id="mode">Browser mock, no key required</p>
+      <details><summary>Execution log</summary><ol id="log"></ol></details>
+      <details><summary>Model settings</summary>
+        <p>Local rules calculate findings. Optional model commentary sends synthetic summaries and agent instructions to the selected provider. Usage may incur charges.</p>
+        <label>Inference route<select id="router"><option value="local">Browser mock</option><option value="live">OpenAI API (api.openai.com)</option></select></label>
+        <div id="credentials" hidden><label>Model<input id="model" value="gpt-4.1-mini" maxlength="80"></label>
+        <label>Provider key<input type="password" autocomplete="off" id="key" maxlength="512"></label>
+        <button id="forget" class="link">Clear key</button>
+        <p>The key stays in this tab until cleared or reloaded. Each model request requires approval.</p></div>
+      </details>
+      <details><summary>Run a peer network</summary>
+        <p>Run a compatible, data-only graph in this browser with the current route and synthetic counts. Each remote file requires approval. Peer instructions are untrusted.</p>
+        <label>Published network URL<input id="peer" type="url" maxlength="500" placeholder="https://site.example/network"></label>
+        <button id="visit" class="outline" disabled>Run peer on these counts</button>
+        <p id="peer-status" role="status"></p>
+      </details>
     </aside>
   </div>
-  <footer>ImmuneMesh · Synthetic examples only. Indicators guide review and cannot establish that a real site is secure.</footer>
 </main>
+<footer class="wrap">Synthetic examples only. Indicators guide review and cannot establish that a real site is secure.</footer>
 </body></html>

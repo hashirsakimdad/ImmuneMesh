@@ -174,3 +174,22 @@ class Operations(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"authentication"):
             restore(archive,private,target=self.root/"bad",mfa_file=self.key)
         self.assertFalse((self.root/"bad").exists())
+
+    def test_upgrade_copy_leaves_prior_database_intact_for_rollback(self):
+        from mesh.maintenance import copy_registry,verify
+        self.post("operators",USER|dict(role="admin",action="create"))
+        self.stack.close()
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute("DROP TABLE console_policy")
+            db.execute("DROP TABLE console_cases")
+            db.execute("PRAGMA user_version=4")
+        original=self.path
+        before=original.read_bytes()
+        self.path=self.root/"upgrade.sqlite3"
+        copy_registry(original,self.path,upgrade=True)
+        self.assertEqual(verify(self.path)["schema"],5)
+        self.start()
+        self.post("login",USER)
+        self.save(DEFAULT|dict(threshold=4))
+        self.assertEqual(original.read_bytes(),before)
+        self.assertEqual(verify(original)["schema"],4)

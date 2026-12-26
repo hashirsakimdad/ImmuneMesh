@@ -252,6 +252,48 @@ class ConsoleBrowserTests(unittest.TestCase):
         expect(find("#audit-accounts")).to_be_empty()
         expect(find("#audit-panel")).to_be_hidden()
 
+    def test_keyboard_policy_preview_save_and_investigation(self):
+        self.unlock()
+        find=self.page.locator
+        summary=find("#audit-panel > summary")
+        summary.focus()
+        summary.press("Enter")
+        expect(find("#audit-content")).to_be_visible()
+        find("#audit-settings > summary").press("Enter")
+        threshold=self.page.get_by_role("spinbutton", name="Rejected attempts")
+        expect(threshold).to_have_value("3")
+        threshold.fill("4")
+        expect(find("#audit-example")).to_contain_text("Below threshold")
+        threshold.fill("2")
+        find("#audit-window").select_option("900")
+        find("#audit-retention").select_option("100")
+        expect(find("#audit-trim")).to_be_visible()
+        find("#audit-trim").check()
+        find("#audit-save").click()
+        expect(find("#audit-result")).to_have_text("Settings saved.")
+        expect(find("#audit-rule")).to_contain_text("2 or more")
+        for _ in range(2):
+            self.context.request.post(self.origin+"/console/api/login",
+                data={"name":"operator.demo","password":"isolated test only"})
+        expect(find("#audit-total")).to_have_text("1",timeout=15000)
+        find("#audit-alerts button").click()
+        find("#audit-cases > summary").press("Enter")
+        find("#audit-open").click()
+        expect(find("#audit-case-message")).to_have_text("Investigation saved.")
+        expect(find("#audit-evidence")).to_contain_text("2 rejections")
+        find("#audit-outcome").select_option("expected")
+        find("#audit-resolve").click()
+        expect(find("#audit-case-message")).to_have_text("Resolution recorded.")
+        expect(find("#audit-history")).to_contain_text("expected")
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.assertTrue(find("#audit-panel").evaluate("el=>el.scrollWidth<=el.clientWidth+1"))
+        find("#audit-defaults").click()
+        find("#audit-save").click()
+        expect(find("#audit-rule")).to_contain_text("3 or more")
+        find("#lock-btn").click()
+        expect(find("#audit-history")).to_be_empty()
+        expect(find("#audit-threshold")).to_have_value("")
+
     def test_operator_login_and_lock(self):
         self.unlock()
         find = self.page.locator

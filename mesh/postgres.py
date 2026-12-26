@@ -9,7 +9,10 @@ from .accounts import TABLES, validate_accounts
 from .incidents import Incidents
 from .registry import Registry, load_agents
 
-VERSION = 1
+VERSION = 2
+FACTOR_SQL = """CREATE TABLE immunemesh.console_factors (
+    name TEXT PRIMARY KEY REFERENCES immunemesh.console_users(name), sealed BYTEA NOT NULL,
+    last_step BIGINT NOT NULL, backups BYTEA NOT NULL)"""
 LOCK_ID = 0x494D4D455348
 DDL = (
     "CREATE SCHEMA immunemesh",
@@ -31,7 +34,8 @@ DDL = (
         digest BYTEA NOT NULL CHECK(octet_length(digest)=32))""",
     """CREATE TABLE immunemesh.console_audit (
         serial BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-        at BIGINT NOT NULL, actor TEXT NOT NULL, event TEXT NOT NULL, subject TEXT NOT NULL)"""
+        at BIGINT NOT NULL, actor TEXT NOT NULL, event TEXT NOT NULL, subject TEXT NOT NULL)""",
+    FACTOR_SQL,
 )
 
 
@@ -97,6 +101,7 @@ def copy_validated(source, db):
         ("agents","agent_id,public_key,seq,consent_seq,publish,read,consent_until,revoked","agent_id"),
         ("console_incidents","id,data","serial"),
         ("console_users","name,role,enabled,salt,digest","name"),
+        ("console_factors","name,sealed,last_step,backups","name"),
         ("console_audit","at,actor,event,subject","serial"),
     ):
         values = source.execute(f"SELECT {columns} FROM {table} ORDER BY {order}").fetchall()
@@ -130,14 +135,18 @@ class PostgresRegistry(Registry):
                 db.execute("INSERT INTO metadata VALUES (TRUE,?)", (VERSION,))
                 if source is not None:
                     copy_validated(source, db)
-            if db.execute("SELECT version FROM metadata").fetchall() != [(VERSION,)]:
+            version = db.execute("SELECT version FROM metadata").fetchall()
+            if version == [(1,)]:
+                db.execute(FACTOR_SQL)
+                db.execute("UPDATE metadata SET version=?", (VERSION,))
+            elif version != [(VERSION,)]:
                 raise ValueError("Unsupported PostgreSQL registry schema")
             objects = db.execute("""SELECT relname,relkind FROM pg_class
                 WHERE relnamespace='immunemesh'::regnamespace AND relkind NOT IN ('i','S')""").fetchall()
             expected = {"agents","metadata","console_incidents",*TABLES}
             if set(objects) != {(name,"r") for name in expected}:
                 raise ValueError("Unexpected PostgreSQL registry objects")
-            validate_accounts(db, TABLES, 3, False)
+            validate_accounts(db, TABLES, 4, False)
             self.rows = load_agents(db, max_agents)
             self.incident_rows = Incidents.load(db)
             db.commit()
@@ -155,14 +164,14 @@ def import_sqlite(path, dsn):
     from .server import MAX_AGENTS
     with closing(_read(path)) as source:
         summary = inspect(source)
-        if summary["schema"] != 3:
-            raise ValueError("First upgrade a copy to SQLite schema 3 using mesh.maintenance")
+        if summary["schema"] != 4:
+            raise ValueError("First upgrade a copy to SQLite schema 4 using mesh.maintenance")
         with closing(PostgresRegistry(dsn, MAX_AGENTS, source=source)):
             return summary
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Copy a stopped, validated SQLite v3 registry to a new PostgreSQL schema")
+    parser = argparse.ArgumentParser(description="Copy a stopped, validated SQLite v4 registry to a new PostgreSQL schema")
     parser.add_argument("source")
     args = parser.parse_args()
     try:

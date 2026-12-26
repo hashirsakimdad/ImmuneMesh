@@ -4,7 +4,7 @@ ImmuneMesh v1.2.0-rc.1 adds named operators, local incident recommendations, rev
 
 ## Start
 
-If you used a previous release, stop the server and [back up your registry](ACCEPTANCE_AND_RECOVERY.md) before starting. The new server upgrades schema 1 or 2 to schema 3 in a transaction. To roll back, keep your original database and run the previous version against a separate copy of that backup. Review later revocations before restoring any older registry.
+If you used a previous release, stop the server and [back up your registry](ACCEPTANCE_AND_RECOVERY.md) before starting. The new server upgrades schemas 1–3 to schema 4 in a transaction. To roll back, keep your original database and run the previous version against a separate copy of that backup. Review later revocations before restoring any older registry.
 
 Install Python 3.12 and Node.js 22.4 or later. From the extracted folder that contains package.json, use a Python virtual environment and run
 
@@ -13,7 +13,7 @@ python -m pip install -r requirements-mesh.txt
 npm run mesh:dashboard
 ```
 
-Open the URL printed in the terminal, normally http://127.0.0.1:8767/console/. Use the terminal token once to get started. Keep the terminal private. To receive a report from a browser, follow the [connected extension setup](STAGE_7.md). The default extension remains offline. To explore with sample cases, run `npm run test:preview` and open `artifacts/ImmuneMesh-9.2.html`. The offline file omits authentication and has no network access. Reset or reload clears changes.
+Open the URL printed in the terminal, normally http://127.0.0.1:8767/console/. Use the terminal token once to get started. Keep the terminal private. To receive a report from a browser, follow the [connected extension setup](STAGE_7.md). The default extension remains offline. To explore with sample cases, run `npm run test:preview` and open `artifacts/ImmuneMesh-9.3.html`. The offline file omits authentication and has no network access. Reset or reload clears changes.
 
 ## 7.4 · Accounts
 
@@ -28,7 +28,7 @@ Open **Operator access**, create a local user and choose the least privileged ro
 
 Passwords use Argon2id with a random 16-byte salt, 19 MiB of memory, two iterations and one lane. Only two derivations may run concurrently. The service allows five login attempts per username and 30 overall per minute. By default a new login replaces all previous sessions for that name. Stage 9.2 adds optional concurrent sessions. Named sessions expire after 15 minutes of inactivity or eight hours total. The UI reports interactions up to once every 30 seconds. Polling and WebSocket updates never renew access. Locking sends a logout request. If the network fails, server expiration still applies. Restart invalidates all named and temporary sessions.
 
-Protect the database and its backups as sensitive files. SQLite holds operator names, roles, password verifiers, account events, incident records, human priority labels and the original agent registry. The database has no application-level encryption. The access history is a local aid, not an independent audit service. Backups can re-enable accounts and restore previous passwords. Administrator tokens, session secrets, pairing codes and notification settings stay out of the database.
+Protect the database and its backups as sensitive files. SQLite holds operator names, roles, password verifiers, account events, incident records, human priority labels and the original agent registry. Stage 9.3 encrypts authenticator seeds and stores backup code digests. Other data remains readable. Follow the [key backup guide](ACCOUNT_SECURITY.md#protect-the-registry-key). The access history is a local aid, not an independent audit service. Backups can re-enable accounts and restore previous passwords. Administrator tokens, session secrets, pairing codes and notification settings stay out of the database.
 
 ## 7.5–7.6 · Investigation and feedback
 

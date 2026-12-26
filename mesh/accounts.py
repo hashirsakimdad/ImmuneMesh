@@ -7,6 +7,9 @@ import secrets
 import sqlite3
 import threading
 
+import pyotp
+from . import mfa
+
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 from .protocol import check, matches, integer
 
@@ -14,11 +17,15 @@ ROLES = ("admin", "analyst", "viewer")
 NAME = r"[a-z][a-z0-9._-]{2,31}"
 EVENTS = ("created", "enabled", "disabled", "revoked", "login", "denied", "logout", "expired",
           "recovery_issued", "recovery_cancelled", "recovery_denied", "change_denied",
-          "password_changed", "password_reset", "ended_session", "ended_others")
+          "password_changed", "password_reset", "ended_session", "ended_others",
+          "mfa_enabled", "mfa_disabled", "mfa_renewed", "mfa_denied", "backup_used")
 TABLES = {
     "console_users": """CREATE TABLE console_users (
         name TEXT PRIMARY KEY, role TEXT NOT NULL, enabled INTEGER NOT NULL,
         salt BLOB NOT NULL, digest BLOB NOT NULL)""",
+    "console_factors": """CREATE TABLE console_factors (
+        name TEXT PRIMARY KEY REFERENCES console_users(name), sealed BLOB NOT NULL,
+        last_step INTEGER NOT NULL, backups BLOB NOT NULL)""",
     "console_audit": """CREATE TABLE console_audit (
         serial INTEGER PRIMARY KEY, at INTEGER NOT NULL, actor TEXT NOT NULL,
         event TEXT NOT NULL, subject TEXT NOT NULL)"""
@@ -28,10 +35,11 @@ TABLES = {
 def validate_accounts(db, tables, version, migrate):
     for name, sql in TABLES.items():
         if name not in tables:
-            if version >= 3:
+            if version >= (4 if name == "console_factors" else 3):
                 raise ValueError("Missing account table")
             if migrate:
                 db.execute(sql)
+    users = set()
     if "console_users" in tables:
         for i, (name, role, enabled, salt, digest) in enumerate(db.execute(
                 "SELECT name,role,enabled,salt,digest FROM console_users LIMIT 65")):
@@ -39,6 +47,14 @@ def validate_accounts(db, tables, version, migrate):
                     and type(salt) is bytes and len(salt) == 16
                     and type(digest) is bytes and len(digest) == 32):
                 raise ValueError("Invalid operator")
+            users.add(name)
+    if "console_factors" in tables:
+        for i, (name, sealed, step, backups) in enumerate(db.execute(
+                "SELECT name,sealed,last_step,backups FROM console_factors LIMIT 65")):
+            if not (i < 64 and name in users and type(sealed) is bytes and len(sealed) == 60
+                    and integer(step) and type(backups) is bytes and len(backups) <= 320
+                    and len(backups) % 32 == 0):
+                raise ValueError("Invalid authenticator record")
     if "console_audit" in tables:
         for i, (at, actor, event, subject) in enumerate(db.execute(
                 "SELECT at,actor,event,subject FROM console_audit LIMIT 201")):
@@ -59,6 +75,7 @@ class Session:
     ref: str
     started: float
     active: float
+    pending: tuple[str, float] | None = None
 
     @property
     def expires(self):
@@ -73,13 +90,15 @@ class Recovery:
 
 
 class Accounts:
-    def __init__(self, mesh):
+    def __init__(self, mesh, mfa_key_file=None):
         self.mesh = mesh
         if mesh.registry:
             self.db = mesh.registry.connection
         else:
             self.db = sqlite3.connect(":memory:", isolation_level=None, check_same_thread=False)
             validate_accounts(self.db, {}, 0, True)
+        self.vault = mfa.Vault(self.db, mesh.registry is not None, mfa_key_file)
+        self.factor_attempts = deque()
         self.sessions = {}
         self.recoveries = {}
         self.epoch = {}
@@ -102,6 +121,8 @@ class Accounts:
     def expire(self):
         now = self.mesh.clock()
         for key, session in list(self.sessions.items()):
+            if session.pending and now >= session.pending[1]:
+                session.pending = None
             if now >= session.expires:
                 del self.sessions[key]
                 self.record(session.name, "expired", session.name)
@@ -157,7 +178,8 @@ class Accounts:
                                (name,)).fetchone()
 
     def login(self, data):
-        check(type(data) is dict and set(data) - {"keepOthers"} == {"name", "password"}
+        check(type(data) is dict and set(data) - {"keepOthers","code"} == {"name", "password"}
+              and matches(data.get("code",""), r"[0-9a-f]{0,32}")
               and type(data.get("keepOthers",False)) is bool and matches(data["name"], NAME),
               "invalid_login")
         name = data["name"]
@@ -174,7 +196,28 @@ class Accounts:
             self.expire()
             if data.get("keepOthers"):
                 check(sum(s.name == name for s in self.sessions.values()) < 4, "session_limit", 409)
-            self.record(name, "login", name)
+            factor = self.factor_row(name)
+            if factor:
+                code = data.get("code")
+                check(code, "factor_required", 401)
+                step, backups = self.prove(name, factor, code)
+                if step is None and backups is None:
+                    self.record(name, "mfa_denied", name)
+                    check(False, "access_denied", 403)
+                self.db.execute("BEGIN IMMEDIATE")
+                try:
+                    if backups is not None:
+                        self.db.execute("UPDATE console_factors SET backups=? WHERE name=?", (backups, name))
+                        self.record(name, "backup_used", name)
+                    else:
+                        self.db.execute("UPDATE console_factors SET last_step=? WHERE name=?", (step, name))
+                    self.record(name, "login", name)
+                    self.db.commit()
+                except BaseException:
+                    self.db.rollback()
+                    raise
+            else:
+                self.record(name, "login", name)
             if not data.get("keepOthers"):
                 self.drop(name)
             token, now = secrets.token_hex(32), self.mesh.clock()
@@ -203,8 +246,94 @@ class Accounts:
                         for k,s in self.sessions.items() if s.name == name]
             history = self.db.execute("""SELECT at,event FROM console_audit
                 WHERE subject=? ORDER BY serial DESC LIMIT 30""",(name,)).fetchall()
+            factor = self.factor_row(name)
             return {"name":name, "role":owner.role, "sessions":sessions,
+                    "mfa":{"enabled":bool(factor), "available":self.vault.available,
+                           "remaining":len(factor[2]) // 32 if factor else 0},
                     "events":[{"at":at,"event":event} for at,event in history]}
+
+    def factor_row(self, name):
+        return self.db.execute("SELECT sealed,last_step,backups FROM console_factors WHERE name=?",
+                               (name,)).fetchone()
+
+    def prove(self, name, factor, code):
+        sealed, last, backups = factor
+        step = mfa.verify_step(self.vault.open(name, sealed), code, self.mesh.clock(), last)
+        return step, mfa.consume_backup(backups, code)
+
+    def factor(self, key, data):
+        fields = {"begin":{"password"}, "confirm":{"code"}, "cancel":set(),
+                  "renew":{"password","code"}, "disable":{"password","code"}}
+        action = data.get("action") if type(data) is dict else None
+        check(isinstance(action, str) and action in fields and set(data) == fields[action] | {"action"}
+              and matches(data.get("code",""), r"[0-9a-f]{0,32}"), "invalid_factor")
+        with self.mesh.lock:
+            session = self.named(key)
+            name = session.name
+            if action == "cancel":
+                session.pending = None
+                return {"ok": True}
+            self.limit(self.factor_attempts, name)
+            row = self.credentials(name)
+            epoch = self.epoch.get(name, 0)
+        # Password hashing runs off the registry lock. Bind the result to this exact session.
+        digest = self.password(data, row[2]) if "password" in data else None
+        with self.mesh.lock:
+            check(self.named(key) is session and epoch == self.epoch.get(name, 0)
+                  and row == self.credentials(name), "account_changed", 409)
+            if digest is not None and not hmac.compare_digest(digest, row[3]):
+                self.record(name, "mfa_denied", name)
+                check(False, "invalid_factor")
+            factor = self.factor_row(name)
+            check(bool(factor) == (action in ("renew","disable")), "factor_changed", 409)
+            if action in ("begin", "confirm"):
+                if action == "confirm":
+                    check(session.pending, "setup_expired", 409)
+                try:
+                    self.vault.prepare(create=True)
+                except ValueError:
+                    check(False, "factor_key_unavailable", 503)
+            if action == "begin":
+                secret = pyotp.random_base32()
+                session.pending = (secret, self.mesh.clock() + 300)
+                return mfa.enrollment(name, secret)
+            used_backup = False
+            if action == "confirm":
+                secret = session.pending[0]
+                step = mfa.verify_step(secret, data["code"], self.mesh.clock(), -1)
+            else:
+                step, remaining = self.prove(name, factor, data["code"])
+                used_backup = action == "disable" and remaining is not None
+            if step is None and not used_backup:
+                self.record(name, "mfa_denied", name)
+                check(False, "invalid_factor")
+            codes = []
+            self.db.execute("BEGIN IMMEDIATE")
+            try:
+                if action == "disable":
+                    self.db.execute("DELETE FROM console_factors WHERE name=?", (name,))
+                    if used_backup:
+                        self.record(name, "backup_used", name)
+                    event = "mfa_disabled"
+                else:
+                    codes, backups = mfa.new_backups()
+                    if action == "confirm":
+                        self.db.execute("INSERT INTO console_factors VALUES(?,?,?,?)",
+                                        (name, self.vault.seal(name, secret), step, backups))
+                        event = "mfa_enabled"
+                    else:
+                        self.db.execute("UPDATE console_factors SET last_step=?,backups=? WHERE name=?",
+                                        (step, backups, name))
+                        event = "mfa_renewed"
+                self.record(name, event, name)
+                self.db.commit()
+            except BaseException:
+                self.db.rollback()
+                raise
+            session.pending = None
+            self.drop(name, keep=key)
+            self.recoveries.pop(name, None)
+            return {"codes":codes, "security":self.security(key)}
 
     def recovery(self, data):
         """Called only with the terminal capability. Never persist the raw code."""

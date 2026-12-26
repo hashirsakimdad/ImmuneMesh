@@ -9,6 +9,7 @@ import unittest
 from urllib.request import urlopen
 
 import json
+import pyotp
 from websockets.sync.client import connect
 from playwright.sync_api import sync_playwright, expect
 
@@ -28,6 +29,7 @@ class ConsoleBrowserTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         env = os.environ | {"IMMUNEMESH_NOTIFICATIONS":"off","IMMUNEMESH_ADMIN_TOKEN":TOKEN,"IMMUNEMESH_PORT":"0",
+                            "IMMUNEMESH_MFA_KEY_FILE":str(Path(tmp.name)/"mfa.key"),
                             "IMMUNEMESH_DB":str(Path(tmp.name)/"registry.sqlite3")}
         self.server = subprocess.Popen([sys.executable,"-m","mesh.server"],cwd=ROOT,env=env,
                                        stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
@@ -234,6 +236,55 @@ class ConsoleBrowserTests(unittest.TestCase):
         expect(find("#pair")).to_be_hidden()
         find("#lock-btn").click()
         expect(find("#operator-list")).to_be_empty()
+
+    def test_authenticator_setup_and_backup_login(self):
+        self.unlock()
+        find = self.page.locator
+        password = "local browser test only"
+        find("#access-panel > summary").click()
+        find("#operator-name").fill("reader03")
+        find("#operator-password").fill(password)
+        find("#operator-submit").click()
+        expect(find("#operator-list")).to_contain_text("reader03")
+        find("#lock-btn").click()
+
+        def login(code=""):
+            find("#login-name").fill("reader03")
+            find("#login-password").fill(password)
+            find("#login-code").fill(code)
+            find("#login-btn").click()
+
+        login()
+        find("#security-panel > summary").click()
+        find("#factor-password").fill(password)
+        find("#factor-action").click()
+        expect(find("#factor-qr")).to_be_visible()
+        self.assertTrue(find("#factor-qr").evaluate("""el => {
+            const pixels=el.getContext('2d').getImageData(0,0,el.width,el.height).data;
+            return el.width>150 && pixels[0]===255 && pixels.includes(0);
+        }"""))
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.assertTrue(find("#factor-panel").evaluate("el => el.scrollWidth <= el.clientWidth"))
+        otp = pyotp.TOTP(find("#factor-secret").text_content())
+        find("#factor-otp").fill(otp.now())
+        find("#factor-enable").click()
+        expect(find("#factor-codes code")).to_have_count(10)
+        expect(find("#factor-secret")).to_be_empty()
+        backups = find("#factor-codes code").all_text_contents()
+        self.assertTrue(find("#factor-panel").evaluate("el => el.scrollWidth <= el.clientWidth"))
+        find("#factor-done").click()
+        expect(find("#factor-codes")).to_be_empty()
+        find("#lock-btn").click()
+        login()
+        expect(find("#notice")).to_contain_text("authenticator or backup code")
+        login(backups[0])
+        find("#security-panel > summary").click()
+        expect(find("#factor-state")).to_contain_text("9 backup codes left")
+        expect(find("#login-code")).to_have_value("")
+        find("#factor-password").fill(password)
+        find("#factor-code").fill(backups[1])
+        find("#factor-disable").click()
+        expect(find("#factor-state")).to_have_text("Off")
 
     def test_account_recovery_session_termination_and_password_change(self):
         self.unlock()

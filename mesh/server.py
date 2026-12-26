@@ -258,7 +258,7 @@ class Mesh:
             return self.snapshot()
 
 
-def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stream_limit=16, postgres_dsn=None):
+def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stream_limit=16, postgres_dsn=None, mfa_key_file=None):
     if not matches(admin_token, r"[!-~]{32,256}"):
         raise ValueError("A fresh, randomly generated visible ASCII admin token (32–256 characters) is required")
     mesh = Mesh(clock, database, postgres_dsn=postgres_dsn)
@@ -276,7 +276,11 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
     app.state.mesh = mesh
     resources = Resources(http_limit, stream_limit)
     app.state.resources = resources
-    access = Access(admin_token, mesh)
+    try:
+        access = Access(admin_token, mesh, mfa_key_file)
+    except BaseException:
+        mesh.close()
+        raise
     notifications = Notifications(mesh, access)
     install_streams(app, mesh, access, resources)
     install_bridge(app, mesh, resources)
@@ -363,6 +367,13 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
         check(not request.query_params, "invalid_change")
         return await asyncio.to_thread(access.accounts.rotate, await body(request),
                                        request.headers["x-admin-token"])
+
+    @app.post("/console/api/mfa")
+    async def mfa(request: Request):
+        authorize(request, readers)
+        check(not request.query_params, "invalid_factor")
+        return await asyncio.to_thread(access.accounts.factor, request.headers["x-admin-token"],
+                                       await body(request))
 
     @app.get("/console/api/security")
     @app.post("/console/api/security")
@@ -590,7 +601,8 @@ def main(*, postgres_dsn=None):
     import uvicorn
     # The test simulator omits a database so each run remains disposable.
     database = os.environ.get("IMMUNEMESH_DB") or None
-    app = make_app(os.environ.get("IMMUNEMESH_ADMIN_TOKEN"), database=database, postgres_dsn=postgres_dsn)
+    app = make_app(os.environ.get("IMMUNEMESH_ADMIN_TOKEN"), database=database, postgres_dsn=postgres_dsn,
+                   mfa_key_file=os.environ.get("IMMUNEMESH_MFA_KEY_FILE"))
     port = int(os.environ.get("IMMUNEMESH_PORT", "8767"))
     with socket.socket() as sock:
         bind_loopback(sock, port)

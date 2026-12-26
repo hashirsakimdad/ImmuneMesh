@@ -40,14 +40,14 @@ def build():
     page = re.sub(r'<a href="http:[^>]+>Research workspace</a>|<button [^>]*id="lock-btn"[^>]*>Lock console</button>', '', page)
     page = re.sub(r'<button id="purge"[^>]*>Remove revoked</button>', '', page)
     for before, after in [
-        ("Operator console", "Stage 9.2 · Offline preview"),
+        ("Operator console", "Stage 9.3 · Offline preview"),
         ("Browser reports · Local review only · No page addresses", "Simulated reports · Changes clear on reset"),
         ("Pair browser", "Simulate report"),
         ("Reviews are shared in this operator session and clear on server restart.",
          "Demo reviews clear on reset or reload."),
         ("Create demo agents to inspect a signed operation.", "Select a simulated event."),
         ("in this server session", "in this preview"),
-        ("Stage 9.2 · Local", "Offline preview · Synthetic data only"),
+        ("Stage 9.3 · Local", "Offline preview · Synthetic data only"),
         (">Locked<", ">Offline preview<"), ('id="sidebar-dot"', 'id="sidebar-dot" class="on"'),
         ("Loopback service", "No connection required"),
         ('id="workspace" hidden', 'id="workspace"'),
@@ -67,7 +67,7 @@ def build():
 
 
 if __name__ == "__main__":
-    output = ROOT / "artifacts/ImmuneMesh-9.2.html"
+    output = ROOT / "artifacts/ImmuneMesh-9.3.html"
     output.parent.mkdir(exist_ok=True)
     output.write_text(build(), encoding="utf-8")
     print(output)

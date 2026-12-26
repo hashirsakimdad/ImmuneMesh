@@ -33,7 +33,7 @@
 </aside>
 <main id="overview">
  <header>
-  <div><h1>Network overview</h1><p id="updated">Local mesh · Stage 9.2</p></div>
+  <div><h1>Network overview</h1><p id="updated">Local mesh · Stage 9.3</p></div>
   <div class="actions">
    <select id="layout" aria-label="Dashboard layout">
     <option value="signal">Signal</option><option value="canvas">Canvas</option><option value="orbit">Orbit</option>
@@ -53,6 +53,7 @@
         <form id="login-form" class="identity-form">
           <label>Username<input id="login-name" required autocomplete="username" autocapitalize="off" maxlength="32" pattern="[a-z][a-z0-9._\-]{2,31}" placeholder="e.g. analyst01"></label>
           <label>Password<input id="login-password" type="password" required minlength="12" maxlength="128" autocomplete="current-password"></label>
+          <label>Two-factor code<input id="login-code" type="password" autocomplete="one-time-code" maxlength="32" placeholder="If enabled" spellcheck="false"></label>
           <label class="session-choice"><input id="keep-others" type="checkbox" autocomplete="off">Keep my other sessions open</label>
           <button id="login-btn" type="submit">Sign in</button>
         </form>
@@ -146,6 +147,36 @@
       </form>
     </section>
   </div>
+  <section id="factor-panel" hidden>
+    <div class="factor-header"><h3>Two-factor authentication</h3><strong id="factor-state"></strong></div>
+    <p id="factor-hint"></p>
+    <form class="identity-form" id="factor-form">
+      <label>Current password<input id="factor-password" required type="password" minlength="12" maxlength="128" autocomplete="current-password"></label>
+      <label id="factor-proof" hidden>Fresh code<input id="factor-code" type="password" disabled maxlength="32" required autocomplete="one-time-code"></label>
+      <button id="factor-action" type="submit">Set up authenticator</button>
+      <button id="factor-disable" class="secondary" type="submit" hidden>Disable two-factor</button>
+    </form>
+    <div id="factor-setup" hidden>
+      <canvas id="factor-qr" aria-label="Scan this QR code in your authenticator app"></canvas>
+      <div>
+        <h4>Scan with your authenticator app</h4>
+        <p>Or enter this private setup key manually. Setup expires in five minutes.</p>
+        <code id="factor-secret"></code>
+        <form class="identity-form" id="factor-confirm">
+          <label>Six-digit code<input id="factor-otp" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label>
+          <button id="factor-enable">Verify and enable</button>
+          <button id="factor-cancel" class="secondary" type="button">Cancel</button>
+        </form>
+      </div>
+    </div>
+    <div id="factor-backups" hidden>
+      <h4>Save your backup codes now</h4>
+      <p>Keep these single-use codes somewhere private, separate from your password. They disappear in five minutes or when you close this panel.</p>
+      <div id="factor-codes"></div>
+      <button id="factor-done" class="secondary">I saved my codes</button>
+    </div>
+    <p id="factor-status" role="status"></p>
+  </section>
   <p id="security-status" role="status"></p>
  </details>
  <div class="visuals">
@@ -443,7 +474,7 @@
         </div>
       </section>
     </div>
-    <footer><strong>ImmuneMesh</strong><span>Stage 9.2 · Local</span>
+    <footer><strong>ImmuneMesh</strong><span>Stage 9.3 · Local</span>
       <a href="http://127.0.0.1:8765/workspace/">Research workspace</a><a href="#overview">Back to top ↑</a></footer>
   </main>
   <dialog id="purge-dialog" aria-labelledby="purge-title">

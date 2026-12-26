@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { Element } from './support/console-dom.js';
 
-const html=readFileSync('artifacts/ImmuneMesh-9.2.html','utf8');
+const html=readFileSync('artifacts/ImmuneMesh-9.3.html','utf8');
 const src=html.split('<script>')[1].split('</script>')[0];
 assert.doesNotMatch(html,/fetch\(|WebSocket|X-Admin-Token|\/console\//);
 const ids=new Set(Array.from(html.split('<script>')[0].matchAll(/ id="([^"]+)"/g),x=>x[1]));

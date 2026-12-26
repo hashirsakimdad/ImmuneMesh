@@ -21,7 +21,7 @@ npm run mesh:dashboard
 5. Return to the console. Open the notification or select the incident. Choose **Investigate**, review the evidence independently and choose **Resolve** when appropriate. **Reopen** starts another review cycle. If delivery was unconfirmed, check the inbox before retrying to avoid duplicates.
 6. Open **Reports**. Choose seven or thirty UTC calendar days and select a day for its incidents. CSV exports one row per incident. JSON adds daily counts, categories, resolution and age metrics. Protect exports as local operational data.
 
-For a disconnected demonstration, run `npm run test:preview` and open `artifacts/ImmuneMesh-9.4.html`. Select **Simulate report**, click its notification, investigate, then resolve. **Reset preview** restores the sample data. The preview has no server or live extension connection.
+For a disconnected demonstration, run `npm run test:preview` and open `artifacts/ImmuneMesh-10-RC2.html`. Select **Simulate report**, click its notification, investigate, then resolve. **Reset preview** restores the sample data. The preview has no server or live extension connection.
 
 ## Access and retention
 

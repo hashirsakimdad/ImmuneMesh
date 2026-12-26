@@ -1,6 +1,6 @@
 {
   "name": "immunemesh",
-  "version": "1.3.0-alpha.4",
+  "version": "1.3.0-rc.2",
   "private": true,
   "type": "module",
   "description": "Local-first, user-triggered passive browser security agent",
@@ -17,6 +17,8 @@
     "mesh:postgres": "python -m mesh.dashboard_cli --postgres",
     "mesh:simulate": "node scripts/simulate-mesh.mjs",
     "mesh:serve": "python -m mesh.server",
+    "mesh:drill": "python -m mesh.drill",
+    "mesh:preflight": "python -m mesh.preflight",
     "mesh:dashboard": "python -m mesh.dashboard_cli",
     "test:toolbar": "npm run build:connected && python -m mesh.acceptance",
     "test:extension:browser": "npm run build:connected && python -m unittest discover -s tests -p 'test_extension_browser.py' -v",

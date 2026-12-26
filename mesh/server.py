@@ -22,7 +22,7 @@ from .protocol import StorageUnavailable, ProtocolError, agent_id, check, decode
 from .registry import Registry
 from .incidents import Incidents
 from .bridge import install_bridge
-from . import audit
+from . import audit, cases
 from .access import Access
 from .notifications import Notifications
 from .activity import Activity
@@ -394,6 +394,18 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
         check(not request.query_params, "invalid_session")
         return access.accounts.interact(request.headers["x-admin-token"],
                                         request.url.path.endswith("/logout"))
+
+    @app.post("/console/api/audit/cases")
+    async def investigation(request: Request):
+        authorize(request)
+        check(not request.query_params, "invalid_case")
+        return await asyncio.to_thread(cases.update, access, request.headers["x-admin-token"], await body(request))
+
+    @app.post("/console/api/audit/policy")
+    async def alert_policy(request: Request):
+        authorize(request)
+        check(not request.query_params, "invalid_policy")
+        return await asyncio.to_thread(audit.configure, access, request.headers["x-admin-token"], await body(request))
 
     @app.get("/console/api/audit")
     def security_monitor(request: Request):

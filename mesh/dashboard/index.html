@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-mode="signal" class="night">
+<html lang="en" data-mode="signal">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <title>ImmuneMesh · Operator console</title>
   <link rel="stylesheet" href="/console/dashboard.css">
   <script src="/console/dashboard.js" type="module"></script>
@@ -11,11 +11,9 @@
 <body>
 <aside class="sidebar">
  <a class="brand" href="#overview"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 64 64">
- <defs><linearGradient id="brand" x1="0" y1="0" x2=".87" y2=".85"><stop stop-color="#43f5ee"/><stop offset=".48" stop-color="#619cff"/><stop offset="1" stop-color="#a17aff"/></linearGradient></defs>
- <path fill="url(#brand)" d="M32 1 59 12v18Q58 50 32 63 6 50 5 30V12Z"/>
- <path fill="#171c46" d="M32 8 53 16v14q-1 16-21 26Q12 46 11 30V16Z"/>
- <path d="M19 36V21l13 12 13-12v15L32 47Z" stroke="url(#brand)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
- <g fill="#77f3ff"><circle cx="19" cy="21" r="3.6"/><circle cx="45" cy="21" r="3.6"/></g><circle cx="32" cy="33" r="4" fill="white"/>
+ <path fill="#0b706c" d="M32 1 59 12v18Q58 50 32 63 6 50 5 30V12Z"/>
+ <path d="M19 36V21l13 12 13-12v15L32 47Z" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ <g fill="#b4f2e2"><circle cx="19" cy="21" r="3.6"/><circle cx="45" cy="21" r="3.6"/></g><circle cx="32" cy="33" r="4" fill="white"/>
  </svg><span>Immune<b>Mesh</b></span></a>
  <nav aria-label="Dashboard">
   <small>Workspace</small>
@@ -33,12 +31,8 @@
 </aside>
 <main id="overview">
  <header>
-  <div><h1>Network overview</h1><p id="updated">Local mesh · Stage 9.4</p></div>
+  <div><h1>Network overview</h1><p id="updated">Local mesh · Stage 10 RC2</p></div>
   <div class="actions">
-   <select id="layout" aria-label="Dashboard layout">
-    <option value="signal">Signal</option><option value="canvas">Canvas</option><option value="orbit">Orbit</option>
-   </select>
-   <button class="secondary" id="theme" aria-label="Use light theme"></button>
    <button class="secondary" id="refresh" hidden>Refresh</button>
    <button class="secondary" id="lock-btn" hidden>Lock console</button>
    <a class="action" id="new-group" href="#demo" hidden>+ Add agents</a>
@@ -76,12 +70,10 @@
         </form>
       </div>
       <div class="unlock-visual" aria-hidden="true">
-        <div class="orbit-mark"><svg aria-hidden="true" width="72" height="72" viewBox="0 0 64 64">
- <defs><linearGradient id="unlock-gradient" x1="0" y1="0" x2=".87" y2=".85"><stop stop-color="#43f5ee"/><stop offset=".48" stop-color="#619cff"/><stop offset="1" stop-color="#a17aff"/></linearGradient></defs>
- <path fill="url(#unlock-gradient)" d="M32 1 59 12v18Q58 50 32 63 6 50 5 30V12Z"/>
- <path fill="#171c46" d="M32 8 53 16v14q-1 16-21 26Q12 46 11 30V16Z"/>
- <path d="M19 36V21l13 12 13-12v15L32 47Z" stroke="url(#unlock-gradient)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
- <g fill="#77f3ff"><circle cx="19" cy="21" r="3.6"/><circle cx="45" cy="21" r="3.6"/></g><circle cx="32" cy="33" r="4" fill="white"/>
+        <div class="brand-mark"><svg aria-hidden="true" width="72" height="72" viewBox="0 0 64 64">
+ <path fill="#0b706c" d="M32 1 59 12v18Q58 50 32 63 6 50 5 30V12Z"/>
+ <path d="M19 36V21l13 12 13-12v15L32 47Z" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ <g fill="#b4f2e2"><circle cx="19" cy="21" r="3.6"/><circle cx="45" cy="21" r="3.6"/></g><circle cx="32" cy="33" r="4" fill="white"/>
  </svg></div>
         Signed identities · Scoped consent
       </div>
@@ -189,6 +181,25 @@
    </div>
   </div>
   <div id="audit-content" hidden>
+   <details class="audit-box" id="audit-settings">
+    <summary>Alert settings &amp; retention</summary>
+    <form id="audit-form">
+     <div class="audit-fields">
+      <label>Rejected attempts<input id="audit-threshold" type="number" min="2" max="10" required></label>
+      <label>Time window<select id="audit-window"><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label>
+      <label>Retained events<select id="audit-retention"><option>100</option><option>200</option><option>500</option></select></label>
+     </div>
+     <label><input id="audit-announce" type="checkbox"> Announce changes in alert count to screen readers</label>
+     <p id="audit-example"></p>
+     <label id="audit-confirmation" hidden><input id="audit-trim" type="checkbox"> I understand that lowering retention permanently removes the oldest excess events.</label>
+     <div class="actions">
+      <button id="audit-save">Save settings</button>
+      <button id="audit-defaults" class="secondary" type="button">Use defaults</button>
+      <button id="audit-revert" class="secondary" type="button">Discard edits</button>
+     </div>
+     <p id="audit-result" role="status"></p>
+    </form>
+   </details>
    <div class="audit-stats">
     <div><span>Successful sign-ins</span><strong id="audit-accepted"></strong><small>Last hour</small></div>
     <div><span>Rejected sign-ins</span><strong id="audit-rejected"></strong><small>Last hour</small></div>
@@ -208,6 +219,26 @@
      <div class="audit-list" id="audit-alerts"></div>
     </section>
    </div>
+   <details class="audit-box" id="audit-cases">
+    <summary>Sign-in investigations <span class="audit-tag" id="audit-case-count"></span></summary>
+    <p>Open a case from a current alert. Each case keeps up to 10 rejection timestamps and its 16 latest changes.</p>
+    <div class="audit-fields">
+     <label>Alert or case<select id="audit-case"></select></label>
+     <label id="audit-owner-label">Assigned administrator<select id="audit-owner"></select></label>
+     <label id="audit-outcome-label">Resolution<select id="audit-outcome">
+       <option value="">Choose an outcome</option><option value="expected">Expected activity</option>
+       <option value="secured">Account secured</option><option value="escalated">Escalated for review</option>
+     </select></label>
+    </div>
+    <div class="actions">
+     <button id="audit-open">Open case</button>
+     <button id="audit-assign" class="secondary">Reassign</button>
+     <button id="audit-resolve">Record resolution</button>
+    </div>
+    <p id="audit-case-message" role="status"></p>
+    <p id="audit-evidence"></p>
+    <div class="audit-list" id="audit-history"></div>
+   </details>
    <div class="audit-toolbar">
     <h3>Account activity</h3>
     <div class="actions">
@@ -291,6 +322,18 @@
      </select>
      <button id="pair">Pair browser</button>
     </div>
+   </div>
+   <div class="desk-tools">
+    <input id="desk-search" type="search" aria-label="Search incident ID, code or finding" placeholder="Search ID, code or finding" autocomplete="off" spellcheck="false" maxlength="80">
+    <select id="desk-priority" aria-label="Filter assigned priority">
+     <option value="all">All priorities</option><option value="urgent">Urgent</option>
+     <option value="routine">Routine</option><option value="unassigned">Unassigned</option>
+    </select>
+    <select id="desk-order" aria-label="Sort incidents">
+     <option value="recent">Newest first</option><option value="review">Review order</option>
+    </select>
+    <button id="desk-reset" class="secondary">Clear filters</button>
+    <span id="desk-matches" role="status"></span>
    </div>
    <p id="desk-limit" class="empty" role="status" hidden></p>
    <div id="pair-box" hidden>
@@ -523,7 +566,7 @@
         </div>
       </section>
     </div>
-    <footer><strong>ImmuneMesh</strong><span>Stage 9.4 · Local</span>
+    <footer><strong>ImmuneMesh</strong><span>Stage 10 RC2 · Local</span>
       <a href="http://127.0.0.1:8765/workspace/">Research workspace</a><a href="#overview">Back to top ↑</a></footer>
   </main>
   <dialog id="purge-dialog" aria-labelledby="purge-title">

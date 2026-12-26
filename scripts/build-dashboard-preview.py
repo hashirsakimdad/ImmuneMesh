@@ -26,12 +26,17 @@ def build():
                 for i,(u,age,idle) in enumerate(zip(users,(1350,520),(12,112)))]
     events = [(now-age, "@unknown" if e=="denied" else n, e, n) for age,e,n in (
         (18,"denied","demo.reader"),(89,"denied","demo.reader"),(194,"denied","demo.reader"),
-        (520,"login","demo.ops"),(790,"logout","demo.ops"),(1020,"denied","demo.ops"),
+        (520,"login","demo.ops"),(790,"logout","demo.ops"),(1020,"denied","demo.ops"),(1090,"denied","demo.ops"),
         (1350,"login","demo.admin"),(1740,"login","demo.ops"),(2230,"logout","demo.admin"),
         (2590,"login","demo.admin"),(2850,"denied","demo.admin"),(3170,"logout","demo.ops"),
         (3260,"login","demo.ops"))]
     reports = {"audit":report(now,users,sessions,events), "trust": run_lab(explain=True),
                "memory": json.loads((ROOT / "docs/benchmarks/v0.9.0-memory.json").read_text(encoding="utf-8"))}
+    reports["audit"]["cases"] = [dict(id="000000000000002a", subject="demo.ops", created=now-900,
+        count=2,threshold=2,windowSeconds=300,revision=2,
+        evidence=[dict(at=now-1020,event="denied"),dict(at=now-1090,event="denied")],
+        history=[dict(actor="@terminal",owner="demo.admin",at=now-900,outcome=None),
+                 dict(actor="demo.admin",owner="demo.admin",at=now-600,outcome="expected")])]
     decisions = (BASE / "decisions.js").read_text(encoding="utf-8").replace("export ", "")
     decisions += "\n" + (BASE / "incidents.js").read_text(encoding="utf-8").replace("export ", "")
     decisions += "\n" + (BASE / "reports.js").read_text(encoding="utf-8").replace("export ", "")
@@ -58,14 +63,14 @@ def build():
         ('id="audit-panel" hidden','id="audit-panel"'),
         ('id="audit-badge">Admin only','id="audit-badge">Sample · 1 alert'),
         ('id="audit-refresh" class="secondary">Update now','id="audit-refresh" class="secondary">Reset filters'),
-        ("Operator console", "Stage 9.4 · Offline preview"),
+        ("Operator console", "Stage 10 RC2 · Offline preview"),
         ("Browser reports · Local review only · No page addresses", "Simulated reports · Changes clear on reset"),
         ("Pair browser", "Simulate report"),
         ("Reviews are shared in this operator session and clear on server restart.",
          "Demo reviews clear on reset or reload."),
         ("Create demo agents to inspect a signed operation.", "Select a simulated event."),
         ("in this server session", "in this preview"),
-        ("Stage 9.4 · Local", "Offline preview · Synthetic data only"),
+        ("Stage 10 RC2 · Local", "Offline preview · Synthetic data only"),
         (">Locked<", ">Offline preview<"), ('id="sidebar-dot"', 'id="sidebar-dot" class="on"'),
         ("Loopback service", "No connection required"),
         ('id="workspace" hidden', 'id="workspace"'),
@@ -85,7 +90,7 @@ def build():
 
 
 if __name__ == "__main__":
-    output = ROOT / "artifacts/ImmuneMesh-9.4.html"
+    output = ROOT / "artifacts/ImmuneMesh-10-RC2.html"
     output.parent.mkdir(exist_ok=True)
     output.write_text(build(), encoding="utf-8")
     print(output)

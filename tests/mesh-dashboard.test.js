@@ -264,14 +264,7 @@ test('Signal maps current roles, keeps selection and playback on refresh, and cl
   assert.equal(h.$('step1').attrs['aria-pressed'], 'true');
   assert.equal(h.frames.size, 0);
   const position = h.$('scrub').value;
-  for (const layout of ['canvas','orbit','signal']) {
-    h.$('layout').value = layout;
-    h.$('layout').onchange();
-    assert.equal(h.root.dataset.mode, layout);
-    assert.equal(h.root.classList.contains('night'), layout !== 'canvas');
-    h.$('theme').onclick();
-    assert.equal(h.root.classList.contains('night'), layout === 'canvas');
-  }
+  assert.doesNotMatch(source,/applyTheme|nightMode|\$\('layout'\)/);
   await h.$('refresh').fire('click');
   assert.equal(h.$('picked').textContent, 'Publisher 1');
   assert.equal(h.$('scrub').value, position);

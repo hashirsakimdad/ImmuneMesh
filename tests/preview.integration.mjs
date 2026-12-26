@@ -4,9 +4,11 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { Element } from './support/console-dom.js';
 
-const html=readFileSync('artifacts/ImmuneMesh-9.4.html','utf8');
+const html=readFileSync('artifacts/ImmuneMesh-10-RC2.html','utf8');
 const src=html.split('<script>')[1].split('</script>')[0];
 assert.doesNotMatch(html,/fetch\(|WebSocket|X-Admin-Token|\/console\//);
+assert.match(html,/data-mode="signal"/);
+assert.doesNotMatch(html,/id="(?:layout|theme)"|applyTheme|nightMode|data-mode=orbit/);
 const ids=new Set(Array.from(html.split('<script>')[0].matchAll(/ id="([^"]+)"/g),x=>x[1]));
 const elements=new Map();
 const $=id=>{
@@ -27,10 +29,23 @@ assert.equal(snapshot.registeredAgents,3);
 assert.equal($('audit-total').textContent,1);
 assert.equal($('audit-bars').children.length,12);
 $('audit-kind').value='rejected';$('audit-kind').onchange();
-assert.equal($('audit-events').children.length,5);
+assert.equal($('audit-events').children.length,6);
 $('audit-refresh').onclick();
-assert.equal($('audit-events').children.length,13);
+assert.equal($('audit-events').children.length,14);
+$('audit-case').value='000000000000002a';$('audit-case').onchange();
+assert.equal($('audit-history').children.length,2);
+assert.equal($('audit-resolve').hidden,true);
 const initialIncidents=snapshot.incidents.length;
+$('desk-search').value='IM-002';$('desk-search').oninput();
+assert.equal($('incident-list').children.length,1);
+$('desk-priority').value='routine';$('desk-priority').onchange();
+assert.equal($('incident-detail').hidden,true);
+assert.equal($('advance').disabled,true);
+$('desk-reset').onclick();
+$('desk-order').value='review';$('desk-order').onchange();
+assert.equal($('incident-list').children[0].children.at(-1).textContent,'Credential handling');
+$('desk-reset').onclick();
+assert.equal($('incident-list').children.length,initialIncidents);
 $("preview-message").onclick();
 assert.match($("message-text").textContent,/Preview only/);
 assert.equal($("send-message").hidden,true);
@@ -62,8 +77,7 @@ $('refresh').onclick();
 assert.equal(snapshot.incidents.length,initialIncidents);
 assert.equal(snapshot.activePublishingAgents,2);
 assert.equal($('event-list').children.length,9);
-for(const layout of ['signal','canvas','orbit']){
- $('layout').value=layout;$('layout').onchange();
+{
  for(const mobile of [false,true]){
   assert.doesNotMatch(makeScene(members,mobile),/NaN|undefined|Infinity/);
   for(let i=0;i<144;i++)frame(members,mobile,i/144,3,(id,k,v)=>assert(!/NaN|undefined|Infinity/.test(v)));
@@ -119,5 +133,5 @@ $('refresh').onclick();
 assert.equal($('event-review-status').textContent,'Unreviewed');
 assert.equal($('case-review-status').textContent,'Unreviewed');
 assert.equal($('memory-rounds').children.length,24);assert.equal($('trust-rows').children.length,11);
-console.log('Offline HTML: 864 frames, all layouts, live, replay, filtering, revoke, reset, seeding, trust and memory passed');
+console.log('Offline HTML: 288 frames, Signal desktop and mobile, live, replay, filtering, revoke, reset, seeding, trust and memory passed');
 `,context);

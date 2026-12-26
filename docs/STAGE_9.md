@@ -12,7 +12,7 @@ This milestone adds optional PostgreSQL 16 storage to the local ImmuneMesh dashb
 
 The PostgreSQL launcher rejects a missing connection string or a simultaneous SQLite path. It never falls back to an empty SQLite registry. The database choice appears in **Agent registry**. The disconnected HTML walkthrough uses simulated data.
 
-Stage 9.3 upgrades existing PostgreSQL schema 1 to 2. Back up the database before startup. The role needs permission to add the new table. For enrolled operators, restore the matching [MFA key file](ACCOUNT_SECURITY.md#protect-the-registry-key) before launching the target. Database import does not transfer that file.
+Stage 10 RC2 upgrades existing PostgreSQL schemas 1 and 2 to 3. Back up the database before startup. The role needs permission to add the new table. For enrolled operators, restore the matching [MFA key file](ACCOUNT_SECURITY.md#protect-the-registry-key) before launching the target. Database import does not transfer that file.
 
 ## Start a new PostgreSQL registry
 
@@ -25,7 +25,7 @@ Use a dedicated database and a dedicated login on a trusted local PostgreSQL 16 
 
 ## Import a stopped SQLite registry
 
-Stop the old dashboard. [Back up and verify the source](ACCEPTANCE_AND_RECOVERY.md). Use a verified schema 4 copy. Upgrade older copies with `python -m mesh.maintenance migrate SOURCE DESTINATION`. Keep the original file for rollback.
+Stop the old dashboard. [Back up and verify the source](ACCEPTANCE_AND_RECOVERY.md). Use a verified schema 5 copy. Upgrade older copies with `python -m mesh.maintenance migrate SOURCE DESTINATION`. Keep the original file for rollback.
 
 With the target DSN configured, run
 
@@ -34,7 +34,7 @@ python -m mesh.postgres "~/.immunemesh/recovered.sqlite3"
 npm run mesh:postgres
 ```
 
-Import reads the source in a read-only transaction. It creates a new schema, copies agents, incidents, user records, encrypted authenticator data, backup digests and access history, and checks every copied row before commit. A failed check rolls back the new schema. An existing immunemesh schema is always refused. Serial values are regenerated in insertion order. Active sessions, pair codes, in-memory activity, temporary grants and publications never transfer. Verify that accounts, revocations and incidents match before accepting new activity.
+Import reads the source in a read-only transaction. It creates a new schema, copies agents, incidents, user records, encrypted authenticator data, backup digests, alert policy, investigations and access history, and checks every copied row before commit. A failed check rolls back the new schema. An existing immunemesh schema is always refused. Serial values are regenerated in insertion order. Active sessions, pair codes, in-memory activity, temporary grants and publications never transfer. Verify that accounts, revocations and incidents match before accepting new activity.
 
 The old file and the new database are independent after import. To revert before accepting new activity, stop the server and restart the SQLite launcher against the original file. Later PostgreSQL changes will not appear in SQLite. For ongoing PostgreSQL backups use database-native tools and verify restores in a separate database. The SQLite maintenance commands only operate on SQLite files.
 

@@ -8,8 +8,8 @@ import sqlite3
 import threading
 
 import pyotp
-from . import mfa
-from .audit import HISTORY_LIMIT
+from . import cases, mfa
+from .audit import POLICY_TABLES, policy
 
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 from .protocol import check, matches, integer
@@ -19,8 +19,10 @@ NAME = r"[a-z][a-z0-9._-]{2,31}"
 EVENTS = ("created", "enabled", "disabled", "revoked", "login", "denied", "logout", "expired",
           "recovery_issued", "recovery_cancelled", "recovery_denied", "change_denied",
           "password_changed", "password_reset", "ended_session", "ended_others",
-          "mfa_enabled", "mfa_disabled", "mfa_renewed", "mfa_denied", "backup_used")
+          "mfa_enabled", "mfa_disabled", "mfa_renewed", "mfa_denied", "backup_used",
+          "alert_settings", "case_opened", "case_assigned", "case_resolved")
 TABLES = {
+    **POLICY_TABLES,
     "console_users": """CREATE TABLE console_users (
         name TEXT PRIMARY KEY, role TEXT NOT NULL, enabled INTEGER NOT NULL,
         salt BLOB NOT NULL, digest BLOB NOT NULL)""",
@@ -36,7 +38,7 @@ TABLES = {
 def validate_accounts(db, tables, version, migrate):
     for name, sql in TABLES.items():
         if name not in tables:
-            if version >= (4 if name == "console_factors" else 3):
+            if version >= (5 if name in POLICY_TABLES else 4 if name == "console_factors" else 3):
                 raise ValueError("Missing account table")
             if migrate:
                 db.execute(sql)
@@ -56,10 +58,13 @@ def validate_accounts(db, tables, version, migrate):
                     and integer(step) and type(backups) is bytes and len(backups) <= 320
                     and len(backups) % 32 == 0):
                 raise ValueError("Invalid authenticator record")
+    if "console_cases" in tables or migrate:
+        cases.load(db)
+    limit = policy(db)["historyLimit"] if "console_policy" in tables or migrate else 200
     if "console_audit" in tables:
         for i, (at, actor, event, subject) in enumerate(db.execute(
-                "SELECT at,actor,event,subject FROM console_audit LIMIT ?", (HISTORY_LIMIT + 1,))):
-            if not (i < HISTORY_LIMIT and integer(at) and event in EVENTS and matches(subject, NAME)
+                "SELECT at,actor,event,subject FROM console_audit LIMIT ?", (limit + 1,))):
+            if not (i < limit and integer(at) and event in EVENTS and matches(subject, NAME)
                     and (matches(actor, NAME) or actor in ("@terminal", "@unknown"))):
                 raise ValueError("Invalid access history")
 
@@ -117,8 +122,9 @@ class Accounts:
     def record(self, actor, event, subject):
         self.db.execute("INSERT INTO console_audit(at,actor,event,subject) VALUES(?,?,?,?)",
                         (int(self.mesh.clock()), actor, event, subject))
-        self.db.execute("DELETE FROM console_audit WHERE serial <= (SELECT max(serial)-? FROM console_audit)",
-                        (HISTORY_LIMIT,))
+        self.db.execute("""DELETE FROM console_audit WHERE serial < (
+            SELECT serial FROM console_audit ORDER BY serial DESC LIMIT 1 OFFSET
+            (SELECT COALESCE((SELECT retention FROM console_policy WHERE id=1),200)-1))""")
 
     def expire(self):
         now = self.mesh.clock()

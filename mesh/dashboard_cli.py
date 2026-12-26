@@ -5,6 +5,7 @@ import secrets
 from pathlib import Path
 
 from .server import main
+from .preflight import configuration
 from .protocol import StorageUnavailable
 
 
@@ -24,7 +25,14 @@ if __name__ == "__main__":
     os.environ.setdefault("IMMUNEMESH_MFA_KEY_FILE", str(Path.home() / ".immunemesh" / "mfa.key"))
     os.environ.setdefault("IMMUNEMESH_PORT", "8767")
     os.environ.setdefault("IMMUNEMESH_ADMIN_TOKEN", secrets.token_hex(32))
-    print("ImmuneMesh operator console — Stage 9.4")
+    try:
+        db,key=configuration(os.environ,args.postgres)
+        if db is not None:
+            os.environ["IMMUNEMESH_DB"]=str(db)
+        os.environ["IMMUNEMESH_MFA_KEY_FILE"]=str(key)
+    except (ValueError,OSError) as exc:
+        parser.error(str(exc))
+    print("ImmuneMesh operator console — Stage 10 RC2")
     print("Open the local console URL printed below.")
     if os.environ["IMMUNEMESH_PORT"] != "8767":
         print("The optional browser handoff requires port 8767.")

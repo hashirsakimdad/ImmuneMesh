@@ -157,10 +157,46 @@ class PostgresTests(unittest.TestCase):
                 self.assertEqual(restored["sessions"],[])
                 self.assertEqual(restored["events"],audit["events"])
 
+    def test_protected_restore_and_portable_case_evidence(self):
+        from mesh.recovery import publish,seal,restore
+        from mesh.audit import DEFAULT
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            key,archive,mfa=root/"backup.key",root/"data.imbackup",root/"mfa.key"
+            publish(key,secrets.token_bytes(32))
+            with self.client(database=root/"local.sqlite3",mfa_key_file=mfa) as c:
+                session,_=self.fixture(c)
+                seed=c.post(API+"mfa",headers=session,json=dict(action="begin",password=CREDENTIALS["password"]))
+                code=pyotp.TOTP(seed.json()["secret"]).at(self.now)
+                result=c.post(API+"mfa",headers=session,json=dict(action="confirm",code=code))
+                backup=result.json()["codes"][0]
+            seal(archive,key,source=root/"local.sqlite3",mfa_file=mfa)
+            restore(archive,key,dsn=self.dsn,mfa_file=mfa)
+            with self.client(postgres_dsn=self.dsn,mfa_key_file=mfa) as c:
+                self.assertEqual(c.post(API+"login",json=CREDENTIALS|dict(code=backup)).status_code,200)
+                rule=dict(policy=DEFAULT|dict(threshold=2,historyLimit=500),confirmTrim=False)
+                self.assertEqual(c.post(API+"audit/policy",headers=AUTH,json=rule).status_code,200)
+                for _ in range(2):
+                    c.post(API+"login",json=CREDENTIALS|dict(name="other"))
+                case=c.post(API+"audit/cases",headers=AUTH,json=dict(action="open",subject="other",owner="@terminal"))
+                self.assertEqual(case.status_code,200)
+            second=root/"pg.imbackup"
+            seal(second,key,dsn=self.dsn,mfa_file=mfa)
+            with self.assertRaises(ValueError):
+                restore(second,key,dsn=self.dsn,mfa_file=mfa)
+            restore(second,key,target=root/"restored.sqlite3",mfa_file=mfa)
+            with self.client(database=root/"restored.sqlite3",mfa_key_file=mfa) as c:
+                report=c.get(API+"audit",headers=AUTH).json()
+                self.assertEqual(report["historyLimit"],500)
+                self.assertEqual(report["cases"],[case.json()])
+                self.assertEqual(c.post(API+"login",json=CREDENTIALS|dict(code=backup)).status_code,403)
+
     def test_upgrade_version_one_keeps_named_accounts(self):
         with self.client() as c:
             old, previous = self.fixture(c)
             db = c.app.state.mesh.registry.connection
+            db.execute("DROP TABLE console_cases")
+            db.execute("DROP TABLE console_policy")
             db.execute("DROP TABLE console_factors")
             db.execute("UPDATE metadata SET version=1")
         self.check_recovery(old, previous)

@@ -93,36 +93,23 @@ function cell(row, value, cls) {
 }
 const paths={
   publish:'M13.7 12a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 1 1 3.4 0M8 8a5.7 5.7 0 0 0 0 8m8 0a5.7 5.7 0 0 0 0-8M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14',
-  moon:'M21 14A9.4 9.4 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z',
-  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4',
   eye:'M2 12q10-16 20 0-10 16-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
 };
 function icon(name,size=19){
   return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>'
 }
-function logo(id,size){
+function logo(size){
   return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 64 64">
-  <defs><linearGradient id="${id}" x1="0" y1="0" x2=".87" y2=".85"><stop stop-color="#43f5ee"/><stop offset=".48" stop-color="#619cff"/><stop offset="1" stop-color="#a17aff"/></linearGradient></defs>
-  <path fill="url(#${id})" d="M32 1 59 12v18Q58 50 32 63 6 50 5 30V12Z"/>
-  <path fill="#171c46" d="M32 8 53 16v14q-1 16-21 26Q12 46 11 30V16Z"/>
-  <path d="M19 36V21l13 12 13-12v15L32 47Z" stroke="url(#${id})" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <g fill="#77f3ff"><circle cx="19" cy="21" r="3.6"/><circle cx="45" cy="21" r="3.6"/></g><circle cx="32" cy="33" r="4" fill="white"/>
+  <path fill="#0b706c" d="M32 1 59 12v18Q58 50 32 63 6 50 5 30V12Z"/>
+  <path d="M19 36V21l13 12 13-12v15L32 47Z" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <g fill="#b4f2e2"><circle cx="19" cy="21" r="3.6"/><circle cx="45" cy="21" r="3.6"/></g><circle cx="32" cy="33" r="4" fill="white"/>
   </svg>`;
 }
 // One timeline drives the graph and the playback controls. No network traffic.
 const cycle=7200, steps=[0,.4,.62];
-let design='signal', nightMode=false;
-const schemes={
-  signal:['#ffce78','#56ebc1','#63caff','#71eed4','#0a171d','#10292e','#13463f','#0d282c','#112b30','#edfffb','#64e6cd','#83d3cd'],
-  canvas:['#a55211','#007e70','#2763ce','#6154dc','#f8faff','#eef2fc','#e5e7ff','#ffffff','#ffffff','#182745','#8476ea','#7485b8'],
-  orbit:['#c6a1ff','#42ecd5','#59bbff','#ada0ff','#101735','#18234a','#333076','#202256','#122344','#f6f8ff','#9e9aff','#a1b6ff']
-};
-function sceneColors(){
-  if(nightMode)return design==='signal'?schemes.signal:schemes.orbit;
-  const c=schemes.canvas.slice();
-  if(design==='signal'){c[3]='#007861';c[4]='#f4fffc';c[5]='#eafff9';c[6]='#ccf6ec';c[10]='#229688'}
-  return c;
-}
+// Signal uses the same light palette on desktop, mobile and the offline demo.
+const tones=['#96601d','#08736c','#356485','#0b706c','#f9fbfb','#f4f9f8',
+  '#e7f3ef','#ffffff','#ffffff','#193238','#26918a','#759895'];
 function phaseAt(u){return u<steps[1]?0:u<steps[2]?1:2}
 function layoutFor(compact){
   return compact
@@ -131,14 +118,10 @@ function layoutFor(compact){
 }
 function makeScene(group,compact){
   const {w,h,points}=layoutFor(compact),[cx,cy]=points[3];
-  const tones=sceneColors(),palette=tones.slice(0,4);
+  const palette=tones.slice(0,4);
   const all=[...group,{alias:'ImmuneMesh'}];
-  const gradient=(id,c)=>'<radialGradient id="'+id+'"><stop stop-color="'+c+'" stop-opacity=".42"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>';
-  let rings='',routes='',nodes='',dots='';
-  for(let i=0;i<(design==="orbit"?36:0);i++){
-    const x=(17+137*i)%w,y=(33+59*i)%h;
-    dots+='<circle cx="'+x+'" cy="'+y+'" r="'+(i%3===0?1.55:.9)+'" fill="'+tones[11]+'"  opacity="'+(.2+.1*(i%4))+'"/>';
-  }
+  const gradient=(id,c)=>'<radialGradient id="'+id+'"><stop stop-color="'+c+'" stop-opacity=".2"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>';
+  let rings='',routes='',nodes='';
   const size=compact ? .82 : 1;
   for(let i=0;i<4;i++){
     const r=(65+i*32)*size;
@@ -161,7 +144,7 @@ function makeScene(group,compact){
       <circle id="pulse${i}" r="${r+6}" fill="none" stroke="${c}" stroke-width="1.3" pointer-events="none"/>
       <circle class="outline" r="${r+7}" stroke="${c}" stroke-opacity=".35" fill="${c}" fill-opacity=".09" stroke-width="1.25"/>
       <circle class="disc" r="${r}" fill="${core?tones[7]:tones[8]}" stroke="${c}" stroke-width="1.75"/>
-      ${core?'<g transform="translate(-29 -29)">'+logo('hub',58)+'</g>':'<g transform="translate(-13 -13)">'+icon(a.publishing?'publish':'eye',26).replace('currentColor',c)+'</g><circle cx="20" cy="-19" r="5.5" fill="'+c+'" stroke="'+tones[4]+'"  stroke-width="2"/>'}
+      ${core?'<g transform="translate(-29 -29)">'+logo(58)+'</g>':'<g transform="translate(-13 -13)">'+icon(a.publishing?'publish':'eye',26).replace('currentColor',c)+'</g><circle cx="20" cy="-19" r="5.5" fill="'+c+'" stroke="'+tones[4]+'"  stroke-width="2"/>'}
       <text y="${core?80:r+26}" text-anchor="middle" fill="${tones[9]}" font-size="${compact?13:15}" font-family="Inter,Arial,sans-serif" font-weight="600">${label}</text>
       </g>`;
   }
@@ -169,10 +152,10 @@ function makeScene(group,compact){
   <defs>${palette.map((c,i)=>gradient('glow'+i,c)).join('')}
   <pattern id="sky-grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".95" fill="${tones[11]}" opacity=".19"/></pattern>
   <radialGradient id="space"><stop stop-color="${tones[6]}"/><stop offset=".62" stop-color="${tones[5]}"/><stop offset="1" stop-color="${tones[4]}"/></radialGradient></defs>
-  <rect width="${w}" height="${h}" fill="url(#space)"/><rect width="${w}" height="${h}" fill="url(#sky-grid)"/>${dots}
+  <rect width="${w}" height="${h}" fill="url(#space)"/><rect width="${w}" height="${h}" fill="url(#sky-grid)"/>
   <g transform="translate(${cx} ${cy})">${rings}
   <g id="rotor"><circle r="55" fill="none" stroke="${tones[10]}" stroke-width="2" stroke-dasharray="49 24 4 96" opacity=".86"/>
-  <circle cx="55" r="3" fill="#e0dfff"/><circle cx="-55" r="3" fill="#8ce9ff"/></g></g>
+  <circle cx="55" r="3" fill="#2f837b"/><circle cx="-55" r="3" fill="#75bcb3"/></g></g>
   ${routes}${nodes}</svg>`;
 }
 function frame(group,compact,u,selected,put,cue=null){
@@ -474,7 +457,7 @@ function describe() {
   if (!online) return 'Playback stopped. Refresh the snapshot to reconnect.';
   if (mode === 'replay') return 'Replay · '+(index+1)+' of '+queue.length+' · Registry and totals remain current.';
   if (mode === 'live') {
-    if (currentEvent()) return 'Live · Showing activity in event order.';
+    if (currentEvent()) return 'Showing activity in event order.';
     if (!recent.length) return 'Waiting for activity. Add demo agents to begin.';
     return 'Last event at '+formatTime(recent.at(-1).at)+' · Waiting for new activity.';
   }
@@ -587,7 +570,7 @@ function inspect(i) {
   const row = !hub && snapshot.agents.find(r => r.agentId === a.agentId);
   const role = a?.temporary ? 'Event participant' : a?.readConsent ? 'Read access' : 'Publication';
   $('node-role').textContent = hub ? 'Mesh summary' : role + (row ? ' · '+agentStatus(row) : '');
-  $('pick-icon').innerHTML = hub ? logo('detail-logo',36) : icon(a.readConsent?'eye':'publish',23);
+  $('pick-icon').innerHTML = hub ? logo(36) : icon(a.readConsent?'eye':'publish',23);
   $('pick-icon').className = hub ? 'hub' : a.readConsent ? 'violet' : 'aqua';
   $('back-hub').hidden = $('to-agent').hidden = hub;
   $('node-info').textContent = hub
@@ -707,21 +690,7 @@ if ('IntersectionObserver' in window) {
   }).observe($('diagram'));
 }
 
-function applyTheme(dark) {
-  nightMode = dark;
-  document.documentElement.classList.toggle('night',dark);
-  $('theme').title = dark ? 'Use light theme' : 'Use dark theme';
-  $('theme').setAttribute('aria-label',$('theme').title);
-  $('theme').innerHTML = icon(dark?'sun':'moon');
-  buildScene();
-}
-$('theme').onclick = () => applyTheme(!nightMode);
-$('layout').onchange = () => {
-  design = $('layout').value;
-  document.documentElement.dataset.mode = design;
-  applyTheme(design !== 'canvas');
-};
-applyTheme(true);
+buildScene();
 
 function activeSection() {
   for (const link of document.querySelectorAll('nav a')) {
@@ -988,16 +957,45 @@ function sessionEvent(action) {
     .then(r=>{if(r.status===403 && session===token && action==='activity')lock('Session expired.',true);})
     .catch(()=>{ /* The server also enforces session expiry. */ });
 }
-const auditView=createAudit(document);
+let auditWrite=null;
+async function changeAudit(resource,payload){
+  if(!token||snapshot?.role!=='admin'||!$('audit-panel').open||auditWrite)return;
+  const controller=new AbortController();
+  auditWrite=controller;
+  auditRequest?.abort();
+  auditRequest=null;
+  const timer=setTimeout(()=>controller.abort(),8000);
+  try{
+    const response=await fetch('/console/api/audit/'+resource,{method:'POST',
+      headers:{'X-Admin-Token':token,'Content-Type':'application/json'},body:JSON.stringify(payload),
+      credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal});
+    if(controller!==auditWrite)return;
+    if(response.status===403||response.status===401){lock('Access expired. Sign in again.',true);return;}
+    if(!response.ok)return {message:response.status===409?'This record changed or is unavailable. Refresh and review it.':
+      'Could not save. Check your selections and retry.'};
+    return {ok:true,value:await response.json()};
+  }catch{
+    return {message:'Could not confirm the change. Check the current record before retrying.'};
+  }finally{
+    clearTimeout(timer);
+    if(controller===auditWrite){
+      auditWrite=null;
+      refreshAudit();
+    }
+  }
+}
+const auditView=createAudit(document,{submit:changeAudit});
 let auditRequest=null;
 function clearAudit(){
+  auditWrite?.abort();
+  auditWrite=null;
   auditRequest?.abort();
   auditRequest=null;
   auditView.clear();
   $('audit-refresh').disabled=false;
 }
 async function refreshAudit(){
-  if(!token || snapshot?.role!=='admin' || !$('audit-panel').open || auditRequest)return;
+  if(!token || snapshot?.role!=='admin' || !$('audit-panel').open || auditRequest || auditWrite)return;
   const controller=new AbortController();
   auditRequest=controller;
   $('audit-refresh').disabled=true;
@@ -1350,7 +1348,7 @@ function lock(message='Console locked.', error=false) {
   $('memory-empty').hidden = false;
 
   for (const id of ['metric-registered','metric-publishing','metric-consented','metric-revoked','mesh-id','updated','metric-capacity','storage-label']) $(id).textContent = '—';
-  $('updated').textContent = 'Local mesh · Stage 9.4';
+  $('updated').textContent = 'Local mesh · Stage 10 RC2';
   $('authorize-demo').checked = false;
   if ($('revoke-dialog').open) $('revoke-dialog').close('cancel');
   if ($('purge-dialog').open) $('purge-dialog').close('cancel');

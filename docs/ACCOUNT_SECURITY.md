@@ -4,7 +4,7 @@ Run the [local dashboard](STAGE_8.md) or the [PostgreSQL edition](STAGE_9.md). S
 
 ## Before upgrading
 
-Stop the dashboard and make a verified backup. Follow the [SQLite recovery guide](ACCEPTANCE_AND_RECOVERY.md) or use PostgreSQL backup tools. Existing accounts and password verifiers carry over. The service upgrades SQLite to schema 4 and PostgreSQL to schema 2 in a transaction. Older builds can reject new audit event names, so keep a separate pre-upgrade backup for rollback. Reverting to an older database can undo password changes and account deactivations.
+Stop the dashboard and make a verified backup. Follow the [SQLite recovery guide](ACCEPTANCE_AND_RECOVERY.md) or use PostgreSQL backup tools. Existing accounts and password verifiers carry over. The service upgrades SQLite to schema 5 and PostgreSQL to schema 3 in a transaction. Older builds can reject new audit event names, so keep a separate pre-upgrade backup for rollback. Reverting to an older database can undo password changes and account deactivations.
 
 ## Two-factor authentication
 
@@ -38,7 +38,7 @@ A normal login signs out previous sessions for your username. Select **Keep my o
 
 Open **Account security**. Check the sign-in time, last reported interaction and expiration of each session. **Refresh sessions** updates this list. Select **Sign out** beside another session or **Sign out other sessions** to keep only this one. Use **Lock console** to end the current session. Each remote session has a short display identifier. No bearer tokens appear in the list. If a session looks unfamiliar, change your password.
 
-**Recent account activity** shows up to 30 recent events for your account from the last 200 access events kept across the registry. An administrator can use **Operator access → Load accounts and history** to review all retained events and end every session for another user. Disabling the account also blocks future logins. The system does not track IP addresses, browser fingerprints or device locations.
+**Recent account activity** shows up to 30 recent events for your account from the retained account history (200 events by default). An administrator can use **Operator access → Load accounts and history** to review all retained events and end every session for another user. Disabling the account also blocks future logins. The system does not track IP addresses, browser fingerprints or device locations.
 
 ## Change a password
 

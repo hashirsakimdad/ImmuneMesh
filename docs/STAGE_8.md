@@ -4,7 +4,7 @@ ImmuneMesh v1.2.0-rc.1 adds named operators, local incident recommendations, rev
 
 ## Start
 
-If you used a previous release, stop the server and [back up your registry](ACCEPTANCE_AND_RECOVERY.md) before starting. The new server upgrades schemas 1–3 to schema 4 in a transaction. To roll back, keep your original database and run the previous version against a separate copy of that backup. Review later revocations before restoring any older registry.
+If you used a previous release, stop the server and [back up your registry](ACCEPTANCE_AND_RECOVERY.md) before starting. The new server upgrades schemas 1–4 to schema 5 in a transaction. To roll back, keep your original database and run the previous version against a separate copy of that backup. Review later revocations before restoring any older registry.
 
 Install Python 3.12 and Node.js 22.4 or later. From the extracted folder that contains package.json, use a Python virtual environment and run
 
@@ -13,7 +13,7 @@ python -m pip install -r requirements-mesh.txt
 npm run mesh:dashboard
 ```
 
-Open the URL printed in the terminal, normally http://127.0.0.1:8767/console/. Use the terminal token once to get started. Keep the terminal private. To receive a report from a browser, follow the [connected extension setup](STAGE_7.md). The default extension remains offline. To explore with sample cases, run `npm run test:preview` and open `artifacts/ImmuneMesh-9.4.html`. The offline file omits authentication and has no network access. Reset or reload clears changes.
+Open the URL printed in the terminal, normally http://127.0.0.1:8767/console/. Use the terminal token once to get started. Keep the terminal private. To receive a report from a browser, follow the [connected extension setup](STAGE_7.md). The default extension remains offline. To explore with sample cases, run `npm run test:preview` and open `artifacts/ImmuneMesh-10-RC2.html`. The offline file omits authentication and has no network access. Reset or reload clears changes.
 
 ## 7.4 · Accounts
 

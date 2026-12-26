@@ -11,17 +11,17 @@ The [administrator dashboard](SECURITY_MONITOR.md) combines six capabilities.
 5. Active named sessions, last activity and expiry.
 6. Filtered CSV and full JSON downloads.
 
-## Proposed work after Stage 9.4
+## Release milestones
 
-These are planning milestones. Their scope and numbering can change after testing and operator feedback.
+ImmuneMesh has ten major numbered stages. Stages 9.5 through 9.9 are subdivisions of Stage 9. Stage 10 is the release milestone. Package versions are independent of stage numbers.
 
-| Stage | Work | Acceptance criteria |
+| Stage | Delivered in this candidate | Remaining acceptance |
 | --- | --- | --- |
-| 9.5 | Alert settings | Administrators can choose a threshold and time window, test the rule against sample events and restore defaults. Settings survive restart and changes appear in the audit log. |
-| 9.6 | Incident investigation | Operators can review an alert, link evidence to a case, assign an owner and record a resolution. Role checks and case history cover each change. |
-| 9.7 | Audit retention and recovery | Define bounded retention options, document activity gaps and test protected backups and restores on SQLite and PostgreSQL. Confirm recovery with the separate MFA key. |
-| 9.8 | Deployment hardening | Verify local configuration, key permissions, dependencies, upgrade checks and rollback. Document the supported single-host deployment and review the threat model. |
-| 9.9 | Release validation | Run the full test matrix, exercise the real browser toolbar, test a physical authenticator, review accessibility and verify upgrade and rollback from prior builds. Document outstanding risks. |
-| 10.0 | Stable release milestone | Resolve release blockers, approve the support scope and publish verified packages, checksums, release notes and an operator guide after sign-off. |
+| 9.5 | Adjustable sign-in thresholds, windows, sample evaluation, screen reader announcements, persistence and defaults | Review the chosen policy for each installation |
+| 9.6 | Independent sign-in cases with linked evidence, assignments, outcomes, access checks and history | Review case ownership locally |
+| 9.7 | Bounded retention and authenticated SQLite and PostgreSQL recovery with separate MFA keys | Schedule regular recovery drills |
+| 9.8 | Private file checks, direct dependency checks, upgrade and rollback instructions, threat model | Verify host permissions, particularly Windows ACLs |
+| 9.9 | Automated regression, extension, keyboard, mobile, load, migration and rollback checks | Real toolbar gesture and a physical authenticator |
+| 10.0 | Release candidate, source, offline preview, extension, checksums and operator guide | Owner sign-off and stable publication |
 
-Stage numbers track project milestones independently of package versions. Public hosting and automatic response actions require separate design and review.
+Follow the [release checklist](RELEASE_RC1.md#release-checklist). The supported scope is one trusted machine. Public deployment and automatic intervention require separate design and review.

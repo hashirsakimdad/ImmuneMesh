@@ -1,14 +1,18 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**v1.3.0-alpha.4 (Stage 9.4)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**v1.3.0-rc.1 (Stage 10 release candidate)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The browser agent is intentionally deterministic and bounded. It is not an autonomous vulnerability scanner and cannot confirm that a website is secure or vulnerable.
 
 ## Quick start
 
+### Stage 10 release candidate
+
+Start with the [operator and recovery guide](docs/RELEASE_RC1.md). This build adds configurable sign-in alerts, administrator investigations, encrypted cross-database backups and preflight checks. Back up the old registry and separate MFA key before upgrading. The roadmap has ten major stages. Physical acceptance and release sign-off remain separate from automated tests.
+
 ### Stage 9.4
 
-Open **Security monitor** as an administrator to inspect sign-in activity, repeated rejections, session expiry and two-factor coverage. Export filtered events as CSV or download a full JSON report. Counts use up to 200 retained account events. Read the [security monitor guide](docs/SECURITY_MONITOR.md) and [proposed roadmap](docs/ROADMAP.md).
+Open **Security monitor** as an administrator to inspect sign-in activity, repeated rejections, session expiry and two-factor coverage. Export filtered events as CSV or download a full JSON report. The default is 200 retained events. Read the [security monitor guide](docs/SECURITY_MONITOR.md) and [roadmap](docs/ROADMAP.md).
 
 ### Stage 9.3
 
@@ -28,7 +32,7 @@ Open **Security monitor** as an administrator to inspect sign-in activity, repea
 
 ### Browser acceptance and upgrade
 
-[Run the guided toolbar check or back up an existing registry](docs/ACCEPTANCE_AND_RECOVERY.md). The SQLite registry uses schema 4. Stop the dashboard and back up any existing registry before its first launch. Use `npm run test:toolbar` for a separate in-memory console and local fixture. The manual toolbar procedure is separate from automated Chromium tests.
+[Run the guided toolbar check or back up an existing registry](docs/ACCEPTANCE_AND_RECOVERY.md). The SQLite registry uses schema 5. Stop the dashboard and back up any existing registry before its first launch. Use `npm run test:toolbar` for a separate in-memory console and local fixture. The manual toolbar procedure is separate from automated Chromium tests.
 
 ### Connected incident dashboard
 
@@ -67,7 +71,7 @@ npm run mesh:dashboard
 
 **Phase 6.4 · Agent activity** — Signal opens in Live mode. New accepted publications and reads animate once. The operator timeline includes identity, consent, publication, read, stream and expiry events. Filter it, select a row to pause there, or choose **Replay events**. Replay never resends commands. **Guide** provides a looping illustration. Select **Live** to return to incoming events.
 
-Use **+** and **−** to zoom. Drag the background or use the arrow keys to pan. Press **Home** on the map to recenter. Choose Canvas for a light workspace or Orbit for side metrics. Select a metric to filter the registry. [Activity semantics, privacy and limits](docs/PHASE_6_4.md).
+Use **+** and **−** to zoom. Drag the background or use the arrow keys to pan. Press **Home** on the map to recenter. Signal uses a single light layout with teal controls in both the live console and offline demo. Select a metric to filter the registry. [Activity semantics, privacy and limits](docs/PHASE_6_4.md).
 
 The local operator console receives WebSocket snapshots with a five-second HTTP fallback, and its SQLite database defaults to `~/.immunemesh/registry.sqlite3` (outside the repository). Identity metadata, consent expiry, sequence counters, revocation the bounded incident register, priority labels, local accounts and account events persist. The database excludes private keys and synthetic publication batches. Stop the server with Ctrl+C when finished. Do **not** deploy this private operator service publicly or share its token.
 

@@ -2,7 +2,9 @@
 
 ## Before upgrading
 
-The release candidate handles registry versions 1 through 4. The service checks the registry and the retained incident history in one transaction when it starts. It upgrades version 1–3 databases to version 4, including older databases created before the incident desk existed. A failed check rolls back changes.
+These maintenance copies are plaintext. Use the [protected backup guide](RELEASE_RC1.md#protected-backups) for authenticated archives on the current schema.
+
+The release candidate handles registry versions 1 through 5. The service checks the registry and the retained incident history in one transaction when it starts. It upgrades version 1–4 databases to version 5, including older databases created before the incident desk existed. A failed check rolls back changes.
 
 For an existing installation, stop the old dashboard with Ctrl+C. Keep the original database and run these commands from the extracted project root. They assume the default registry location. If the installation uses `IMMUNEMESH_DB`, substitute its actual path. Skip backup on a fresh installation without a registry.
 

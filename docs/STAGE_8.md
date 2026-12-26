@@ -4,7 +4,7 @@ ImmuneMesh v1.2.0-rc.1 adds named operators, local incident recommendations, rev
 
 ## Start
 
-If you used a previous release, stop the server and [back up your registry](ACCEPTANCE_AND_RECOVERY.md) before starting. The new server upgrades schemas 1–3 to schema 4 in a transaction. To roll back, keep your original database and run the previous version against a separate copy of that backup. Review later revocations before restoring any older registry.
+If you used a previous release, stop the server and [back up your registry](ACCEPTANCE_AND_RECOVERY.md) before starting. The new server upgrades schemas 1–4 to schema 5 in a transaction. To roll back, keep your original database and run the previous version against a separate copy of that backup. Review later revocations before restoring any older registry.
 
 Install Python 3.12 and Node.js 22.4 or later. From the extracted folder that contains package.json, use a Python virtual environment and run
 

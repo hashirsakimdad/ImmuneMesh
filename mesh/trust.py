@@ -132,15 +132,17 @@ def calibrate(agents, cases, claims):
     return rows, weights
 
 
-def _vote(case_id, resolved, weights):
+def _vote(case_id, resolved, weights, trace=None):
     # Exact arithmetic; no order-based tie breaking.
     voters = [(weight, resolved[(agent, case_id)]) for agent, weight in weights.items()
               if (agent, case_id) in resolved]
-    if len(voters) < MIN_SUPPORT:
-        return None
     yes = sum((weight for weight, vote in voters if vote), Fraction(0))
     no = sum((weight for weight, vote in voters if not vote), Fraction(0))
-    return True if yes > no else False if no > yes else None
+    reason = ("insufficient-support" if len(voters) < MIN_SUPPORT else
+              "tie" if yes == no else "present" if yes > no else "absent")
+    if trace is not None:
+        trace.update(support=len(voters), yes=str(yes), no=str(no), reason=reason)
+    return {"present": True, "absent": False}.get(reason)
 
 
 def _metrics(cases, decisions):
@@ -170,7 +172,7 @@ def _metrics(cases, decisions):
     }
 
 
-def evaluate(agents, calibration_cases, calibration_claims, heldout_cases, heldout_claims):
+def evaluate(agents, calibration_cases, calibration_claims, heldout_cases, heldout_claims, *, explain=False):
     """Fit only to calibration labels; freeze weights before held-out voting."""
     scores, weights = calibrate(agents, calibration_cases, calibration_claims)
     cases, resolved, diag = _normalize(agents, heldout_cases, heldout_claims)
@@ -178,8 +180,26 @@ def evaluate(agents, calibration_cases, calibration_claims, heldout_cases, heldo
     # Raw comparison still deduplicates and excludes conflicting slots.
     raw_weights = {agent: Fraction(1) for agent in agents}
     ordered = sorted(cases.values(), key=lambda c: c.case_id)
-    raw = [_vote(c.case_id, resolved, raw_weights) for c in ordered]
-    filtered = [_vote(c.case_id, resolved, weights) for c in ordered]
+    raw, filtered, decisions = [], [], []
+    # Trace the same normalized claims and exact weights used to decide.
+    # The held-out label is attached only after both votes are complete.
+    for case in ordered:
+        baseline, weighted = {}, {}
+        a = _vote(case.case_id, resolved, raw_weights, baseline if explain else None)
+        b = _vote(case.case_id, resolved, weights, weighted if explain else None)
+        raw.append(a)
+        filtered.append(b)
+        decision = dict(caseId=case.case_id, indicatorId=case.indicator_id,
+                        label=case.truth, majority=a, weighted=b)
+        if explain:
+            votes = []
+            for agent in sorted(agents):
+                verdict = resolved.get((agent, case.case_id))
+                counted = agent in weights and verdict is not None
+                votes.append(dict(agentId=agent, verdict=verdict,
+                                  weight=str(weights[agent]) if counted else None))
+            decision["trace"] = dict(majority=baseline, weighted=weighted, votes=votes)
+        decisions.append(decision)
     return {
         "calibrationCases": len(calibration_cases), "heldoutCases": len(heldout_cases),
         "identities": len(agents), "eligibleIdentities": len(weights), "scores": scores,
@@ -192,9 +212,5 @@ def evaluate(agents, calibration_cases, calibration_claims, heldout_cases, heldo
             "conflictingCases": sum(row["conflicts"] for row in diag.values()),
         },
         "baseline": _metrics(ordered, raw), "weighted": _metrics(ordered, filtered),
-        "decisions": [
-            {"caseId": c.case_id, "indicatorId": c.indicator_id, "label": c.truth,
-             "majority": a, "weighted": b}
-            for c, a, b in zip(ordered, raw, filtered)
-        ],
+        "decisions": decisions,
     }

@@ -1,0 +1,11 @@
+ImmuneMesh challenge demo
+
+The runtime dependency and its generated kernel modules come from the Cognizant AI Lab
+agentic-web agentify-website distribution, revision e4a8727d5c6807233b8976f28494bbdac7bc1c6e.
+Source https://github.com/cognizant-ai-labs/agentic-web/tree/e4a8727d5c6807233b8976f28494bbdac7bc1c6e/skills/agentify-website
+The runtime includes nsDeploy code. See runtime/README.md and runtime/LICENSE.txt.
+The upstream network build script is included in the source distribution under vendor/
+with its Apache 2.0 license. The runtime subset uses the manual runner. Optional upstream
+UI and LangChain bundles are omitted. ImmuneMesh modified runtime/llm.js to explicitly
+omit browser credentials, refuse redirects and limit model stream sizes.
+The license for these dependencies applies only to their respective components.

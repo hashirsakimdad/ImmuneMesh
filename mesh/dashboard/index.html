@@ -1,81 +1,364 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="signal" class="night">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
   <title>ImmuneMesh · Operator console</title>
   <link rel="stylesheet" href="/console/dashboard.css">
   <script src="/console/dashboard.js" type="module"></script>
 </head>
 <body>
-  <aside class="sidebar">
-    <a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true">IM</span><span>Immune<span class="accent">Mesh</span><small>Operator console</small></span></a>
-    <nav aria-label="Console sections">
-      <a class="nav-link" href="http://127.0.0.1:8765/workspace/">Research workspace</a>
-      <a href="#overview" class="nav-link"><span aria-hidden="true">◈</span> Overview</a>
-      <a href="#registry" class="nav-link"><span aria-hidden="true">◉</span> Agent registry</a>
-      <a href="#indicators" class="nav-link"><span aria-hidden="true">▤</span> Indicators</a>
-      <a href="#trust-lab" class="nav-link"><span aria-hidden="true">◎</span> Trust evaluation</a>
-      <a href="#memory-lab" class="nav-link"><span aria-hidden="true">◇</span> Adaptive memory</a>
-    </nav>
-    <div class="sidebar-bottom">
-      <div class="system"><span class="status-dot" id="sidebar-dot"></span><div><strong id="sidebar-status">Locked</strong><small>Loopback service</small></div></div>
-      <span>v1.2.0-alpha.2 · Local lab</span>
-    </div>
-  </aside>
-  <main id="overview">
-    <header class="topbar">
-      <div><p class="breadcrumb">Workspace / Mesh</p><h1>Network overview</h1></div>
-      <div class="top-actions"><span class="environment"><span class="env-dot"></span> Synthetic lab</span><button id="lock-btn" type="button" class="secondary" hidden>Lock console</button></div>
-    </header>
+<aside class="sidebar">
+ <a class="brand" href="#overview"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 64 64">
+ <defs><linearGradient id="brand" x1="0" y1="0" x2=".87" y2=".85"><stop stop-color="#43f5ee"/><stop offset=".48" stop-color="#619cff"/><stop offset="1" stop-color="#a17aff"/></linearGradient></defs>
+ <path fill="url(#brand)" d="M32 1 59 12v18Q58 50 32 63 6 50 5 30V12Z"/>
+ <path fill="#171c46" d="M32 8 53 16v14q-1 16-21 26Q12 46 11 30V16Z"/>
+ <path d="M19 36V21l13 12 13-12v15L32 47Z" stroke="url(#brand)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ <g fill="#77f3ff"><circle cx="19" cy="21" r="3.6"/><circle cx="45" cy="21" r="3.6"/></g><circle cx="32" cy="33" r="4" fill="white"/>
+ </svg><span>Immune<b>Mesh</b></span></a>
+ <nav aria-label="Dashboard">
+  <small>Workspace</small>
+  <a href="#overview"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</a>
+  <a href="#incidents"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><path d="M4 4h16v16H4zM7 9h10M7 14h6"/></svg>Incidents</a>
+  <a href="#trends"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85"><path d="M3 3v18h18M6 15l5-6 4 4 6-8"/></svg>Reports</a>
+  <a href="#registry"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M17 4a4 4 0 0 1 0 7 M18 15q4 1 4 6"/></svg>Agent registry</a>
+  <a href="#indicators"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10m7 10V4m7 16v-6"/></svg>Indicators</a>
+  <small>Experiments</small>
+  <a href="#trust-lab"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3.5 5.5V11q0 7 8.5 11Q20.5 18 20.5 11V5.5Z M8.5 12l2.5 2.5 5-5"/></svg>Trust evaluation</a>
+  <a href="#memory-lab"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a4 4 0 0 0-8 1 5 5 0 0 0-1 8 5 5 0 0 0 9 5V5a4 4 0 0 1 8 1 5 5 0 0 1 1 8 5 5 0 0 1-9 5M8 8q0 3 4 4m4 3q0-3-4-3M3 14h3m15 0h-2"/></svg>Adaptive memory</a>
+ </nav>
+ <div class="bottom"><strong><i id="sidebar-dot"></i><span id="sidebar-status">Locked</span></strong>
+ <p id="role-label">Loopback service</p></div>
+</aside>
+<main id="overview">
+ <header>
+  <div><h1>Network overview</h1><p id="updated">Local mesh · Stage 9.2</p></div>
+  <div class="actions">
+   <select id="layout" aria-label="Dashboard layout">
+    <option value="signal">Signal</option><option value="canvas">Canvas</option><option value="orbit">Orbit</option>
+   </select>
+   <button class="secondary" id="theme" aria-label="Use light theme"></button>
+   <button class="secondary" id="refresh" hidden>Refresh</button>
+   <button class="secondary" id="lock-btn" hidden>Lock console</button>
+   <a class="action" id="new-group" href="#demo" hidden>+ Add agents</a>
+  </div>
+ </header>
+ <noscript>Enable JavaScript to operate the mesh.</noscript>
     <section id="unlock" class="unlock-card" aria-labelledby="unlock-title">
       <div class="unlock-copy">
         <span class="eyebrow">LOCAL OPERATOR ACCESS</span>
         <h2 id="unlock-title">Connect to your mesh</h2>
-        <p>Enter the operator token printed in the terminal when you started the console. It stays in this tab's memory and is not saved.</p>
+        <p>Sign in with a local account. This tab locks after 15 minutes of inactivity.</p>
+        <form id="login-form" class="identity-form">
+          <label>Username<input id="login-name" required autocomplete="username" autocapitalize="off" maxlength="32" pattern="[a-z][a-z0-9._\-]{2,31}" placeholder="e.g. analyst01"></label>
+          <label>Password<input id="login-password" type="password" required minlength="12" maxlength="128" autocomplete="current-password"></label>
+          <label class="session-choice"><input id="keep-others" type="checkbox" autocomplete="off">Keep my other sessions open</label>
+          <button id="login-btn" type="submit">Sign in</button>
+        </form>
+        <details id="reset-panel">
+          <summary>Forgot your password?</summary>
+          <p>Ask the terminal administrator for a one-time recovery code. A reset signs you out everywhere.</p>
+          <form class="password-fields" id="reset-form" autocomplete="off">
+            <label>Username<input id="reset-name" autocomplete="username" autocapitalize="off" maxlength="32" required></label>
+            <label>Recovery code<input id="reset-code" type="password" autocomplete="off" required minlength="64" maxlength="64" spellcheck="false"></label>
+            <label>New password<input id="reset-password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+            <label>Confirm new password<input id="reset-confirm" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+            <button id="reset-submit">Reset password</button>
+          </form>
+          <p id="reset-status" role="status"></p>
+        </details>
+        <p class="or-line">First visit? Use the token from your terminal, then open Operator access to create an account.</p>
         <form id="unlock-form" autocomplete="off">
           <label for="token">Operator token</label>
           <div class="token-row"><input id="token" type="password" required minlength="32" maxlength="256" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your token"><button id="unlock-btn" type="submit">Unlock console</button></div>
         </form>
       </div>
-      <div class="unlock-visual" aria-label="Illustration of local mesh peers">
-        <div class="peer-graph">
-          <span class="graph-point p1"></span><span class="graph-point p2"></span><span class="graph-point p3"></span><span class="graph-point p4"></span>
-          <span class="graph-link l1"></span><span class="graph-link l2"></span><span class="graph-link l3"></span><span class="graph-link l4"></span>
-          <div class="graph-center">IM</div>
-        </div>
-        <span>Signed identities · Scoped consent</span>
+      <div class="unlock-visual" aria-hidden="true">
+        <div class="orbit-mark"><svg aria-hidden="true" width="72" height="72" viewBox="0 0 64 64">
+ <defs><linearGradient id="unlock-gradient" x1="0" y1="0" x2=".87" y2=".85"><stop stop-color="#43f5ee"/><stop offset=".48" stop-color="#619cff"/><stop offset="1" stop-color="#a17aff"/></linearGradient></defs>
+ <path fill="url(#unlock-gradient)" d="M32 1 59 12v18Q58 50 32 63 6 50 5 30V12Z"/>
+ <path fill="#171c46" d="M32 8 53 16v14q-1 16-21 26Q12 46 11 30V16Z"/>
+ <path d="M19 36V21l13 12 13-12v15L32 47Z" stroke="url(#unlock-gradient)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ <g fill="#77f3ff"><circle cx="19" cy="21" r="3.6"/><circle cx="45" cy="21" r="3.6"/></g><circle cx="32" cy="33" r="4" fill="white"/>
+ </svg></div>
+        Signed identities · Scoped consent
       </div>
     </section>
     <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
     <div id="workspace" hidden>
-      <div class="toolbar">
-        <div><strong id="mesh-id">Mesh session</strong><p id="updated">No snapshot yet</p></div>
-        <button id="refresh" type="button" class="secondary">Refresh</button>
+ <a id="desk-alert" href="#incidents" role="status" hidden></a>
+ <details class="panel" id="access-panel" hidden>
+  <summary>Operator access</summary>
+  <h3>Local accounts</h3>
+  <p>Use 3–32 lowercase letters, numbers, dots, dashes or underscores. Start with a letter. Choose a unique password of 12–128 characters.</p>
+  <form class="identity-form" id="create-operator" autocomplete="off">
+    <label>Username<input id="operator-name" required maxlength="32" pattern="[a-z][a-z0-9._\-]{2,31}" autocapitalize="off"></label>
+    <label>Password<input id="operator-password" required type="password" autocomplete="new-password" minlength="12" maxlength="128"></label>
+    <label>Role<select id="operator-role"><option value="viewer">Viewer</option><option value="analyst">Analyst</option><option value="admin">Admin</option></select></label>
+    <button id="operator-submit">Create account</button>
+  </form>
+  <button id="load-operators" class="secondary">Load accounts and history</button>
+  <p id="operator-status" role="status"></p>
+  <div id="operator-list"></div>
+  <details><summary>Recent account activity</summary><ol id="operator-events"></ol></details>
+  <div id="terminal-grants">
+  <h3>Account recovery</h3>
+  <p>Load accounts to select an enabled user. Verify their identity before sharing the code privately. Issuing a new code cancels the previous one.</p>
+  <div class="actions recovery-actions">
+    <select id="recovery-user" aria-label="Account to recover"><option value="">Load accounts first</option></select>
+    <button id="recovery-issue" disabled>Issue one-time code</button>
+    <button id="recovery-cancel" class="secondary" disabled>Cancel code</button>
+  </div>
+  <input id="recovery-code" readonly autocomplete="off" aria-label="Single-use account recovery code" hidden>
+  <p id="recovery-status" role="status"></p>
+  <h3>Temporary access</h3>
+  <p>Issue one local token per role for an hour. Replacing or revoking it disconnects that role. Viewers can read and export the console. Analysts can also review and manage incidents. Only administrators can pair browsers and change the mesh.</p>
+  <div class="actions">
+   <select id="access-role" aria-label="Access role"><option value="viewer">Viewer</option><option value="analyst">Analyst</option></select>
+   <button id="issue-token">Issue or replace</button><button class="secondary" id="revoke-token">Revoke role</button>
+  </div>
+  <input id="issued-token" readonly autocomplete="off" aria-label="New access token" hidden>
+  <p id="access-result" role="status"></p>
+  </div>
+ </details>
+ <details id="security-panel" class="panel" hidden>
+  <summary>Account security <span id="security-name"></span></summary>
+  <div class="security-columns">
+    <section>
+      <h3>Active sessions</h3>
+      <p>Idle sessions expire after 15 minutes. Every session ends after eight hours.</p>
+      <div id="security-sessions"></div>
+      <div class="actions">
+       <button id="load-sessions" class="secondary">Refresh sessions</button>
+       <button id="end-others" class="secondary" hidden>Sign out other sessions</button>
       </div>
-      <section class="metrics" aria-label="Registry metrics">
-        <article class="metric"><span>Registered identities</span><strong id="metric-registered">—</strong><small id="metric-capacity">Registry capacity</small></article>
-        <article class="metric"><span>Active publishers</span><strong id="metric-publishing" class="accent">—</strong><small>Unexpired synthetic batches</small></article>
-        <article class="metric"><span>Consented identities</span><strong id="metric-consented">—</strong><small>Read or publish grant</small></article>
-        <article class="metric"><span>Revoked identities</span><strong id="metric-revoked">—</strong><small>Registry tombstones</small></article>
-      </section>
-      <section class="demo-card" aria-labelledby="demo-title">
+      <details id="history-panel"><summary>Recent account activity</summary><ol id="security-history"></ol></details>
+    </section>
+    <section>
+      <h3>Change password</h3>
+      <p>Use a unique password of 12–128 characters. This signs you out everywhere and cancels any recovery code.</p>
+      <form class="password-fields" id="change-form">
+        <label>Current password<input id="current-password" type="password" required minlength="12" maxlength="128" autocomplete="current-password"></label>
+        <label>New password<input id="next-password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+        <label>Confirm new password<input id="confirm-password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+        <button id="change-submit">Change password and sign out</button>
+      </form>
+    </section>
+  </div>
+  <p id="security-status" role="status"></p>
+ </details>
+ <div class="visuals">
+  <section class="map panel" id="flow" aria-label="Animated agent flow">
+   <div class="panel-heading">
+    <h2>Mesh activity <small id="run-state">Idle</small></h2>
+    <span id="mesh-id"></span><select id="group" aria-label="Visible role set" hidden></select>
+   </div>
+   <div class="map-tools">
+    <div class="mode-tabs" role="group" aria-label="Map mode">
+     <button id="live-mode" aria-pressed="true">Live</button>
+     <button id="replay-mode" aria-pressed="false">Replay</button>
+     <button id="guide-mode" aria-pressed="false">Guide</button>
+    </div>
+    <div class="zoom-tools" role="group" aria-label="Map zoom">
+     <button id="zoom-out" aria-label="Zoom out">−</button>
+     <button id="zoom-fit" title="Recenter and fit" aria-label="Recenter and fit">100%</button>
+     <button id="zoom-in" aria-label="Zoom in">+</button>
+    </div>
+   </div>
+   <div id="diagram" tabindex="0" role="group" aria-label="Agent map. Use plus and minus to zoom, arrow keys to pan and Home to reset."></div>
+   <div class="transport">
+    <div id="stages" class="stages" hidden aria-label="Jump to a stage and pause">
+     <button id="step0">01 <b>Publish</b></button>
+     <button id="step1">02 <b>Combine</b></button>
+     <button id="step2">03 <b>Observe</b></button>
+    </div>
+    <div id="event-strip" class="event-strip"><span id="event-kind">Monitoring</span><span id="event-label"></span><a id="explain-map" href="#decision">Explain ↓</a></div>
+    <div id="player" class="player">
+     <button id="play" aria-label="Pause animation"></button>
+     <button id="restart" title="Replay" aria-label="Replay animation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6 M3 10a9 9 0 1 1 2 8"/></svg></button>
+     <input id="scrub" type="range" min="0" max="7199" value="0" aria-label="Simulation timeline">
+     <select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+    </div>
+    <p id="status-line"></p>
+   </div>
+  </section>
+  <section class="panel inspector" aria-label="Agent details">
+   <div class="panel-heading"><h2>Node details</h2><button id="back-hub" class="secondary" hidden>View mesh</button></div>
+   <div id="pick-head"><span id="pick-icon"></span><div aria-live="polite"><h3 id="picked"></h3><p id="node-role"></p></div></div>
+   <p id="node-info"></p>
+   <h3 class="mini">Current mesh indicators</h3>
+   <ul id="picked-codes"></ul><p id="no-codes" hidden></p>
+   <button id="to-agent" class="secondary" hidden>Show in registry →</button>
+  </section>
+ </div>
+
+ <p id="health" aria-label="Registry health"></p>
+ <section class="metrics" aria-label="Filter agent registry by status">
+  <button class="metric violet" data-filter="all"><span class="square"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M17 4a4 4 0 0 1 0 7 M18 15q4 1 4 6"/></svg></span><span class="stat-label">Registered agents</span><span class="jump"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></span><strong id="metric-registered">—</strong><small id="metric-capacity"></small></button>
+  <button class="metric aqua" data-filter="publishing"><span class="square"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M13.7 12a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 1 1 3.4 0M8 8a5.7 5.7 0 0 0 0 8m8 0a5.7 5.7 0 0 0 0-8M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/></svg></span><span class="stat-label">Active publishers</span><span class="jump"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></span><strong id="metric-publishing">—</strong><small>Sharing indicators</small></button>
+  <button class="metric blue" data-filter="consented"><span class="square"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3.5 5.5V11q0 7 8.5 11Q20.5 18 20.5 11V5.5Z M8.5 12l2.5 2.5 5-5"/></svg></span><span class="stat-label">Consented agents</span><span class="jump"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></span><strong id="metric-consented">—</strong><small>Read or publish access</small></button>
+  <button class="metric rose" data-filter="revoked"><span class="square"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21v-2a5 5 0 0 1 5-5h4q4 0 4 5v2M13.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 8l5 5m0-5-5 5"/></svg></span><span class="stat-label">Revoked agents</span><span class="jump"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></span><strong id="metric-revoked">—</strong><small>Access removed</small></button>
+ </section>
+  <section class="panel" id="incidents" aria-labelledby="desk-title">
+   <div class="panel-heading">
+    <div><h2 id="desk-title">Incident desk <small id="desk-count"></small></h2>
+     <p id="desk-source">Browser reports · Local review only · No page addresses</p></div>
+    <div class="actions">
+     <select id="incident-filter" aria-label="Filter incident status">
+      <option value="all">All statuses</option><option value="open">Open</option>
+      <option value="investigating">Investigating</option><option value="resolved">Resolved</option>
+     </select>
+     <button id="pair">Pair browser</button>
+    </div>
+   </div>
+   <p id="desk-limit" class="empty" role="status" hidden></p>
+   <div id="pair-box" hidden>
+    <strong id="pair-ttl"></strong>
+    <p>Copy this code into the local extension under “Send to local incident desk”. Only the displayed codes are retained. Never paste your console token.</p>
+    <input id="pair-code" readonly aria-label="One-time pairing code" autocomplete="off">
+    <button id="cancel-pair" class="secondary">Cancel pairing</button>
+   </div>
+   <p id="incident-empty" class="empty"></p>
+   <div class="desk-grid">
+    <div id="incident-list" aria-label="Incident queue"></div>
+    <article id="incident-detail" hidden>
+     <div class="decision-header"><h3 id="incident-title"></h3><button id="advance"></button></div>
+     <p id="incident-meta"></p>
+     <ol id="incident-path" aria-label="Current review cycle"></ol>
+     <section class="assist" aria-labelledby="assist-title">
+      <div class="eyebrow">LOCAL INVESTIGATION</div>
+      <h3 id="assist-title"></h3>
+      <p id="assist-action"></p>
+      <div class="assist-grid">
+       <div><strong>Case matching</strong><p id="assist-matches"></p></div>
+       <div><strong>Priority model</strong><p id="assist-vote"></p></div>
+      </div>
+      <div id="assist-related" aria-label="Related cases"></div>
+      <details><summary>How this advice works</summary>
+       <p>Compare the overlap of indicator sets with other complete reports. At least half of the combined indicators must match. The five closest labeled cases vote by similarity. A suggestion needs three votes and 75% of their weight. A partial report or an HTTP or GET password form takes precedence. A vote is a review preference, not a risk estimate.</p>
+      </details>
+      <div id="assigned" role="status"></div>
+      <div class="actions" id="label-actions">
+       <button id="label-urgent">Urgent</button><button id="label-routine">Routine</button>
+       <button class="secondary" id="label-clear">Clear label</button>
+      </div>
+      <small>Human labels guide future suggestions. Changing priority leaves the case status unchanged.</small>
+     </section>
+     <ul id="incident-evidence"></ul>
+     <details id="send-panel" hidden>
+      <summary>Share a case summary</summary>
+      <p>Preview the exact text first. Delivery uses the destination configured on this server.</p>
+      <div class="actions">
+       <select id="channel" aria-label="Notification channel"><option value="email">Email</option><option value="slack">Slack</option></select>
+       <button id="preview-message" class="secondary">Preview message</button>
+       <button id="send-message" hidden>Confirm and send</button>
+      </div>
+      <p id="message-text" role="status"></p>
+     </details>
+     <h3>Review history</h3><ol id="incident-history"></ol>
+     <p>Confirm findings independently. Resolving an incident records your decision and makes no page changes.</p>
+    </article>
+   </div>
+  </section>
+  <section class="panel" id="trends" aria-labelledby="trends-title">
+   <div class="panel-heading">
+    <div><h2 id="trends-title">Incident trends</h2><p>Retained reports by arrival date · UTC calendar days</p></div>
+    <div class="actions">
+     <select id="period" aria-label="Reporting period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select>
+     <button class="secondary" id="export-csv">Export CSV</button>
+     <button class="secondary" id="export-json">Export JSON</button>
+    </div>
+   </div>
+   <div class="report-strip">
+    <div><small>Received</small><b id="received"></b></div>
+    <div><small>Resolved</small><b id="closed"></b></div>
+    <div><small>Active 24h+</small><b id="aging"></b></div>
+    <div><small>Median time to resolution</small><b id="median"></b></div>
+   </div>
+   <section class="matrix-section" aria-labelledby="matrix-title">
+    <div><h3 id="matrix-title">Review priorities</h3>
+     <p>Choose a count to inspect the matching cases. Each report appears once.</p>
+     <div id="review-matrix" aria-label="Cases by assigned priority and status"></div>
+    </div>
+    <div class="matrix-side">
+     <strong id="matrix-title-detail" aria-live="polite"></strong>
+     <div id="matrix-results"></div>
+    </div>
+   </section>
+   <div class="trend-grid">
+    <div><h3>Daily reports</h3><div id="daily-bars"></div><p id="day-label" aria-live="polite"></p><div id="day-list"></div></div>
+    <div><h3>Most reported indicators</h3><div id="top-codes"></div></div>
+   </div>
+  </section>
+      <section class="panel demo-card" id="demo" aria-labelledby="demo-title">
         <div><h2 id="demo-title">Synthetic network simulation</h2><p>Create two signed publishers and one observer. Publications expire after 120 seconds; consent expires after five minutes.</p>
         <label class="consent-check"><input type="checkbox" id="authorize-demo"> I authorize the creation of three synthetic identities.</label></div>
         <button id="seed" type="button" disabled>Create demo agents</button>
       </section>
-      <section id="registry" class="panel">
-        <div class="panel-heading"><div><h2>Agent registry</h2><p>Public-key-derived identities and current consent state.</p></div><div><span id="storage-label" class="subtle-pill">Storage —</span> <button id="purge" type="button" class="secondary" disabled>Remove revoked</button></div></div>
-        <div class="table-scroll"><table><thead><tr><th scope="col">Identity</th><th scope="col">Status</th><th scope="col">Consent</th><th scope="col">Consent expiry</th><th scope="col">Publication</th><th scope="col">Sequence</th><th scope="col">Action</th></tr></thead><tbody id="agent-rows"></tbody></table></div>
-        <p class="empty" id="agents-empty">No identities registered. Create demo agents to explore the network.</p>
-      </section>
-      <section id="indicators" class="panel">
-        <div class="panel-heading"><div><h2>Indicator distribution</h2><p>Active synthetic categories by registered reporting identity.</p></div><span class="subtle-pill">Live snapshot</span></div>
-        <div id="indicator-list" class="indicator-list"></div>
-        <p id="indicators-empty" class="empty">No active synthetic publications.</p>
-        <p class="panel-footnote">Counts are not verified incidents, independent peers, or real-world risk. No page data is collected.</p>
-      </section>
+  <section class="panel" id="activity" aria-labelledby="activity-title">
+   <div class="panel-heading">
+    <div><h2 id="activity-title">Agent activity <small id="event-count"></small></h2>
+      <p id="history-note">Latest 128 events in this server session. Select an event to inspect it.</p></div>
+    <div class="actions">
+     <select id="event-filter" aria-label="Filter event type">
+      <option value="all">All events</option><option value="data">Publications and reads</option>
+      <option value="access">Identity and consent</option><option value="stream">Stream connections</option>
+     </select>
+     <button id="replay-all">Replay events</button>
+    </div>
+   </div>
+   <div class="activity-split">
+    <div class="activity-feed">
+     <div class="activity-stats"><span>Most recent first</span><span id="review-count"></span></div>
+   <ol id="event-list" aria-label="Activity, most recent first"></ol>
+   <p class="empty" id="events-empty">No activity yet.</p>
+    </div>
+    <article id="decision" tabindex="-1" aria-labelledby="decision-heading">
+     <div class="decision-header"><h3 id="decision-heading">Decision inspector</h3>
+      <button class="secondary" id="latest-decision" hidden>Show latest</button>
+     </div>
+     <p id="decision-empty">Create demo agents to inspect a signed operation.</p>
+     <div id="decision-body" hidden>
+      <div class="decision-header"><strong id="decision-title"></strong><span id="decision-outcome" class="state active"></span></div>
+      <p id="decision-meta"></p>
+      <p id="decision-reason"></p>
+      <div id="decision-evidence" aria-label="Recorded evidence"></div>
+      <h4>Identity history</h4>
+      <ol id="decision-steps"></ol>
+      <p class="recommendation" id="decision-action"></p>
+      <div class="review-bar" role="group" aria-label="Review this event">
+       <span id="event-review-status" role="status">Unreviewed</span>
+       <button id="event-reviewed" class="secondary">Mark reviewed</button>
+       <button id="event-flagged" class="secondary">Flag</button>
+       <button id="event-clear" class="secondary" hidden>Clear</button>
+      </div>
+      <p class="review-scope">Reviews are shared in this operator session and clear on server restart.</p>
+      <div class="decision-links"><button id="decision-replay" class="secondary">View on map</button><button id="decision-registry" class="secondary">Find in registry</button></div>
+     </div>
+    </article>
+   </div>
+  </section>
+  <section class="panel" id="indicators">
+   <div class="panel-heading"><h2><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>Indicator distribution</h2></div>
+   <div id="indicator-list"></div>
+   <div id="guidance-panel" hidden>
+    <select id="guidance-code" aria-label="Indicator to review"></select>
+    <div><h3 id="guidance-heading"></h3><p id="guidance-text"></p></div>
+   </div><p id="indicators-empty" class="empty">No active publications.</p>
+   <p class="panel-footnote">Reporting identities out of all active publishers. Counts do not establish independent peers, incidents or risk.</p>
+  </section>
+ <section class="panel" id="registry">
+  <div class="panel-heading"><h2><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M17 4a4 4 0 0 1 0 7 M18 15q4 1 4 6"/></svg>Agent registry <span id="visible-count" aria-live="polite"></span></h2>
+  <div class="actions"><label class="search"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/></svg><input id="find" type="search" placeholder="Search agents" aria-label="Search by agent ID"></label>
+   <select id="filter" aria-label="Filter agents"><option value="all">All agents</option><option value="publishing">Active publishers</option><option value="consented">Consented</option><option value="active">Active</option><option value="idle">Idle</option><option value="disconnected">Disconnected</option><option value="revoked">Revoked</option></select>
+  </div></div>
+  <p class="registry-note"><span id="storage-label"></span> · <span id="capacity"></span> <button id="purge" type="button" class="secondary" disabled>Remove revoked</button></p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Agents">
+   <table><thead><tr><th>Agent</th><th>Status</th><th>Consent</th><th>Consent expiry</th><th>Publication</th><th>Sequence</th><th>Action</th></tr></thead><tbody id="agent-rows"></tbody></table>
+  </div>
+  <p id="agents-empty" class="empty">No agents match this filter. <button id="clear" class="secondary">Clear filters</button></p>
+ </section>
       <section id="trust-lab" class="panel" aria-labelledby="trust-title">
         <div class="panel-heading trust-heading">
           <div><h2 id="trust-title">Agent trust evaluation</h2><p>Compare unweighted voting against history-weighted voting in isolated labelled experiments.</p></div>
@@ -93,8 +376,41 @@
             </div>
             <p id="trust-takeaway" class="trust-callout"></p>
             <p id="trust-diagnostics"></p>
+            <section id="case-panel" aria-labelledby="case-heading" hidden>
+             <div class="decision-header">
+              <h3 id="case-heading">Decision evidence</h3>
+              <select id="case-select" aria-label="Held-out case"></select>
+             </div>
+             <div class="case-grid">
+              <div>
+               <p class="eyebrow">History-weighted verdict</p>
+               <strong id="case-verdict"></strong>
+               <p id="case-compare"></p>
+               <p id="case-check" class="state"></p>
+              </div>
+              <ol id="case-steps"></ol>
+             </div>
+             <div class="voter-card">
+              <div class="decision-header">
+               <label for="voter-select">Inspect a simulated voter</label>
+               <select id="voter-select"></select>
+              </div>
+              <p id="voter-policy"></p>
+              <p id="voter-score"></p>
+              <p id="voter-contribution"></p>
+             </div>
+             <p class="recommendation" id="case-action"></p>
+             <div class="review-bar" role="group" aria-label="Review this case">
+              <span id="case-review-status" role="status">Unreviewed</span>
+              <button id="case-reviewed" class="secondary">Mark reviewed</button>
+              <button id="case-flagged" class="secondary">Flag</button>
+              <button id="case-clear" class="secondary" hidden>Clear</button>
+             </div>
+             <p class="review-scope">A review annotates this example. Scores, votes and grants stay unchanged.</p>
+            </section>
+            <p class="score-explainer">Each score includes one extra correct and one extra incorrect example. The lab compares the final vote with the test label after voting.</p>
           </div>
-          <div class="table-scroll"><table><thead><tr><th scope="col">Fixture identity</th><th scope="col">Score / 100</th><th scope="col">Observations</th><th scope="col">Correct</th><th scope="col">FP / FN</th><th scope="col">Voting eligibility</th></tr></thead><tbody id="trust-rows"></tbody></table></div>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Fixture identity</th><th scope="col">Trust score</th><th scope="col">Case vote</th><th scope="col">Weight used</th><th scope="col">Observations</th><th scope="col">Correct</th><th scope="col">FP / FN</th><th scope="col">Voting eligibility</th></tr></thead><tbody id="trust-rows"></tbody></table></div>
           <p class="panel-footnote" id="trust-limitations"></p>
         </div>
       </section>
@@ -127,7 +443,8 @@
         </div>
       </section>
     </div>
-    <footer>ImmuneMesh · Experimental local mesh · No external data exchange</footer>
+    <footer><strong>ImmuneMesh</strong><span>Stage 9.2 · Local</span>
+      <a href="http://127.0.0.1:8765/workspace/">Research workspace</a><a href="#overview">Back to top ↑</a></footer>
   </main>
   <dialog id="purge-dialog" aria-labelledby="purge-title">
     <div>

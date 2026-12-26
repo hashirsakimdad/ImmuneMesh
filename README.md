@@ -1,12 +1,45 @@
 # ImmuneMesh — Open Agentic Web Security
 
-**v1.1.0-alpha.4 (Phase 5 hybrid retrieval and constrained synthesis experiment)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**v1.3.0-alpha.2 (Stage 9.2)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The browser agent is intentionally deterministic and bounded. It is not an autonomous vulnerability scanner and cannot confirm that a website is secure or vulnerable.
 
 ## Quick start
 
-### Mesh operator dashboard (v0.10.0)
+### Stage 9.2
+
+[Manage passwords, sessions and account recovery](docs/ACCOUNT_SECURITY.md). A named operator can open **Account security** to inspect their sessions, sign out other sessions and update their password. Recovery requires a one-time code from the terminal administrator. Back up an existing registry before upgrading.
+
+### Stage 9.1
+
+[PostgreSQL setup, verified SQLite import and health checks](docs/STAGE_9.md). SQLite is still the default. Use a fresh PostgreSQL target for migration and keep your original registry as a backup.
+
+### Operator dashboard
+
+[Start the dashboard and review the release checklist](docs/STAGE_8.md). Create named operators, investigate related cases, give the local model feedback and drill into the priority chart. Email and Slack delivery require server configuration and an explicit confirmation for each message.
+
+### Browser acceptance and upgrade
+
+[Run the guided toolbar check or back up an existing registry](docs/ACCEPTANCE_AND_RECOVERY.md). The SQLite registry uses schema 3. Stop the dashboard and back up any existing registry before its first launch. Use `npm run test:toolbar` for a separate in-memory console and local fixture. The manual toolbar procedure is separate from automated Chromium tests.
+
+### Connected incident dashboard
+
+[Start here for installation, access roles, the optional local extension and reporting](docs/STAGE_7.md). The default extension keeps network access disabled. A separately built edition can send approved page indicator codes once to the local incident desk. The signed mesh and the trust lab remain synthetic.
+
+For a quick offline walkthrough use `npm run test:preview` after installing the mesh requirements. Open `artifacts/ImmuneMesh-9.2.html`, choose **Simulate report** and click the notification. The preview works with sample data. Verify browser behavior separately with Chromium.
+
+### Open Agentic Web Challenge demo
+
+With Node.js 22.4+ and Python 3.12 installed, run `npm run challenge:preview`.
+Open **http://127.0.0.1:8768/**, choose **Risky sign-in**, then **Run review**.
+The browser runs a three-agent graph against a bundled example. Select **Compare
+with HTTPS POST** to measure the change. No account or API key is needed for the
+default deterministic mock. For deployment, run `npm run challenge:build` and
+publish only `artifacts/challenge/`. See the [Phase 6.3 guide](docs/PHASE_6_3.md)
+for the optional inference path, peer demo, submission materials and limitations.
+
+
+### Mesh operator dashboard · Signal
 
 Requirements: Python 3.12, Node.js 22.4+ and a modern browser. From the repository root:
 
@@ -17,12 +50,18 @@ npm run mesh:dashboard
 
 1. Open **http://127.0.0.1:8767/console/** (or the loopback URL printed in the terminal).
 2. Copy the freshly generated local operator token from your terminal into the unlock form.
-3. Authorize the synthetic simulation and click **Create demo agents**. The registry shows three identities and two active publishers, with live aggregate counts.
-4. Select a publisher and confirm revocation to see its contribution disappear.
+3. Select **Add agents**, authorize the synthetic simulation and click **Create demo agents**. The registry shows three identities and two active publishers, with live aggregate counts.
+4. Select a publisher on the map and choose **Show in registry**. To remove its contribution, select **Revoke** and confirm.
 5. Open **Trust evaluation** and click **Run trust evaluation** for the three frozen-trust experiments.
 6. Open **Adaptive memory** and click **Run memory evaluation** for four temporal experiments, including unavailable feedback and ordinary noisy reporting. Use **Lock console** to clear the token and view.
 
-This is a local-only synthetic lab. The console receives WebSocket snapshots with a five-second HTTP fallback, and its SQLite database defaults to `~/.immunemesh/registry.sqlite3` (outside the repository). Identity metadata, consent expiry, sequence counters and revocation persist; private keys and indicator batches do not. Stop the server with Ctrl+C when finished. Do **not** deploy this private operator service publicly or share its token.
+**Phase 6.5 · Decision inspector** — Choose an activity row to see the recorded command, consent and history for that identity. Flag it for follow-up or mark it reviewed. In **Trust evaluation**, select a case and a simulated voter to see how the lab reached its verdict. Scores belong only to the scripted experiments. [Walkthrough and offline preview](docs/PHASE_6_5.md).
+
+**Phase 6.4 · Agent activity** — Signal opens in Live mode. New accepted publications and reads animate once. The operator timeline includes identity, consent, publication, read, stream and expiry events. Filter it, select a row to pause there, or choose **Replay events**. Replay never resends commands. **Guide** provides a looping illustration. Select **Live** to return to incoming events.
+
+Use **+** and **−** to zoom. Drag the background or use the arrow keys to pan. Press **Home** on the map to recenter. Choose Canvas for a light workspace or Orbit for side metrics. Select a metric to filter the registry. [Activity semantics, privacy and limits](docs/PHASE_6_4.md).
+
+The local operator console receives WebSocket snapshots with a five-second HTTP fallback, and its SQLite database defaults to `~/.immunemesh/registry.sqlite3` (outside the repository). Identity metadata, consent expiry, sequence counters, revocation the bounded incident register, priority labels, local accounts and account events persist. The database excludes private keys and synthetic publication batches. Stop the server with Ctrl+C when finished. Do **not** deploy this private operator service publicly or share its token.
 
 See [console operation and persistent registry](docs/PHASE_4_CONSOLE.md).
 

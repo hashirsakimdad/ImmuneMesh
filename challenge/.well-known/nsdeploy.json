@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "immunemesh",
+      "front_man": "coordinator",
+      "aliases": [
+        "immunemesh",
+        "coordinator"
+      ],
+      "url": "immunemesh"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

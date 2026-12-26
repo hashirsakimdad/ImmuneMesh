@@ -8,7 +8,9 @@ Each eye is a real finding from the rule engine. Open one to see the evidence an
 
 ## Try it
 
-You need Node.js 22.4 or later and Python 3.12. The demo needs no API key and installs no packages.
+**[Open the live demo](https://immune-mesh.vercel.app)**, choose **Risky sign-in** and select **Run review**. It runs on sample pages, so there is nothing to sign in to.
+
+To run it on your own machine, you need Node.js 22.4 or later and Python 3.12. The demo needs no API key and installs no packages.
 
 ```sh
 git clone https://github.com/hashirsakimdad/ImmuneMesh.git
@@ -16,7 +18,7 @@ cd ImmuneMesh
 npm run challenge:preview
 ```
 
-Open **http://127.0.0.1:8768/**, choose **Risky sign-in** and select **Run review**.
+Then open **http://127.0.0.1:8768/**.
 
 If your system has `python3` but no `python`, run `npm run challenge:build` and then `python3 scripts/serve-challenge.py`.
 

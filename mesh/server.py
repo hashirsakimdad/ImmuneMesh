@@ -507,6 +507,10 @@ def make_app(admin_token, clock=time.time, database=None, *, http_limit=32, stre
     def reports_js():
         return FileResponse(assets / "reports.js", media_type="text/javascript")
 
+    @app.get("/console/explanations.js")
+    def explanations_js():
+        return FileResponse(assets.parents[1] / "extension" / "explanations.js", media_type="text/javascript")
+
     @app.get("/console/incidents.js")
     def incidents_js():
         return FileResponse(assets / "incidents.js", media_type="text/javascript")

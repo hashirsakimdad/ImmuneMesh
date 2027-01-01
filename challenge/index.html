@@ -26,7 +26,7 @@
       <div class="words">
         <h1 tabindex="-1" id="watching"></h1>
         <div class="note"><b id="note-title">Tap an eye</b><p id="note-text"></p></div>
-        <div class="buttons"><button id="next-eye">Open the next eye</button><button class="plain" id="patch-all">Patch them all</button></div>
+        <div class="buttons"><button id="next-eye">Open the next eye</button><button class="plain" id="patch-all">Patch them all</button><button id="see-agents" class="link" hidden>See the agents ↓</button></div>
         <p class="sent">Pressing Sign in sends <code id="request"></code></p>
       </div>
       <div class="globe" id="globe"><svg viewBox="0 0 720 720" aria-hidden="true"></svg><div id="eyes"></div></div>
@@ -39,7 +39,16 @@
         <p id="fix-evidence"></p>
         <div id="fix-before"><h2>Change this</h2><pre></pre></div>
         <div id="fix-after"><h2>To this</h2><pre></pre></div>
-        <p id="fix-advice"></p><p class="small" id="fix-source"></p>
+        <p id="fix-advice"></p>
+        <details id="fix-coach">
+          <summary>Why this matters &amp; how to check</summary>
+          <div class="coach-body">
+            <h2>Why it matters</h2><p id="fix-why"></p>
+            <div id="fix-linked" hidden><h2>Review together</h2><p id="fix-context"></p><small id="fix-links"></small></div>
+            <h2>Check the fix</h2><p id="fix-verify"></p>
+          </div>
+        </details>
+        <p class="small" id="fix-source"></p>
         <div class="buttons"><button id="patch">Patch this hole</button><button class="plain" id="copy">Copy the fix</button><button class="plain" id="back">Back to the globe</button></div>
       </article>
     </div>
@@ -63,6 +72,33 @@
     <p id="status" role="status">Loading the agent network…</p>
   </div></div>
 
+  <section class="wrap" id="studio" aria-labelledby="studio-title" hidden>
+    <div class="row">
+      <div><h2 id="studio-title" tabindex="-1">Inside the review</h2><p class="small" id="trace-mode"></p></div>
+      <div class="actions"><button id="replay" class="link">Replay steps</button><button id="save-brief" class="plain">Save report ↓</button></div>
+    </div>
+    <div id="phases" role="group" aria-label="Review steps"></div>
+    <div id="handoff" aria-live="polite">
+      <div><small id="phase-number"></small><h2 id="phase-title"></h2></div>
+      <div><b id="phase-body"></b><p id="phase-detail"></p></div>
+    </div>
+    <div class="assistant">
+      <div>
+        <h2>Ask about a finding</h2>
+        <div class="pick"><select id="focus-id" aria-label="Selected finding"></select><button class="link" id="open-focus">Open eye ↗</button></div>
+        <div id="prompts"></div>
+        <label id="local-choice" hidden><input type="checkbox" id="local-model"> Use local LLM for my questions</label>
+        <details class="small"><summary>How answers work</summary>
+          The browser guide uses the selected finding and its playbook. For optional CPU inference run <code>npm run challenge:local</code> with Ollama on your computer and open the printed address. Only the question goes to the local model. It selects answer sections. The review supplies the facts. Use sample questions and leave out private data.
+        </details>
+      </div>
+      <div class="chat">
+        <div id="conversation" role="log" aria-label="Recent answers"></div>
+        <form id="ask-form"><input id="question" maxlength="240" placeholder="Ask a follow-up…" aria-label="Question" autocomplete="off" required><button id="ask">Ask</button></form>
+        <p id="thinking" role="status"></p>
+      </div>
+    </div>
+  </section>
   <div class="wrap grid">
     <section class="results">
       <div class="row"><h2>All findings</h2><div class="actions"><button class="link" id="compare" disabled>Compare with HTTPS POST</button><button class="link" id="export" disabled>Export JSON</button></div></div>

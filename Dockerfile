@@ -5,6 +5,7 @@ WORKDIR /app
 COPY requirements-mesh.txt ./
 RUN pip install --no-cache-dir -r requirements-mesh.txt
 COPY mesh/ mesh/
+COPY extension/explanations.js extension/
 COPY tests/test_mesh*.py tests/
 COPY docs/benchmarks/ docs/benchmarks/
 COPY scripts/check-console.py scripts/check-load.py scripts/build-dashboard-preview.py scripts/dashboard-preview.js scripts/

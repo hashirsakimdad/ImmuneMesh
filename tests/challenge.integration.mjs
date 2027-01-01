@@ -147,3 +147,66 @@ test('interrupted provider streams and unexpected tool calls fail closed',async 
   ]},finish_reason:'tool_calls'}]})+'\n'));
   await assert.rejects(executeGraph(site,review,opts),/Unexpected/);
 });
+
+import {reconcile,answerQuestion,reportText,validatePlan} from '../artifacts/challenge/studio.js';
+
+test('handoffs reconcile across scopes and preserve the observed trace',async()=>{
+  const result=await executeGraph(site,review);
+  for(const r of [review,await inspectExample('risky',true,()=>review.audit.snapshot),
+    await inspectExample('healthy',false,()=>makeSnapshot({counts:{forms:1,passwordForms:1}}))]){
+    const run=reconcile(r,result);
+    assert.deepEqual(run.agents,['coordinator','evidence_review','guidance_review']);
+    assert.equal(run.reads,3);
+    assert.equal(run.phases.length,4);
+    assert.equal(run.cards.length,r.audit.findings.length);
+    const report=reportText(run,new Set());
+    for(const c of run.cards){
+      assert.ok(report.includes(c.id+' · '+c.title));
+      for(const intent of ['why','verify','fix','evidence']){
+        const answer=answerQuestion(run,intent,c.id,{intent,also:'verify'});
+        assert.equal(answer.ref,c.id);
+        assert.ok(answer.text.includes(c[intent])&&answer.text.includes(c.verify));
+        assert.ok(answer.text.includes(c.refs[0]));
+      }
+    }
+    if(!run.cards.length)assert.match(answerQuestion(run,'why?','').text,/No indicators/);
+    if(r.extra)assert.ok(run.links.length);
+  }
+  assert.equal(reconcile(review,{...result,steps:[]}).phases[1].state,'No invocation recorded');
+});
+test('inconsistent evidence blocks handoffs',async()=>{
+  const result=await executeGraph(site,review);
+  for(const change of [
+    r=>r.team.queue.pop(),r=>r.team.queue[1]=r.team.queue[0],
+    r=>r.audit.summary.high++,r=>r.guidance.entries[0].severity='low',
+    r=>r.guidance.entries[0].references[0].knowledgeId='KB-99',
+    r=>r.team.queue[0].specialist='cookies',r=>r.explanations.pop()
+  ]){
+    const copy=structuredClone(review);change(copy);
+    assert.throws(()=>reconcile(copy,result),/disagree/);
+  }
+});
+test('answer plans cannot add facts, invent citations or silently override a known intent',async()=>{
+  const run=reconcile(review,await executeGraph(site,review));
+  for(const plan of [null,{},{intent:'why',also:'arbitrary'},{intent:'why',also:'fix',text:'invented'},
+    {intent:'why',also:'verify',id:'IM-999'},{intent:'__proto__',also:'fix'}])
+    assert.throws(()=>validatePlan(plan));
+  for(const q of ['why IM-999?','why IM-003 and IM-002?'])
+    assert.equal(answerQuestion(run,q,'IM-002',{intent:'why',also:'fix'}).ref,undefined);
+  const wrong=answerQuestion(run,'How to fix IM-003?','IM-002',{intent:'why',also:'none'});
+  assert.match(wrong.source,/disagreed/);
+  assert.equal(wrong.ref,'IM-003');
+  assert.equal(wrong.intent,'fix');
+  assert.equal(answerQuestion(run,'alien','IM-003').intent,'unknown');
+  assert.match(answerQuestion(run,'Is this secure?','IM-002').text,/cannot establish/);
+  assert.equal(answerQuestion(run,'What comes first?','IM-003').ref,'IM-002');
+  assert.equal(answerQuestion(run,'Summarize','IM-003').intent,'summary');
+});
+test('unrelated prompts abstain and the model can choose a supported report focus',async()=>{
+  const run=reconcile(review,await executeGraph(site,review));
+  const plan={intent:'summary',also:'verify'};
+  assert.equal(answerQuestion(run,'what is the weather?',run.cards[0].id,plan).intent,'unknown');
+  const answer=answerQuestion(run,'Summarize the review',run.cards[0].id,plan);
+  assert.ok(answer.text.includes(run.cards[0].verify));
+  assert.ok(reportText(run,new Set(),answer).includes('Local model'));
+});

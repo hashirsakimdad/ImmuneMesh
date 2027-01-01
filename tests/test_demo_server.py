@@ -141,3 +141,33 @@ class PersistentFeedbackAPITests(unittest.TestCase):
             console.log(JSON.stringify(model.proposeOrder({findings:[{id:'IM-004'},{id:'IM-002'},{id:'IM-003'}]})));
         """], input=json.dumps(restored["dataset"]), text=True, capture_output=True, check=True)
         self.assertEqual(json.loads(result.stdout)["orderedIds"], ["IM-003", "IM-002", "IM-004"])
+
+
+class LocalAdvisorTests(unittest.TestCase):
+    def test_only_validated_plans_are_returned(self):
+        import json
+        from unittest.mock import patch
+        from scripts.local_advisor import Advisor
+        with self.assertRaises(ValueError):
+            Advisor("example:cloud")
+        with patch("scripts.local_advisor.HTTPConnection") as client:
+            reply = client.return_value.getresponse.return_value
+            reply.status = 200
+            advisor = Advisor("trial:tiny")
+            plan = {"intent":"why","also":"fix"}
+            reply.read.return_value = json.dumps({"done":True,"message":{"content":json.dumps(plan)}}).encode()
+            self.assertEqual(advisor({"question":"Why?"})["plan"], plan)
+            client.assert_called_once_with("127.0.0.1", 11434, timeout=35)
+            args = client.return_value.request.call_args.args
+            self.assertEqual(args[:2], ("POST","/api/chat"))
+            self.assertFalse(json.loads(args[2])["stream"])
+            for bad in [{}, {"question":"a"*241}, {"question":"why","url":"test"}]:
+                with self.assertRaises(ValueError):
+                    advisor(bad)
+            for bad in [dict(plan, id="IM-999"),dict(plan, also="anything")]:
+                reply.read.return_value = json.dumps({"done":True,"message":{"content":json.dumps(bad)}}).encode()
+                with self.assertRaises(ValueError):
+                    advisor({"question":"Why?"})
+            reply.status = 302
+            with self.assertRaises(ValueError):
+                advisor({"question":"Why?"})

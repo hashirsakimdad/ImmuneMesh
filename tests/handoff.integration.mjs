@@ -10,6 +10,7 @@ import {createInterface} from 'node:readline';
 import {setTimeout as delay} from 'node:timers/promises';
 import {once} from 'node:events';
 import {Element} from './support/console-dom.js';
+import {explainFindings} from '../extension/explanations.js';
 import {createDesk} from '../mesh/dashboard/incidents.js';
 import {guidance} from '../mesh/dashboard/decisions.js';
 import {summarize,incidentCSV} from '../mesh/dashboard/reports.js';
@@ -85,7 +86,7 @@ try{
   const doc={createElement:tag=>new Element(tag),getElementById:$};
   const snapshot=()=>request('/console/api/snapshot');
   const analyst=(await request('/console/api/access','POST',{action:'issue',role:'analyst'})).token;
-  const desk=createDesk(doc,{guidance,operate:async(path,method,data)=>{
+  const desk=createDesk(doc,{guidance,explainFindings,operate:async(path,method,data)=>{
     if(path==='/console/api/pair')desk.pairing(await request(path,method,data));
     else desk.render(await request(path,method,data,analyst));
   }});

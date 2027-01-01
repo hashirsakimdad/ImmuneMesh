@@ -37,7 +37,8 @@ def build():
         evidence=[dict(at=now-1020,event="denied"),dict(at=now-1090,event="denied")],
         history=[dict(actor="@terminal",owner="demo.admin",at=now-900,outcome=None),
                  dict(actor="demo.admin",owner="demo.admin",at=now-600,outcome="expected")])]
-    decisions = (BASE / "decisions.js").read_text(encoding="utf-8").replace("export ", "")
+    decisions = (ROOT / "extension/explanations.js").read_text(encoding="utf-8").replace("export ", "") + "\n"
+    decisions += (BASE / "decisions.js").read_text(encoding="utf-8").replace("export ", "")
     decisions += "\n" + (BASE / "incidents.js").read_text(encoding="utf-8").replace("export ", "")
     decisions += "\n" + (BASE / "reports.js").read_text(encoding="utf-8").replace("export ", "")
     decisions += "\n" + (BASE / "audit.js").read_text(encoding="utf-8").replace("export ", "")
@@ -63,14 +64,14 @@ def build():
         ('id="audit-panel" hidden','id="audit-panel"'),
         ('id="audit-badge">Admin only','id="audit-badge">Sample · 1 alert'),
         ('id="audit-refresh" class="secondary">Update now','id="audit-refresh" class="secondary">Reset filters'),
-        ("Operator console", "Stage 10 RC2 · Offline preview"),
+        ("Operator console", "Stage 12 · Offline preview"),
         ("Browser reports · Local review only · No page addresses", "Simulated reports · Changes clear on reset"),
         ("Pair browser", "Simulate report"),
         ("Reviews are shared in this operator session and clear on server restart.",
          "Demo reviews clear on reset or reload."),
         ("Create demo agents to inspect a signed operation.", "Select a simulated event."),
         ("in this server session", "in this preview"),
-        ("Stage 10 RC2 · Local", "Offline preview · Synthetic data only"),
+        ("Stage 12 · Local", "Offline preview · Synthetic data only"),
         (">Locked<", ">Offline preview<"), ('id="sidebar-dot"', 'id="sidebar-dot" class="on"'),
         ("Loopback service", "No connection required"),
         ('id="workspace" hidden', 'id="workspace"'),
@@ -90,7 +91,7 @@ def build():
 
 
 if __name__ == "__main__":
-    output = ROOT / "artifacts/ImmuneMesh-10-RC2.html"
+    output = ROOT / "artifacts/ImmuneMesh-12.html"
     output.parent.mkdir(exist_ok=True)
     output.write_text(build(), encoding="utf-8")
     print(output)

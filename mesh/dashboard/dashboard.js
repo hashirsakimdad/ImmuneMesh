@@ -1,5 +1,6 @@
 import { createAudit } from './audit.js';
 import { createReports } from './reports.js';
+import { explainFindings } from './explanations.js';
 import { createDesk } from './incidents.js';
 import { createDecisionInspector, guidance } from './decisions.js';
 /** Same-origin operator console. Tokens and data are held only in this tab's memory. */
@@ -936,7 +937,7 @@ function renderMemory(report) {
   $('memory-results').hidden = false;
 }
 
-const desk = createDesk(document,{guidance,operate});
+const desk = createDesk(document,{guidance,operate,explainFindings});
 const reports = createReports(document,{guidance,openIncident:desk.openIncident});
 const inspector = createDecisionInspector(document, {
   clock:formatTime, kinds, saveReview,
@@ -1348,7 +1349,7 @@ function lock(message='Console locked.', error=false) {
   $('memory-empty').hidden = false;
 
   for (const id of ['metric-registered','metric-publishing','metric-consented','metric-revoked','mesh-id','updated','metric-capacity','storage-label']) $(id).textContent = '—';
-  $('updated').textContent = 'Local mesh · Stage 10 RC2';
+  $('updated').textContent = 'Local mesh · Stage 12';
   $('authorize-demo').checked = false;
   if ($('revoke-dialog').open) $('revoke-dialog').close('cancel');
   if ($('purge-dialog').open) $('purge-dialog').close('cancel');

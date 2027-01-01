@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {Element} from './support/console-dom.js';
 import vm from 'node:vm';
+import { explainFindings } from '../extension/explanations.js';
 import { createDesk } from '../mesh/dashboard/incidents.js';
 import { createAudit } from '../mesh/dashboard/audit.js';
 import { createReports } from '../mesh/dashboard/reports.js';
@@ -14,6 +15,7 @@ import {createDecisionInspector, guidance} from '../mesh/dashboard/decisions.js'
 const source = readFileSync(new URL('../mesh/dashboard/dashboard.js', import.meta.url), 'utf8')
   .replace("import { createAudit } from './audit.js';",'')
   .replace("import { createReports } from './reports.js';",'')
+  .replace("import { explainFindings } from './explanations.js';",'')
   .replace("import { createDesk } from './incidents.js';",'')
   .replace("import { createDecisionInspector, guidance } from './decisions.js';",'');
 const token = 'x'.repeat(32);
@@ -54,7 +56,7 @@ function harness({reduced=false,mobile=false} = {}) {
     addEventListener(){},
   };
   vm.runInNewContext(source, {
-    window, createAudit, createReports, createDesk, createDecisionInspector, guidance, location:{hash:''},
+    window, explainFindings, createAudit, createReports, createDesk, createDecisionInspector, guidance, location:{hash:''},
     requestAnimationFrame:fn => { frames.set(++ticket,fn); return ticket; },
     cancelAnimationFrame:id => frames.delete(id),
     document:{getElementById:$,createElement:tag=>new Element(tag),documentElement:root,

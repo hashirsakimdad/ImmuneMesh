@@ -13,7 +13,7 @@ Each eye is a real finding from the rule engine. Open one to see the evidence an
 To run it on your own machine, you need Node.js 22.4 or later and Python 3.12. The demo needs no API key and installs no packages.
 
 ```sh
-git clone https://github.com/hashirsakimdad/ImmuneMesh.git
+git clone --branch stage-12-review https://github.com/hashirsakimdad/ImmuneMesh.git
 cd ImmuneMesh
 npm run challenge:preview
 ```
@@ -21,6 +21,19 @@ npm run challenge:preview
 Then open **http://127.0.0.1:8768/**.
 
 If your system has `python3` but no `python`, run `npm run challenge:build` and then `python3 scripts/serve-challenge.py`.
+
+## Follow the agents
+
+On this branch, run **Risky sign-in** and choose **See the agents**. Replay the handoffs, select IM-003, ask why the method matters and save the report. Check **Include sample headers, cookies and TLS** to see the specialists work together on 18 indicators.
+
+For the optional local assistant, start Ollama with a local model installed. In a terminal run the following commands instead of the preview command.
+
+```sh
+ollama pull qwen2.5:0.5b
+npm run challenge:local
+```
+
+At the printed address, run a review and enable **Use local LLM for my questions**. The model selects answer sections. The audit and written playbook supply every finding and fix. See [the Stage 12 guide](docs/STAGE_12.md) for direct GGUF inference, evaluation, privacy and offline use.
 
 ## What it checks
 
@@ -82,4 +95,4 @@ Browser tests are covered in the [reference](docs/REFERENCE.md#tests).
 
 ## Status
 
-Version 1.3.0-rc.2, a release candidate for use on a single trusted computer. No license has been chosen yet, so please ask before reusing the code. Bundled fonts and the agent runtime keep [their own licenses](challenge/NOTICE.txt).
+Version 1.4.0-alpha.1 adds the Stage 11 and 12 review tools to the Stage 10 release candidate. No license has been chosen yet, so please ask before reusing the code. Bundled fonts and the agent runtime keep [their own licenses](challenge/NOTICE.txt).

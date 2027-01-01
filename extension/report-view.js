@@ -1,3 +1,4 @@
+import { explainFindings } from './explanations.js';
 import { groundRecommendations } from './knowledge.js';
 import { specialistReports, coordinateHandoffs } from './collaboration.js';
 import { exportJSON, exportHTML } from './audit-report.js';
@@ -101,12 +102,19 @@ export function renderReport(container,report) {
     container.append(filters,visible);
   }else container.append(element('p','empty','No configured indicators found. This does not establish that a page is secure.'));
   severity.select.addEventListener('change',refresh);reviewFilter.select.addEventListener('change',refresh);
+  const explanations=explainFindings([...ids]);
   for(const finding of report.findings){
     const card=element('article','finding');
     const heading=element('div','finding-heading');
     heading.append(element('span','severity '+finding.severity,labels[finding.severity]),element('code','muted',finding.source?`${finding.id} · ${finding.source}`:finding.id));
     card.append(heading,element('h3',null,finding.title),element('p','evidence',finding.evidence),
       element('p','recommendation',finding.recommendation),element('p','muted evidence-assurance',evidenceLabel(finding)));
+    const note=explanations.find(entry=>entry.id===finding.id);
+    const coach=element('details','finding-coach');
+    coach.append(element('summary',null,'Why this matters & how to check'),element('p',null,note.why));
+    if(note.context)coach.append(element('strong',null,note.context.codes.join(' · ')),element('p',null,note.context.advice));
+    coach.append(element('strong',null,'Check the fix'),element('p',null,note.verify));
+    card.append(coach);
     if(review){
       const control=selectControl(`review-${finding.id}`,'Review decision',REVIEW_STATUSES.map(s=>[s,REVIEW_LABELS[s]]));
       control.select.value='pending';

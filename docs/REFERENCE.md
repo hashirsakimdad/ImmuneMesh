@@ -2,11 +2,15 @@
 
 Commands, setup and notes for every part of the project, in the order it was built. New here? Start with the [README](../README.md).
 
-**v1.3.0-rc.2 (Stage 10 release candidate)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
+**v1.4.0-alpha.1 (Stage 12 review)** — A local-first, passive Chromium browser agent. It observes structural indicators on a user-selected, authorized page and produces explainable findings without modifying the page or transmitting telemetry.
 
 The browser agent is intentionally deterministic and bounded. It is not an autonomous vulnerability scanner and cannot confirm that a website is secure or vulnerable.
 
 ## Quick start
+
+### Stages 11 and 12
+
+[Interactive review, local models and evaluation](STAGE_12.md) covers the current branch. The earlier release notes below describe their respective builds.
 
 ### Stage 10 release candidate
 

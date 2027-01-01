@@ -10,8 +10,8 @@ from playwright.sync_api import expect, sync_playwright
 class ChallengeBrowserTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        def serve():
-            child = subprocess.Popen([sys.executable, "scripts/serve-challenge.py", "--port", "0"],
+        def serve(*options):
+            child = subprocess.Popen([sys.executable, "scripts/serve-challenge.py", "--port", "0", *options],
                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
             def stop():
                 child.terminate()
@@ -21,7 +21,7 @@ class ChallengeBrowserTests(unittest.TestCase):
             if not url.startswith("http://127.0.0.1:"):
                 raise RuntimeError("Static preview did not start")
             return url
-        cls.base, cls.peer = serve(), serve()
+        cls.base, cls.peer = serve(), serve('--ollama', 'immunemesh-unavailable')
         pw = sync_playwright().start()
         cls.addClassCleanup(pw.stop)
         cls.browser = pw.chromium.launch(headless=True)
@@ -63,6 +63,8 @@ class ChallengeBrowserTests(unittest.TestCase):
             page.locator("#export").click()
         data = json.loads(Path(download.value.path()).read_text())
         self.assertEqual(len(data["audit"]["findings"]), 6)
+        self.assertEqual([e["id"] for e in data["explanations"]],
+                         [row["findingId"] for row in data["team"]["queue"]])
         self.assertNotIn("example.test", json.dumps(data))
         page.locator("#extra").check()
         self.run_review(18)
@@ -74,6 +76,29 @@ class ChallengeBrowserTests(unittest.TestCase):
         page.locator('[value="http"]').check()
         self.run_review(2)
         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
+    def test_explanations_match_current_eye_and_clear_on_reset(self):
+        page=self.page
+        self.run_review(6)
+        page.set_viewport_size({"width":375,"height":812})
+        page.locator("#eyes button").nth(1).click()
+        summary=page.locator("#fix-coach summary")
+        summary.press("Enter")
+        expect(page.locator("#fix-why")).to_contain_text("history")
+        expect(page.locator("#fix-verify")).to_contain_text("POST over HTTPS")
+        expect(page.locator("#fix-links")).to_have_text("IM-002 · IM-003 · IM-004")
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        page.locator("#back").click()
+        page.locator("#eyes button").nth(2).click()
+        expect(page.locator("#fix-why")).to_be_hidden()
+        page.locator('[value="healthy"]').check()
+        expect(page.locator("#fix-why")).to_be_empty()
+        expect(page.locator("#findings")).to_be_empty()
+        self.run_review(0)
+        with page.expect_download() as download:
+            page.locator("#export").click()
+        data=json.loads(Path(download.value.path()).read_text())
+        self.assertEqual(data["explanations"],[])
 
     def test_patch_flow_uses_the_real_findings(self):
         page = self.page
@@ -115,3 +140,62 @@ class ChallengeBrowserTests(unittest.TestCase):
         expect(page.locator("#peer-status")).to_contain_text("3 agent calls")
         self.assertEqual([u for u in self.requests if u.startswith(self.peer)],
                          [self.peer + "agent-manifest.json", self.peer + "immunemesh.network.json"])
+
+    def test_agent_walkthrough_and_grounded_followups(self):
+        page=self.page
+        self.run_review(6)
+        page.locator("#see-agents").click()
+        page.locator("#replay").click()
+        expect(page.locator("#replay")).to_have_text("Stop replay")
+        page.locator("#phases button").last.click()
+        expect(page.locator("#phase-body")).to_contain_text("6 of 6")
+        page.locator("#focus-id").select_option("IM-003")
+        page.locator("#prompts button").nth(1).click()
+        expect(page.locator("#conversation")).to_contain_text("history")
+        page.locator("#question").fill("How can I verify it?")
+        page.locator("#question").press("Enter")
+        expect(page.locator("#conversation")).to_contain_text("POST over HTTPS")
+        with page.expect_download() as dl:
+            page.locator("#save-brief").click()
+        report=Path(dl.value.path()).read_text(encoding="utf8")
+        self.assertIn("KB-01",report)
+        self.assertIn("POST over HTTPS",report)
+        self.assertNotIn("How can I",report)
+        page.set_viewport_size({"width": 360, "height": 800})
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        page.locator("#open-focus").click()
+        expect(page.locator("#fix-title")).to_contain_text("GET")
+        page.locator("#extra").check()
+        expect(page.locator("#studio")).to_be_hidden()
+        expect(page.locator("#conversation")).to_be_empty()
+        self.run_review(18)
+        page.locator("#phases button").last.click()
+        expect(page.locator("#phase-detail")).to_contain_text("Transport configuration")
+        expect(page.locator("#local-model")).to_be_hidden()
+        page.goto(self.peer)
+        self.run_review(6)
+        page.locator("#local-model").check()
+        page.route("**/_local/plan",lambda route:route.fulfill(status=503,body=""))
+        page.locator("#prompts button").first.click()
+        expect(page.locator("#conversation")).to_contain_text("local model unavailable")
+
+    def test_local_plan_opt_in_and_origin_boundary(self):
+        page=self.page
+        page.goto(self.peer)
+        self.run_review(6)
+        calls=[]
+        def model(route):
+            calls.append(route.request.post_data_json)
+            route.fulfill(json={"engine":"test model","plan":{"intent":"why","also":"verify"}})
+        page.route("**/_local/plan",model)
+        page.locator("#prompts button").nth(1).click()
+        self.assertEqual(calls,[])
+        page.locator("#local-model").check()
+        page.locator("#prompts button").nth(1).click()
+        expect(page.locator("#conversation article").last).to_contain_text("Local model · test model")
+        expect(page.locator("#conversation article").last).to_contain_text("Verify")
+        self.assertEqual(calls,[{"question":"Why does it matter?"}])
+        headers={"X-ImmuneMesh":"review", "Content-Type":"application/json"}
+        for origin,body,status in [(self.base,"{}",403),(self.peer,"{}",422),(self.peer," "*2100,413)]:
+            res=page.request.post(self.peer+"_local/plan",headers={**headers,"Origin":origin.rstrip("/")},data=body)
+            self.assertEqual(res.status,status)

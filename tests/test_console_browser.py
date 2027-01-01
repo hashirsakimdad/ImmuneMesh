@@ -435,6 +435,9 @@ class ConsoleBrowserTests(unittest.TestCase):
         find("#desk-alert").click()
         find("#label-urgent").click()
         expect(find("#assigned")).to_contain_text("urgent")
+        expect(find("#assist-basis")).to_contain_text("priority over")
+        expect(find(".incident-advice")).to_contain_text("POST over HTTPS")
+        expect(find(".incident-advice")).to_contain_text("dummy data")
         find("#desk-search").fill("IM-003")
         find("#desk-priority").select_option("routine")
         expect(find("#incident-empty")).to_be_visible()
@@ -466,6 +469,8 @@ class ConsoleBrowserTests(unittest.TestCase):
         find("#lock-btn").click()
         expect(find("#desk-search")).to_have_value("")
         expect(find("#incident-list")).to_be_empty()
+        expect(find("#incident-evidence")).to_be_empty()
+        expect(find("#assist-basis")).to_be_empty()
 
     def test_mobile_layout_and_reload_locked(self):
         self.page.set_viewport_size({"width":390,"height":844})

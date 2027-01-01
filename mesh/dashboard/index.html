@@ -31,7 +31,7 @@
 </aside>
 <main id="overview">
  <header>
-  <div><h1>Network overview</h1><p id="updated">Local mesh · Stage 10 RC2</p></div>
+  <div><h1>Network overview</h1><p id="updated">Local mesh · Stage 12</p></div>
   <div class="actions">
    <button class="secondary" id="refresh" hidden>Refresh</button>
    <button class="secondary" id="lock-btn" hidden>Lock console</button>
@@ -357,6 +357,7 @@
        <div><strong>Case matching</strong><p id="assist-matches"></p></div>
        <div><strong>Priority model</strong><p id="assist-vote"></p></div>
       </div>
+      <p id="assist-basis"></p>
       <div id="assist-related" aria-label="Related cases"></div>
       <details><summary>How this advice works</summary>
        <p>Compare the overlap of indicator sets with other complete reports. At least half of the combined indicators must match. The five closest labeled cases vote by similarity. A suggestion needs three votes and 75% of their weight. A partial report or an HTTP or GET password form takes precedence. A vote is a review preference, not a risk estimate.</p>
@@ -368,6 +369,7 @@
       </div>
       <small>Human labels guide future suggestions. Changing priority leaves the case status unchanged.</small>
      </section>
+     <h3 class="plan-heading">Fix and verify</h3>
      <ul id="incident-evidence"></ul>
      <details id="send-panel" hidden>
       <summary>Share a case summary</summary>
@@ -566,7 +568,7 @@
         </div>
       </section>
     </div>
-    <footer><strong>ImmuneMesh</strong><span>Stage 10 RC2 · Local</span>
+    <footer><strong>ImmuneMesh</strong><span>Stage 12 · Local</span>
       <a href="http://127.0.0.1:8765/workspace/">Research workspace</a><a href="#overview">Back to top ↑</a></footer>
   </main>
   <dialog id="purge-dialog" aria-labelledby="purge-title">

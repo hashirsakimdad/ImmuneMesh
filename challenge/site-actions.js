@@ -1,4 +1,5 @@
 // Read-only site action. The caller selects an inert bundled example in the UI.
+import {explainFindings} from '../extension/explanations.js';
 import {runAgent} from '../extension/agent.js';
 import {observeDocument} from '../extension/observe.js';
 import {buildAudit} from '../extension/audit-report.js';
@@ -38,7 +39,8 @@ export async function inspectExample(id, extra, observe = observeFixture) {
   const audit = await sealAudit(buildAudit(run.report, evidence));
   const team = await runCollaboration(audit);
   const guidance = groundRecommendations(audit);
-  return {id, extra, audit, team, guidance};
+  const explanations = explainFindings(team.queue.map(row=>row.findingId));
+  return {id, extra, audit, team, guidance, explanations};
 }
 
 export function publicSummary(review) {

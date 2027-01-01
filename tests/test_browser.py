@@ -60,6 +60,15 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.locator(".metric.high strong")).to_have_text("2")
         expect(self.page.get_by_role("heading", name="Password form can use GET")).to_be_visible()
 
+    def test_local_advice_follows_finding_and_resets(self):
+        self.inspect("risky")
+        expect(self.page.locator(".finding-coach")).to_have_count(6)
+        case=self.page.locator(".finding").filter(has_text="Password form can use GET")
+        case.locator(".finding-coach summary").click()
+        expect(case.locator(".finding-coach")).to_contain_text("POST over HTTPS")
+        self.inspect("healthy")
+        expect(self.page.locator(".finding-coach")).to_have_count(0)
+
     def test_healthy_fixture_and_report_reset(self):
         self.inspect("risky")
         self.inspect("healthy")

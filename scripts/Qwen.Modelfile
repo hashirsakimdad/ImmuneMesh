@@ -1,0 +1,8 @@
+# Put the local Qwen2.5 Instruct GGUF beside a copy of this file.
+FROM ./qwen.gguf
+TEMPLATE """{{- range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{ end }}<|im_start|>assistant
+"""
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|im_start|>"

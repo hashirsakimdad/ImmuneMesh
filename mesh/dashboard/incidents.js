@@ -31,6 +31,21 @@ function priorityAgent(related){
     Math.round(100*(label==='urgent'?share:1-share))+'% of the weighted vote favors '+label+' review.'};
 }
 
+// Repeat the actual neighbor selection with one voter left out, allowing
+// the sixth neighbor to enter the five-case window. Never change a case.
+export function explainVote({evidence,related,vote}){
+  if(evidence.incomplete)return 'Coverage is partial. Complete the review before relying on similar cases.';
+  if(evidence.sensitive)return 'The password form finding takes priority over the case vote.';
+  if(!vote.label)return vote.voters.length<3
+    ? 'There are too few comparable labels to suggest a priority.'
+    : 'Neither priority reached 75% of the weighted vote.';
+  const changed=vote.voters.filter(voter=>
+    priorityAgent(related.filter(r=>r.id!==voter.id)).label!==vote.label).length;
+  return changed
+    ? 'Removing one case changes the suggestion in '+changed+' of '+vote.voters.length+' checks. Review the examples before assigning priority.'
+    : 'The suggestion holds when each voting case is left out in turn.';
+}
+
 export function investigate(item,rows,guidance){
   const evidence=evidenceAgent(item,guidance);
   const related=historyAgent(item,rows);
@@ -75,7 +90,7 @@ const statusLabels={open:'Open',investigating:'Investigating',resolved:'Resolved
 const transition={open:['Investigate','investigating'],investigating:['Resolve','resolved'],resolved:['Reopen','open']};
 const stamp=t=>new Date(t*1000).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 
-export function createDesk(doc,{guidance,operate}){
+export function createDesk(doc,{guidance,operate,explainFindings}){
   const $=id=>doc.getElementById(id);
   const node=(tag,text,cls='')=>{
     const el=doc.createElement(tag);
@@ -118,6 +133,7 @@ export function createDesk(doc,{guidance,operate}){
     $('assist-action').textContent=evidence.first+' · '+evidence.action;
     $('assist-matches').textContent=related.length+' similar cases · '+vote.voters.length+' votes';
     $('assist-vote').textContent=vote.reason;
+    $('assist-basis').textContent=explainVote({evidence,related,vote});
     const examples=vote.voters.length?vote.voters:related.slice(0,3);
     $('assist-related').replaceChildren(...examples.map(r=>{
       const label=r.label && r.label!=='clear'?r.label:'unlabeled';
@@ -192,6 +208,8 @@ export function createDesk(doc,{guidance,operate}){
     }
     controls(ready);
     if(!item){
+      $('incident-evidence').replaceChildren();
+      $('assist-basis').textContent='';
       clearMessage();
       $('advance').onclick=$('preview-message').onclick=null;
       return;
@@ -208,9 +226,19 @@ export function createDesk(doc,{guidance,operate}){
       return cell;
     }));
     $('incident-evidence').replaceChildren();
-    for(const code of item.codes){
-      const line=node('li','');
-      line.append(node('b',code+' · '+guidance[code][0]),node('p',guidance[code][1]));
+    const notes=explainFindings(item.codes);
+    const first=evidenceAgent(item,guidance).first;
+    const lead=notes.find(note=>note.id===first);
+    for(const note of [lead,...notes.filter(n=>n!==lead)]){
+      const code=note.id;
+      const line=node('li',''), detail=node('details','','incident-advice');
+      detail.open=note===lead;
+      detail.append(node('summary',code+' · '+guidance[code][0]),node('p',note.why));
+      if(note.context)detail.append(node('strong','Review together · '+note.context.codes.join(' + ')),
+        node('p',note.context.advice));
+      detail.append(node('strong','Suggested fix'),node('p',guidance[code][1]),
+        node('strong','Check the fix'),node('p',note.verify));
+      line.append(detail);
       $('incident-evidence').append(line);
     }
     $('incident-history').replaceChildren(...item.history.map(e=>node('li',stamp(e.at)+' · '+e.role+' · '+statusLabels[e.status])));
@@ -252,7 +280,7 @@ export function createDesk(doc,{guidance,operate}){
     $('advance').onclick=$('desk-alert').onclick=null;
     for(const label of labels)$('label-'+label).onclick=null;
     $('assist-related').replaceChildren();
-    for(const id of ['assist-title','assist-action','assist-matches','assist-vote','assigned'])$(id).textContent='';
+    for(const id of ['assist-title','assist-action','assist-basis','assist-matches','assist-vote','assigned'])$(id).textContent='';
     resetFilters();
     $('desk-matches').textContent='';
     for(const name of ['incident-list','incident-evidence','incident-history','incident-path'])$(name).replaceChildren();

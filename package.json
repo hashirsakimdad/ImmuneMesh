@@ -1,6 +1,6 @@
 {
   "name": "immunemesh",
-  "version": "1.3.0-rc.2",
+  "version": "1.4.0-alpha.1",
   "private": true,
   "type": "module",
   "description": "Local-first, user-triggered passive browser security agent",
@@ -45,6 +45,8 @@
     "rag": "node scripts/rag.mjs",
     "rag:benchmark": "node scripts/rag-benchmark.mjs",
     "challenge:build": "node scripts/build-challenge.mjs",
+    "challenge:offline": "npm run challenge:build && node scripts/build-review-preview.mjs",
+    "challenge:local": "npm run challenge:build && python scripts/serve-challenge.py --ollama",
     "challenge:preview": "npm run challenge:build && python scripts/serve-challenge.py",
     "challenge:check": "npm run challenge:build && node --test tests/challenge.integration.mjs",
     "test:challenge:browser": "npm run challenge:build && python -m unittest discover -s tests -p 'test_challenge_browser.py' -v"

@@ -773,3 +773,8 @@ footer a+a{margin-left:6px}
 #audit-panel :focus-visible{outline:3px solid var(--primary);outline-offset:2px}
 #audit-panel .audit-list button:focus-visible{outline-offset:-3px}
 #audit-panel .audit-fields select{max-width:100%;min-width:0}
+.plan-heading{font-size:16px;margin:18px 0 10px}
+.incident-advice summary{cursor:pointer;font-weight:650;color:var(--text);line-height:1.55}
+.incident-advice strong{display:block;margin-top:12px;color:var(--primary)}
+.incident-advice p{line-height:1.55;color:var(--sub);margin:6px 0 0}
+#assist-basis{font-weight:550}

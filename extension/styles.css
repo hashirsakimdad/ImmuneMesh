@@ -40,3 +40,6 @@ button{background:#d81e26;border:3px solid var(--ink);border-radius:0;font-weigh
 .empty{background:#d3f0cf;border:3px solid var(--ink);border-radius:0}.recommendation,footer{color:var(--ink)}footer{border-top:3px solid var(--ink);font-size:13px}
 .verdict{margin:4px 0 12px;padding:14px 16px;border:3px solid var(--ink);background:#ffd21f;font-size:24px;line-height:1.1;font-weight:800;letter-spacing:-.02em}.verdict.danger{background:#c4161e;color:#fff}.verdict.clear{background:#d3f0cf}
 .reasoning-plan summary,.specialist-team summary,.knowledge-panel summary,.evidence-controls summary{font-size:16px}.specialist-row,.remediation-list li{border-bottom-width:1px}
+.finding-coach{margin:10px 0;font-size:14px;line-height:1.4}
+.finding-coach summary{cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.finding-coach p{margin:6px 0 10px}

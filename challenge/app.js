@@ -1,3 +1,4 @@
+import {mountStudio} from './walkthrough.js';
 import {discover, executeGraph} from './runtime.js';
 import {inspectExample, describeExample} from './site-actions.js';
 import {drawOrbit, drawPatchGlobe, drawCloseUp, drawRoad, followPointer} from './globe.js';
@@ -27,6 +28,7 @@ function lock(value) {
 }
 const words=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'];
 const patched=new Set();
+const studio=mountStudio(openEye,patched);
 let open=null, page=null, lastPatched=null;
 function scene(name,focus=true) {
   $('stage').dataset.scene=name;
@@ -40,7 +42,7 @@ const requestLine=p=>p.method+' '+p.action+(p.method==='GET'?'?password=鈥⑩�⑩�
 const currentPage=()=>describeExample(document.querySelector('input[name=scenario]:checked').value);
 const says={
   'IM-001':'This whole page reaches me in plain text.','IM-002':'No lock on this road. I can read everything.',
-  'IM-003':'I can read the password right in the address bar.','IM-004':'Are you sure that server is yours?',
+  'IM-003':'A password could end up in the address bar.','IM-004':'Are you sure that server is yours?',
   'IM-005':'I can swap this script on its way in.','IM-006':'I can swap this picture on its way in.',
   'IM-007':'If this script changes, nobody will notice.'
 };
@@ -84,6 +86,7 @@ function renderGlobe() {
   }));
 }
 function openEye(id) {
+  studio.focus(id);
   open=id;
   const queue=review.team.queue, index=queue.findIndex(r=>r.findingId===id), row=queue[index];
   const finding=review.audit.findings.find(f=>f.id===id), code=codeFix(id);
@@ -92,9 +95,17 @@ function openEye(id) {
   $('fix-level').textContent=row.severity;$('fix-level').dataset.level=row.severity;
   $('fix-count').textContent='Eye '+(index+1)+' of '+queue.length;
   $('fix-title').textContent=row.title;
-  $('fix-evidence').textContent=finding.evidence;
+  $('fix-evidence').textContent=finding.evidence
+    .replace(/^1 password form\(s\) have /,'One password form has ');
   $('fix-advice').textContent=row.recommendation;
-  $('fix-source').textContent=id+', '+refs.map(ref=>ref.knowledgeId+' '+ref.title).join(', ');
+  const note=review.explanations.find(entry=>entry.id===id);
+  $('fix-coach').open=false;
+  $('fix-why').textContent=note.why;
+  $('fix-verify').textContent=note.verify;
+  $('fix-linked').hidden=!note.context;
+  $('fix-context').textContent=note.context?.advice??'';
+  $('fix-links').textContent=note.context?.codes.join(' 路 ')??'';
+  $('fix-source').textContent=[id,note.basis,...refs.map(ref=>ref.knowledgeId+' '+ref.title)].join(' 路 ');
   $('fix-before').hidden=!code?.[0];$('fix-after').hidden=$('copy').hidden=!code;
   if(code) {
     $('fix-before').querySelector('pre').textContent=code[0]??'';
@@ -115,7 +126,7 @@ function finish() {
   const count=review.team.queue.length;
   $('done-title').textContent=count?'Same road. Now it has a shield.':'No holes in this one.';
   $('done-text').textContent=count
-    ?'Every hole in this sample is patched. Nothing on a real site has changed, so make the same edits in your own code.'
+    ?'You marked every sample finding as patched. Review the suggested changes in your own test build and check each one before release.'
     :'These checks found no indicators in this sample. That does not prove a real site is secure.';
   $('request-after').textContent=requestLine(describeExample('healthy'));
   scene('done');
@@ -125,10 +136,14 @@ function backToGlobe() {
   renderGlobe();scene('patch');
 }
 function reset() {
+  studio.reset();
   review=null;open=lastPatched=null;patched.clear();
   page=currentPage();
   scene('start',false);
   $('log').replaceChildren();
+  $('findings').replaceChildren();
+  $('fix-coach').open=false;
+  for(const id of ['fix-why','fix-verify','fix-context','fix-links']) $(id).textContent='';
   $('calls').textContent='';
   for(const node of nodes.values()) node.classList.remove('done');
   $('empty').hidden=false;
@@ -152,8 +167,11 @@ function renderQueue() {
     const guidance=review.guidance.entries.find(g=>g.findingId===row.findingId);
     body.className='detail';
     const fix=create('p');
-    fix.append(create('strong','Fix: '),row.recommendation);
-    body.append(create('p',finding.evidence),fix,
+    fix.append(create('strong','Suggested fix 路 '),row.recommendation);
+    const note=review.explanations.find(entry=>entry.id===finding.id);
+    const verify=create('p');
+    verify.append(create('strong','Check 路 '),note.verify);
+    body.append(create('p',finding.evidence),create('p',note.why),fix,verify,
       create('small',[finding.id, ...guidance.references.map(ref=>ref.knowledgeId+' '+ref.title)].join(', ')));
     detail.append(heading,body);
     detail.dataset.finding=finding.id;
@@ -200,6 +218,7 @@ async function run() {
     const agents=new Set(result.steps.filter(s=>s.kind==='agent').map(s=>s.name));
     const reads=result.steps.filter(s=>s.name==='website_read_review').length;
     $('calls').textContent=agents.size+' agents invoked 路 '+reads+' site reads';
+    studio.present(review,result);
     showAnswer(result);
     status('Review complete 路 '+review.team.queue.length+' indicators 路 '+(review.extra?'Sample metadata included':'Page structure only'));
   } catch {
